@@ -94,6 +94,13 @@
                 <div>
                     <span class="text-[10px] font-bold uppercase tracking-wider text-slate-600 px-3">Identitas Bisnis</span>
                     <nav class="mt-2 space-y-1">
+                        <a href="<?= base_url('vendor/contract') ?>" class="flex items-center justify-between px-3 py-2 rounded-xl text-xs font-semibold <?= str_contains(current_url(), 'vendor/contract') ? 'bg-blue-600 text-white shadow-sm' : 'text-slate-700 hover:bg-slate-100' ?>">
+                            <div class="flex items-center gap-2.5">
+                                <span class="material-symbols-outlined text-[18px]">gavel</span>
+                                <span>Kontrak PKS & Benefit</span>
+                            </div>
+                            <span class="px-1.5 py-0.2 rounded-full bg-emerald-100 text-emerald-800 text-[9px] font-black">PKS</span>
+                        </a>
                         <a href="<?= base_url('vendor/company-profile') ?>" class="flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-semibold <?= str_contains(current_url(), 'vendor/company-profile') ? 'bg-blue-600 text-white shadow-sm' : 'text-slate-700 hover:bg-slate-100' ?>">
                             <span class="material-symbols-outlined text-[18px]">badge</span> Legalitas & NPWP Vendor
                         </a>

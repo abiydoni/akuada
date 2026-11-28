@@ -59,6 +59,7 @@ $routes->group('admin', ['filter' => 'auth'], function ($routes) {
     $routes->get('vendors/delete/(:num)', 'AdminController::deleteVendor/$1');
     $routes->post('vendors/update-fee', 'AdminController::updateVendorFee');
     $routes->get('vendors/toggle/(:num)', 'AdminController::toggleVendorVerification/$1');
+    $routes->get('vendors/contract/(:num)', 'AdminController::vendorContract/$1');
 
     $routes->get('buyers', 'AdminController::buyers');
     $routes->get('buyers/create', 'AdminController::createBuyer');
@@ -172,6 +173,7 @@ $routes->group('vendor', ['filter' => 'auth'], function ($routes) {
     $routes->post('rfqs/quote', 'VendorController::submitQuote');
     $routes->get('company-profile', 'VendorController::companyProfile');
     $routes->post('company-profile/update', 'VendorController::updateCompanyProfile');
+    $routes->get('contract', 'VendorController::contract');
     $routes->get('settlements', 'VendorController::settlements');
     $routes->post('settlements/update-bank', 'VendorController::updateBankAccount');
     $routes->post('orders/request-payout', 'VendorController::requestPayout');

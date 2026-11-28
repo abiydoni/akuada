@@ -1123,6 +1123,30 @@ class VendorController extends BaseController
         return redirect()->to('/vendor/company-profile');
     }
 
+    public function contract()
+    {
+        $vendorId = $this->getVendorCompanyId();
+        $companyModel = new CompanyModel();
+        $company = $companyModel->find($vendorId);
+
+        if (!$company || (int)($company['is_verified'] ?? 0) !== 1) {
+            session()->setFlashdata('error', 'Kontrak Kerjasama Kemitraan Vendor (PKS) beserta rincian benefit baru dapat dibuka setelah legalitas perusahaan vendor Anda diverifikasi oleh Superadmin AkuAda.');
+            return redirect()->to('/vendor/company-profile');
+        }
+
+        $userModel = new \App\Models\UserModel();
+        $user = session('user_id') ? $userModel->find(session('user_id')) : null;
+        if (!$user) {
+            $user = $userModel->where('company_id', $vendorId)->first();
+        }
+
+        return view('vendor/contract', [
+            'title'   => 'Kontrak Kerjasama PKS Vendor & Benefit Kemitraan - AkuAda B2B',
+            'company' => $company,
+            'user'    => $user,
+        ]);
+    }
+
     public function settlements()
     {
         $vendorId = $this->getVendorCompanyId();

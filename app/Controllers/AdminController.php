@@ -273,6 +273,32 @@ class AdminController extends BaseController
         return redirect()->back();
     }
 
+    public function vendorContract($id)
+    {
+        $companyModel = new CompanyModel();
+        $company = $companyModel->find((int)$id);
+
+        if (!$company || $company['type'] !== 'vendor') {
+            session()->setFlashdata('error', 'Data perusahaan vendor tidak ditemukan.');
+            return redirect()->to('/admin/vendors');
+        }
+
+        if ((int)($company['is_verified'] ?? 0) !== 1) {
+            session()->setFlashdata('error', 'Mitra Vendor ' . $company['company_name'] . ' belum diverifikasi. Silakan klik tombol "Verif" terlebih dahulu untuk menerbitkan Kontrak PKS Vendor.');
+            return redirect()->to('/admin/vendors');
+        }
+
+        $userModel = new UserModel();
+        $user = $userModel->where('company_id', (int)$id)->first();
+
+        return view('vendor/contract', [
+            'title'       => 'Kontrak PKS Kemitraan Vendor: ' . $company['company_name'] . ' - Superadmin AkuAda',
+            'company'     => $company,
+            'user'        => $user,
+            'isAdminView' => true,
+        ]);
+    }
+
     public function editVendor(int $id)
     {
         $companyModel = new CompanyModel();

@@ -124,6 +124,16 @@
                             <!-- Actions -->
                             <td class="px-4 py-3.5 align-top text-center">
                                 <div class="grid grid-cols-2 gap-1.5">
+                                    <?php if ($vendor['is_verified']): ?>
+                                        <!-- Lihat Kontrak PKS Vendor -->
+                                        <a href="<?= base_url('admin/vendors/contract/' . $vendor['id']) ?>" 
+                                           class="col-span-2 px-2.5 py-1.5 rounded-lg text-xs font-extrabold bg-emerald-600 hover:bg-emerald-700 text-white transition inline-flex items-center justify-center gap-1 shadow-xs"
+                                           title="Lihat & Cetak Kontrak PKS Kemitraan Vendor">
+                                            <span class="material-symbols-outlined text-[15px]">gavel</span>
+                                            <span>Lihat Kontrak & Benefit</span>
+                                        </a>
+                                    <?php endif; ?>
+
                                     <!-- Edit Profil -->
                                     <a href="<?= base_url('admin/vendors/edit/' . $vendor['id']) ?>" 
                                        class="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-purple-50 hover:bg-purple-100 text-purple-700 transition inline-flex items-center justify-center gap-1 border border-purple-200"
