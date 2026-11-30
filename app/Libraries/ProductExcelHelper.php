@@ -4,6 +4,7 @@ namespace App\Libraries;
 
 use App\Models\CategoryModel;
 use App\Models\CompanyModel;
+use App\Models\ProductVariantModel;
 
 class ProductExcelHelper
 {
@@ -46,6 +47,7 @@ class ProductExcelHelper
                 'Vendor ID (Wajib Angka)',
                 'Kategori ID (ID Angka / Teks)',
                 'Nama Barang (Wajib)',
+                'Varian / Atribut (Opsional)',
                 'SKU (Kosong = Otomatis)',
                 'Barcode (Kosong = Otomatis)',
                 'Merk / Brand',
@@ -69,6 +71,7 @@ class ProductExcelHelper
                     'Kertas HVS PaperOne A4 80gr (Box isi 5 Rim)',
                     '',
                     '',
+                    '',
                     'PaperOne',
                     '2', // Box
                     245000,
@@ -86,27 +89,50 @@ class ProductExcelHelper
                 [
                     $v2Id,
                     '2',
-                    'Keyboard Wireless Logitech MK270 Combo Mouse Silent',
+                    'Slipper Hotel Amenities Premium',
+                    'Warna: Putih; Bahan: Terry; Ukuran: All Size; Ketebalan Sol: 5mm',
                     '',
                     '',
-                    'Logitech',
-                    '3', // Unit
-                    360000,
-                    50,
-                    1,
-                    800,
+                    'AkuAda Hotel',
+                    '12', // Pasang
+                    15000,
+                    200,
+                    20,
+                    120,
                     3,
-                    40.0,
+                    60.0,
                     1,
-                    0,
-                    'Paket keyboard dan mouse wireless 2.4 GHz baterai tahan lama dan koneksi stabil hingga 10 meter.',
-                    'Koneksi: USB Receiver 2.4GHz; Jangkauan: 10 meter; Baterai: 2x AAA, 1x AA; Kompatibel: Windows 10/11 & macOS; Garansi resmi 1 tahun',
+                    1,
+                    'Sandal hotel nyaman dengan pilihan warna, bahan, dan ketebalan sol untuk kebutuhan hospitality.',
+                    'Sol anti-slip EVA; Cocok untuk hotel, resort, spa, dan rumah sakit',
+                    'https://images.unsplash.com/photo-1587829741301-dc798b83add3?auto=format&fit=crop&w=600&q=80'
+                ],
+                [
+                    $v2Id,
+                    '2',
+                    'Slipper Hotel Amenities Premium',
+                    'Warna: Hitam; Bahan: Velour; Ukuran: All Size; Ketebalan Sol: 7mm',
+                    '',
+                    '',
+                    'AkuAda Hotel',
+                    '12', // Pasang
+                    22000,
+                    150,
+                    20,
+                    140,
+                    3,
+                    60.0,
+                    1,
+                    1,
+                    'Sandal hotel nyaman dengan pilihan warna, bahan, dan ketebalan sol untuk kebutuhan hospitality.',
+                    'Sol anti-slip EVA tebal 7mm; Bahan velour lembut kelas bintang 5',
                     'https://images.unsplash.com/photo-1587829741301-dc798b83add3?auto=format&fit=crop&w=600&q=80'
                 ],
                 [
                     $v3Id,
                     '3',
-                    'Helm Safety Proyek SNI MSA V-Gard Fastrac Putih',
+                    'Helm Safety Proyek SNI MSA V-Gard Fastrac',
+                    'Warna: Putih; Tipe Suspensi: Fastrac',
                     '',
                     '',
                     'MSA',
@@ -120,7 +146,7 @@ class ProductExcelHelper
                     1,
                     1,
                     'Helm keselamatan kerja standar SNI dan ANSI dengan suspensi putar Fastrac untuk perlindungan benturan.',
-                    'Material: Polietilen (HDPE); Standar: SNI ISO 3873 & ANSI/ISEA Z89.1; Suspensi: 4 titik Fastrac putar; Warna: Putih',
+                    'Material: Polietilen (HDPE); Standar: SNI ISO 3873 & ANSI/ISEA Z89.1; Suspensi: 4 titik Fastrac putar',
                     'https://images.unsplash.com/photo-1578632767115-351597cf2477?auto=format&fit=crop&w=600&q=80'
                 ]
             ];
@@ -128,6 +154,7 @@ class ProductExcelHelper
             $headers = [
                 'Kategori ID (ID Angka / Teks)',
                 'Nama Barang (Wajib)',
+                'Varian / Atribut (Opsional)',
                 'SKU (Kosong = Otomatis)',
                 'Barcode (Kosong = Otomatis)',
                 'Merk / Brand',
@@ -148,6 +175,7 @@ class ProductExcelHelper
                 [
                     '1', // Kategori ID 1
                     'Kertas HVS PaperOne A4 80gr (Box isi 5 Rim)',
+                    '',  // Kosongkan jika tidak punya varian
                     '',  // Kosongkan agar otomatis
                     '',  // Kosongkan agar otomatis
                     'PaperOne',
@@ -166,26 +194,48 @@ class ProductExcelHelper
                 ],
                 [
                     '2', // Kategori ID 2
-                    'Keyboard Wireless Logitech MK270 Combo Mouse Silent',
+                    'Slipper Hotel Amenities Premium',
+                    'Warna: Putih; Bahan: Terry; Ukuran: All Size; Ketebalan Sol: 5mm',
                     '',
                     '',
-                    'Logitech',
-                    '3', // Kode 3 = Unit
-                    360000,
-                    50,
-                    1,
-                    800,
+                    'AkuAda Hotel',
+                    '12', // Kode 12 = Pasang
+                    15000,
+                    200,
+                    20,
+                    120,
                     3,
-                    40.0,
+                    60.0,
                     1,
-                    0,
-                    'Paket keyboard dan mouse wireless 2.4 GHz baterai tahan lama dan koneksi stabil hingga 10 meter.',
-                    'Koneksi: USB Receiver 2.4GHz; Jangkauan: 10 meter; Baterai: 2x AAA, 1x AA; Kompatibel: Windows 10/11 & macOS; Garansi resmi 1 tahun',
+                    1,
+                    'Sandal hotel nyaman dengan pilihan warna, bahan, dan ketebalan sol untuk kebutuhan hospitality.',
+                    'Sol anti-slip EVA; Cocok untuk hotel, resort, spa, dan rumah sakit',
+                    'https://images.unsplash.com/photo-1587829741301-dc798b83add3?auto=format&fit=crop&w=600&q=80'
+                ],
+                [
+                    '2', // Kategori ID 2 (Nama barang sama -> otomatis digabung jadi varian ke-2)
+                    'Slipper Hotel Amenities Premium',
+                    'Warna: Hitam; Bahan: Velour; Ukuran: All Size; Ketebalan Sol: 7mm',
+                    '',
+                    '',
+                    'AkuAda Hotel',
+                    '12', // Kode 12 = Pasang
+                    22000,
+                    150,
+                    20,
+                    140,
+                    3,
+                    60.0,
+                    1,
+                    1,
+                    'Sandal hotel nyaman dengan pilihan warna, bahan, dan ketebalan sol untuk kebutuhan hospitality.',
+                    'Sol anti-slip EVA tebal 7mm; Bahan velour lembut kelas bintang 5',
                     'https://images.unsplash.com/photo-1587829741301-dc798b83add3?auto=format&fit=crop&w=600&q=80'
                 ],
                 [
                     '3', // Kategori ID 3
-                    'Helm Safety Proyek SNI MSA V-Gard Fastrac Putih',
+                    'Helm Safety Proyek SNI MSA V-Gard Fastrac',
+                    'Warna: Putih; Tipe Suspensi: Fastrac',
                     '',
                     '',
                     'MSA',
@@ -199,7 +249,7 @@ class ProductExcelHelper
                     1,
                     1,
                     'Helm keselamatan kerja standar SNI dan ANSI dengan suspensi putar Fastrac untuk perlindungan industri.',
-                    'Material: Polietilen (HDPE); Standar: SNI ISO 3873 & ANSI/ISEA Z89.1; Suspensi: 4 titik Fastrac putar; Warna: Putih',
+                    'Material: Polietilen (HDPE); Standar: SNI ISO 3873 & ANSI/ISEA Z89.1; Suspensi: 4 titik Fastrac putar',
                     'https://images.unsplash.com/photo-1578632767115-351597cf2477?auto=format&fit=crop&w=600&q=80'
                 ]
             ];
@@ -264,6 +314,7 @@ class ProductExcelHelper
         $guideRows[] = ['=== KETENTUAN PENGISIAN PRAKTIS & FITUR B2B ===', '', ''];
         $guideRows[] = ['Vendor ID (Khusus Admin)', 'Wajib Angka ID', 'ID numerik mitra vendor tempat produk ini bernaung (lihat daftar di atas)'];
         $guideRows[] = ['Kategori ID', 'Angka ID atau Teks', 'ID numerik dari master kategori database (lihat daftar di atas)'];
+        $guideRows[] = ['Varian / Atribut (Opsional)', 'Bebas (Atribut: Nilai; ...)', 'Mendukung atribut varian TANPA BATAS (Warna, Bahan, Ukuran, Gramasi, Kapasitas, Ketebalan, Tipe, dll). Format: "Warna: Putih; Bahan: Terry; Ukuran: L". Gunakan Nama Barang yang SAMA pada beberapa baris untuk menggabungkan banyak varian ke dalam 1 produk (harga, stok, SKU, foto mengikuti tiap baris). Anda juga boleh menambahkan kolom terpisah berawalan "Varian:" (misal kolom "Varian: Warna", "Varian: Ukuran"). Kosongkan jika produk tidak memiliki varian.'];
         $guideRows[] = ['SKU & Barcode', 'Teks / Kosongkan', 'Jika dikosongkan, sistem AkuAda otomatis membuatkan SKU dan Barcode unik resmi'];
         $guideRows[] = ['TKDN Persen', 'Angka 0 - 100', 'Tingkat Komponen Dalam Negeri (Kemenperin). Isi angka misal 45 atau 85.5. Jika barang impor / belum bersertifikat, isi 0 atau kosongkan.'];
         $guideRows[] = ['Kena PPN', '1 atau 0', 'Tulis 1 untuk Kena PPN 11%, atau 0 untuk Bebas PPN (default: 1)'];
@@ -980,6 +1031,7 @@ class ProductExcelHelper
                 'Vendor ID (Wajib Angka)',
                 'Kategori ID (ID Angka / Teks)',
                 'Nama Barang (Wajib)',
+                'Varian / Atribut (Opsional)',
                 'SKU (Kosong = Otomatis)',
                 'Barcode (Kosong = Otomatis)',
                 'Merk / Brand',
@@ -1003,6 +1055,7 @@ class ProductExcelHelper
                     'Kertas HVS PaperOne A4 80gr (Box isi 5 Rim)',
                     '',
                     '',
+                    '',
                     'PaperOne',
                     '2', // Box
                     245000,
@@ -1020,21 +1073,43 @@ class ProductExcelHelper
                 [
                     $v2Id,
                     '2',
-                    'Keyboard Wireless Logitech MK270 Combo Mouse Silent',
+                    'Slipper Hotel Amenities Premium',
+                    'Warna: Putih; Bahan: Terry; Ukuran: All Size; Ketebalan Sol: 5mm',
                     '',
                     '',
-                    'Logitech',
-                    '3', // Unit
-                    360000,
-                    50,
-                    1,
-                    800,
+                    'AkuAda Hotel',
+                    '12', // Pasang
+                    15000,
+                    200,
+                    20,
+                    120,
                     3,
-                    40.0,
+                    60.0,
                     1,
-                    0,
-                    'Paket mouse keyboard nirkabel 2.4GHz USB nano receiver tahan tumpahan air.',
-                    'Konektivitas: Nirkabel 2.4GHz; Jangkauan: 10 meter; Baterai: 2x AAA (Keyboard), 1x AA (Mouse); Garansi: 1 Tahun',
+                    1,
+                    'Sandal hotel nyaman dengan pilihan warna, bahan, dan ketebalan sol untuk kebutuhan hospitality.',
+                    'Sol anti-slip EVA; Cocok untuk hotel, resort, spa, dan rumah sakit',
+                    'https://images.unsplash.com/photo-1587829741301-dc798b83add3?auto=format&fit=crop&w=600&q=80'
+                ],
+                [
+                    $v2Id,
+                    '2',
+                    'Slipper Hotel Amenities Premium',
+                    'Warna: Hitam; Bahan: Velour; Ukuran: All Size; Ketebalan Sol: 7mm',
+                    '',
+                    '',
+                    'AkuAda Hotel',
+                    '12', // Pasang
+                    22000,
+                    150,
+                    20,
+                    140,
+                    3,
+                    60.0,
+                    1,
+                    1,
+                    'Sandal hotel nyaman dengan pilihan warna, bahan, dan ketebalan sol untuk kebutuhan hospitality.',
+                    'Sol anti-slip EVA tebal 7mm; Bahan velour lembut kelas bintang 5',
                     'https://images.unsplash.com/photo-1587829741301-dc798b83add3?auto=format&fit=crop&w=600&q=80'
                 ]
             ];
@@ -1042,6 +1117,7 @@ class ProductExcelHelper
             $headers = [
                 'Kategori ID (ID Angka / Teks)',
                 'Nama Barang (Wajib)',
+                'Varian / Atribut (Opsional)',
                 'SKU (Kosong = Otomatis)',
                 'Barcode (Kosong = Otomatis)',
                 'Merk / Brand',
@@ -1064,6 +1140,7 @@ class ProductExcelHelper
                     'Kertas HVS PaperOne A4 80gr (Box isi 5 Rim)',
                     '',
                     '',
+                    '',
                     'PaperOne',
                     '2', // Box
                     245000,
@@ -1079,23 +1156,44 @@ class ProductExcelHelper
                     'https://images.unsplash.com/photo-1589330694653-dad6d3240e2b?auto=format&fit=crop&w=600&q=80'
                 ],
                 [
-                    '3',
-                    'Helm Proyek Keselamatan Safety Helmet V-Gard Fastrac',
+                    '2',
+                    'Slipper Hotel Amenities Premium',
+                    'Warna: Putih; Bahan: Terry; Ukuran: All Size; Ketebalan Sol: 5mm',
                     '',
                     '',
-                    'MSA',
-                    '1', // Pcs
-                    78000,
+                    'AkuAda Hotel',
+                    '12', // Pasang
+                    15000,
                     200,
-                    5,
-                    450,
+                    20,
+                    120,
+                    3,
+                    60.0,
                     1,
-                    65.0,
+                    1,
+                    'Sandal hotel nyaman dengan pilihan warna, bahan, dan ketebalan sol untuk kebutuhan hospitality.',
+                    'Sol anti-slip EVA; Cocok untuk hotel, resort, spa, dan rumah sakit',
+                    'https://images.unsplash.com/photo-1587829741301-dc798b83add3?auto=format&fit=crop&w=600&q=80'
+                ],
+                [
+                    '2',
+                    'Slipper Hotel Amenities Premium',
+                    'Warna: Hitam; Bahan: Velour; Ukuran: All Size; Ketebalan Sol: 7mm',
+                    '',
+                    '',
+                    'AkuAda Hotel',
+                    '12', // Pasang
+                    22000,
+                    150,
+                    20,
+                    140,
+                    3,
+                    60.0,
                     1,
                     1,
-                    'Helm keselamatan kerja standar SNI dan ANSI dengan suspensi putar Fastrac untuk perlindungan industri.',
-                    'Material: Polietilen (HDPE); Standar: SNI ISO 3873 & ANSI/ISEA Z89.1; Suspensi: 4 titik Fastrac putar; Warna: Putih',
-                    'https://images.unsplash.com/photo-1578632767115-351597cf2477?auto=format&fit=crop&w=600&q=80'
+                    'Sandal hotel nyaman dengan pilihan warna, bahan, dan ketebalan sol untuk kebutuhan hospitality.',
+                    'Sol anti-slip EVA tebal 7mm; Bahan velour lembut kelas bintang 5',
+                    'https://images.unsplash.com/photo-1587829741301-dc798b83add3?auto=format&fit=crop&w=600&q=80'
                 ]
             ];
         }
@@ -1112,5 +1210,72 @@ class ProductExcelHelper
         fclose($f);
 
         return $csv;
+    }
+
+    /**
+     * Ekstrak atribut varian dinamis (tanpa batas) dari satu baris Excel/CSV.
+     * Mendukung:
+     * 1. Kolom "Varian / Atribut (Opsional)" dengan format "Warna: Putih; Bahan: Terry; Ukuran: L"
+     * 2. Kolom terpisah berawalan "Varian:" / "Atribut:" / "Variant:" (misal "Varian: Ukuran")
+     * 3. Kolom standalone populer seperti "Warna", "Bahan", "Material", "Ukuran", "Size", "Gramasi", "Kapasitas", "Ketebalan", "Tipe", "Model"
+     */
+    public static function extractVariantAttributesFromRow(array $headerRow, array $headerMap, array $row): array
+    {
+        $attrs = [];
+
+        // 1. Cek kolom gabungan "Varian / Atribut (Opsional)"
+        $combinedAliases = [
+            'varian_atribut_opsional', 'varian___atribut_opsional', 'varian_atribut',
+            'varian', 'atribut', 'variant', 'variants', 'attributes', 'atribut_varian'
+        ];
+        foreach ($combinedAliases as $alias) {
+            if (isset($headerMap[$alias]) && isset($row[$headerMap[$alias]])) {
+                $raw = trim((string)$row[$headerMap[$alias]]);
+                if ($raw !== '') {
+                    $parsed = ProductVariantModel::parseAttributesString($raw);
+                    $attrs = array_merge($attrs, $parsed);
+                    break;
+                }
+            }
+        }
+
+        // 2. Cek kolom custom berawalan "Varian:" / "Atribut:" / "Variant:" atau kolom atribut langsung
+        $standaloneMap = [
+            'warna'     => 'Warna',
+            'color'     => 'Warna',
+            'bahan'     => 'Bahan',
+            'material'  => 'Bahan',
+            'ukuran'    => 'Ukuran',
+            'size'      => 'Ukuran',
+            'gramasi'   => 'Gramasi',
+            'kapasitas' => 'Kapasitas',
+            'ketebalan' => 'Ketebalan',
+            'tipe'      => 'Tipe',
+            'model'     => 'Model',
+            'kemasan'   => 'Kemasan',
+            'rasa'      => 'Rasa',
+        ];
+
+        foreach ($headerRow as $colIdx => $rawColName) {
+            $cellVal = isset($row[$colIdx]) ? trim((string)$row[$colIdx]) : '';
+            if ($cellVal === '') {
+                continue;
+            }
+            $colLabel = trim((string)$rawColName);
+            if (preg_match('/^(?:varian|atribut|variant)\s*[:\-]\s*(.+)$/i', $colLabel, $m)) {
+                $attrName = trim($m[1]);
+                if ($attrName !== '') {
+                    $attrs[$attrName] = $cellVal;
+                }
+                continue;
+            }
+
+            $cleanLower = strtolower(trim(preg_replace('/\s*\(.*?\)\s*/', '', $colLabel)));
+            if (isset($standaloneMap[$cleanLower]) && !isset($attrs[$standaloneMap[$cleanLower]])) {
+                $attrs[$standaloneMap[$cleanLower]] = $cellVal;
+            }
+        }
+
+        return ProductVariantModel::normalizeAttributes($attrs);
     }
 }

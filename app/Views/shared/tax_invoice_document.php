@@ -26,7 +26,7 @@ $hqAddress     = get_system_setting('support_office_address', 'Gedung AkuAda Pro
 $signerName    = get_system_setting('inv_akuada_signer_name', 'Dra. Maya Anggraini, Ak., CA.');
 $signerTitle   = get_system_setting('inv_akuada_signer_title', 'Finance & Treasury Director');
 $nsfp          = $order['tax_invoice_number'] ?: ('010.002-' . date('y', strtotime($order['created_at'])) . '.' . str_pad((string)($order['id'] + 48291000), 8, '0', STR_PAD_LEFT));
-$taxRateLabel  = format_tax_rate();
+$taxRateLabel  = format_tax_rate(isset($order['ppn_rate']) ? (float)$order['ppn_rate'] : null);
 ?>
 
     <?php

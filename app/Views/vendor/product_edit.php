@@ -135,6 +135,8 @@
             </div>
         </div>
 
+        <?= $this->include('vendor/_variant_editor') ?>
+
         <div class="flex justify-end gap-3">
             <a href="<?= base_url('vendor/products') ?>" class="px-5 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold">Batal</a>
             <button type="submit" class="px-6 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold shadow-md flex items-center gap-2">

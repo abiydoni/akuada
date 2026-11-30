@@ -4,6 +4,7 @@ namespace App\Controllers;
 
 use App\Models\ProductModel;
 use App\Models\ProductPriceTierModel;
+use App\Models\ProductVariantModel;
 use App\Models\OrderModel;
 use App\Models\OrderItemModel;
 use App\Models\CompanyModel;
@@ -17,27 +18,64 @@ class CartController extends BaseController
         $subtotal = 0;
         $ppnTotal = 0;
 
+        $companyModel = new CompanyModel();
+        $vendorIds = [];
         foreach ($cart as $item) {
+            $vid = (int)($item['vendor_company_id'] ?? 0);
+            if ($vid > 0) {
+                $vendorIds[] = $vid;
+            }
             $subtotal += $item['subtotal'];
             $ppnTotal += round($item['subtotal'] * (get_ppn_rate() / 100), 2);
+        }
+
+        $vendorMap = [];
+        $uniqueVendorIds = array_values(array_unique($vendorIds));
+        if (!empty($uniqueVendorIds)) {
+            $vendors = $companyModel->whereIn('id', $uniqueVendorIds)->findAll();
+            foreach ($vendors as $v) {
+                $vendorMap[(int)$v['id']] = $v;
+            }
+        }
+
+        // Kelompokkan item keranjang berdasarkan vendor agar pengiriman & checkout PO terpisah per vendor
+        $groupedCart = [];
+        foreach ($cart as $cartKey => $item) {
+            $vid = (int)($item['vendor_company_id'] ?? 0);
+            if (!isset($groupedCart[$vid])) {
+                $vData = $vendorMap[$vid] ?? null;
+                $groupedCart[$vid] = [
+                    'vendor_id'   => $vid,
+                    'vendor_name' => $vData ? ((!empty($vData['legal_type']) ? $vData['legal_type'] . ' ' : '') . $vData['company_name']) : 'Mitra Vendor AkuAda',
+                    'vendor_city' => $vData['city'] ?? 'Indonesia',
+                    'is_verified' => !empty($vData['is_verified']),
+                    'items'       => [],
+                ];
+            }
+            $groupedCart[$vid]['items'][$cartKey] = $item;
         }
 
         $shippingAmount = (float)get_system_setting('default_shipping_amount', 0);
         $grandTotal = $subtotal + $ppnTotal + $shippingAmount;
 
+        $this->response->setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, max-age=0');
+        $this->response->setHeader('Pragma', 'no-cache');
+
         return view('marketplace/cart', [
-            'title'      => 'Keranjang Pengadaan PO - AkuAda B2B',
-            'cart'       => $cart,
-            'subtotal'   => $subtotal,
+            'title'          => 'Keranjang Pengadaan PO - AkuAda B2B',
+            'cart'           => $cart,
+            'groupedCart'    => $groupedCart,
+            'subtotal'       => $subtotal,
             'ppnTotal'       => $ppnTotal,
             'shippingAmount' => $shippingAmount,
-            'grandTotal' => $grandTotal
+            'grandTotal'     => $grandTotal,
         ]);
     }
 
     public function add()
     {
         $productId = (int)$this->request->getPost('product_id');
+        $variantId = (int)($this->request->getPost('variant_id') ?? 0);
         $qty = max(1, (int)$this->request->getPost('qty'));
 
         $productModel = new ProductModel();
@@ -48,15 +86,36 @@ class CartController extends BaseController
             return redirect()->back();
         }
 
+        // Resolve product variant if applicable
+        $variantModel = new ProductVariantModel();
+        $variant = null;
+        if ($variantId > 0) {
+            $variant = $variantModel->where('id', $variantId)
+                                    ->where('product_id', $productId)
+                                    ->where('is_active', 1)
+                                    ->first();
+        } else {
+            $activeVariants = $variantModel->getByProduct($productId, true);
+            if (!empty($activeVariants)) {
+                $variant = $activeVariants[0];
+                $variantId = (int)$variant['id'];
+            }
+        }
+
         // MOQ check
         if ($qty < $product['moq']) {
             session()->setFlashdata('error', 'Jumlah pesanan minimal (MOQ) adalah ' . $product['moq'] . ' ' . $product['uom']);
             return redirect()->back();
         }
 
-        // Calculate Tier Pricing
+        $effectiveRegularPrice = $variant ? (float)$variant['price_regular'] : (float)$product['price_regular'];
+        $effectiveSku = ($variant && !empty($variant['sku'])) ? $variant['sku'] : $product['sku'];
+        $effectiveImage = ($variant && !empty($variant['image_url'])) ? $variant['image_url'] : $product['image_url'];
+        $variantLabel = $variant ? (string)$variant['variant_label'] : null;
+
+        // Calculate Tier Pricing (preserving discount ratio for variants with custom prices)
         $tierModel = new ProductPriceTierModel();
-        $unitPrice = $tierModel->getPriceForQuantity($productId, $qty, $product['price_regular']);
+        $unitPrice = $tierModel->getPriceForQuantity($productId, $qty, $effectiveRegularPrice, (float)$product['price_regular']);
 
         $ppnRate = get_ppn_rate();
         $ppnAmount = $product['is_taxable'] ? round($unitPrice * $qty * ($ppnRate / 100), 2) : 0;
@@ -71,14 +130,20 @@ class CartController extends BaseController
             : $agreedRate;
 
         $cart = session('cart') ?? [];
-        $cart[$productId] = [
+        $cartKey = $variantId > 0 ? ($productId . '_' . $variantId) : (string)$productId;
+
+        $cart[$cartKey] = [
+            'cart_key'           => $cartKey,
             'product_id'         => $productId,
+            'variant_id'         => $variantId > 0 ? $variantId : null,
+            'variant_label'      => $variantLabel,
             'name'               => $product['name'],
-            'sku'                => $product['sku'],
+            'sku'                => $effectiveSku,
             'uom'                => $product['uom'],
             'moq'                => $product['moq'],
             'vendor_company_id'  => $product['vendor_company_id'],
-            'image_url'          => $product['image_url'],
+            'image_url'          => $effectiveImage,
+            'regular_price'      => $effectiveRegularPrice,
             'qty'                => $qty,
             'unit_price'         => $unitPrice,
             'ppn_percent'        => $ppnRate,
@@ -88,49 +153,68 @@ class CartController extends BaseController
         ];
 
         session()->set('cart', $cart);
-        session()->setFlashdata('toast', 'Barang ditambahkan ke Keranjang Pengadaan PO!');
+        session()->setFlashdata('toast', 'Barang' . ($variantLabel ? ' (' . $variantLabel . ')' : '') . ' ditambahkan ke Keranjang Pengadaan PO!');
         return redirect()->to('/cart');
     }
 
     public function update()
     {
-        $productId = (int)$this->request->getPost('product_id');
+        $cartKey = (string)($this->request->getPost('cart_key') ?? $this->request->getPost('product_id') ?? '');
         $qty = max(1, (int)$this->request->getPost('qty'));
 
         $cart = session('cart') ?? [];
-        if (!isset($cart[$productId])) {
+        if ($cartKey === '' || !isset($cart[$cartKey])) {
             return redirect()->to('/cart');
         }
 
+        $productId = (int)($cart[$cartKey]['product_id'] ?? $cartKey);
+        $variantId = (int)($cart[$cartKey]['variant_id'] ?? 0);
+
         $productModel = new ProductModel();
         $product = $productModel->find($productId);
+
+        if (!$product) {
+            return redirect()->to('/cart');
+        }
 
         if ($qty < $product['moq']) {
             session()->setFlashdata('error', 'Minimal order (MOQ) untuk barang ini adalah ' . $product['moq'] . ' ' . $product['uom']);
             return redirect()->to('/cart');
         }
 
+        $effectiveRegularPrice = (float)$product['price_regular'];
+        if ($variantId > 0) {
+            $variantModel = new ProductVariantModel();
+            $variant = $variantModel->find($variantId);
+            if ($variant) {
+                $effectiveRegularPrice = (float)$variant['price_regular'];
+            }
+        }
+
         $tierModel = new ProductPriceTierModel();
-        $unitPrice = $tierModel->getPriceForQuantity($productId, $qty, $product['price_regular']);
+        $unitPrice = $tierModel->getPriceForQuantity($productId, $qty, $effectiveRegularPrice, (float)$product['price_regular']);
 
         $ppnRate = get_ppn_rate();
         $ppnAmount = $product['is_taxable'] ? round($unitPrice * $qty * ($ppnRate / 100), 2) : 0;
         $subtotal = $unitPrice * $qty;
 
-        $cart[$productId]['qty'] = $qty;
-        $cart[$productId]['unit_price'] = $unitPrice;
-        $cart[$productId]['ppn_amount'] = $ppnAmount;
-        $cart[$productId]['subtotal'] = $subtotal;
+        $cart[$cartKey]['qty'] = $qty;
+        $cart[$cartKey]['unit_price'] = $unitPrice;
+        $cart[$cartKey]['ppn_amount'] = $ppnAmount;
+        $cart[$cartKey]['subtotal'] = $subtotal;
 
         session()->set('cart', $cart);
         session()->setFlashdata('toast', 'Jumlah pesanan berhasil diperbarui!');
         return redirect()->to('/cart');
     }
 
-    public function remove($productId)
+    public function remove($cartKey)
     {
         $cart = session('cart') ?? [];
-        unset($cart[$productId]);
+        unset($cart[(string)$cartKey]);
+        if (is_numeric($cartKey)) {
+            unset($cart[(int)$cartKey]);
+        }
         session()->set('cart', $cart);
         session()->setFlashdata('toast', 'Barang dihapus dari keranjang.');
         return redirect()->to('/cart');
@@ -178,7 +262,7 @@ class CartController extends BaseController
         if (is_string($selectedIds)) {
             $selectedIds = explode(',', $selectedIds);
         }
-        $selectedIds = is_array($selectedIds) ? array_map('intval', array_filter($selectedIds)) : [];
+        $selectedIds = is_array($selectedIds) ? array_map('strval', array_filter($selectedIds, static fn($v) => $v !== '' && $v !== null)) : [];
 
         // Filter cart items
         $quotationItems = [];
@@ -191,8 +275,8 @@ class CartController extends BaseController
         $vendorList = [];
         $primaryVendor = null;
 
-        foreach ($cart as $productId => $item) {
-            if (empty($selectedIds) || in_array((int)$productId, $selectedIds, true)) {
+        foreach ($cart as $cartKey => $item) {
+            if (empty($selectedIds) || in_array((string)$cartKey, $selectedIds, true)) {
                 $vendorName = 'Mitra Pemasok AkuAda';
                 if (!empty($item['vendor_company_id'])) {
                     $vComp = $companyModel->find($item['vendor_company_id']);
@@ -205,26 +289,30 @@ class CartController extends BaseController
                     }
                 }
 
-                $pData = $productModel->find($productId);
+                $actualProductId = (int)($item['product_id'] ?? $cartKey);
+                $pData = $productModel->find($actualProductId);
                 $brand = $pData['brand'] ?? 'Generic';
                 $spec = $pData['spec_details'] ?? '';
 
                 $itemSubtotal = (float)$item['subtotal'];
                 $itemPpn = round($itemSubtotal * (get_ppn_rate() / 100), 2);
+                $displayName = $item['name'] . (!empty($item['variant_label']) ? ' [' . $item['variant_label'] . ']' : '');
 
                 $quotationItems[] = [
-                    'product_id'   => $productId,
-                    'name'         => $item['name'],
-                    'sku'          => $item['sku'],
-                    'brand'        => $brand,
-                    'spec_details' => $spec,
-                    'uom'          => $item['uom'],
-                    'qty'          => (int)$item['qty'],
-                    'unit_price'   => (float)$item['unit_price'],
-                    'subtotal'     => $itemSubtotal,
-                    'ppn_amount'   => $itemPpn,
-                    'vendor_name'  => $vendorName,
-                    'image_url'    => $item['image_url'] ?? '',
+                    'product_id'    => $actualProductId,
+                    'variant_id'    => $item['variant_id'] ?? null,
+                    'variant_label' => $item['variant_label'] ?? null,
+                    'name'          => $displayName,
+                    'sku'           => $item['sku'],
+                    'brand'         => $brand,
+                    'spec_details'  => $spec,
+                    'uom'           => $item['uom'],
+                    'qty'           => (int)$item['qty'],
+                    'unit_price'    => (float)$item['unit_price'],
+                    'subtotal'      => $itemSubtotal,
+                    'ppn_amount'    => $itemPpn,
+                    'vendor_name'   => $vendorName,
+                    'image_url'     => $item['image_url'] ?? '',
                 ];
 
                 $subtotal += $itemSubtotal;
@@ -348,11 +436,44 @@ class CartController extends BaseController
 
     public function checkout()
     {
-        $cart = session('cart') ?? [];
-        if (empty($cart)) {
+        $fullCart = session('cart') ?? [];
+        if (empty($fullCart)) {
             session()->setFlashdata('error', 'Keranjang pengadaan Anda masih kosong.');
             return redirect()->to('/');
         }
+
+        // Filter hanya item yang dicentang dari halaman /cart (jika parameter items dikirim)
+        $itemsParam = $this->request->getGet('items');
+        $cart = $fullCart;
+        if ($itemsParam !== null && trim((string)$itemsParam) !== '') {
+            $selectedKeys = array_values(array_filter(array_map('trim', explode(',', (string)$itemsParam)), static fn($v) => $v !== ''));
+            $cart = [];
+            foreach ($fullCart as $k => $item) {
+                if (in_array((string)$k, $selectedKeys, true)) {
+                    $cart[$k] = $item;
+                }
+            }
+            if (empty($cart)) {
+                session()->setFlashdata('error', 'Silakan pilih minimal 1 barang di keranjang untuk melanjutkan ke Checkout PO.');
+                return redirect()->to('/cart');
+            }
+            session()->set('checkout_selected_items', array_map('strval', array_keys($cart)));
+        } else {
+            session()->remove('checkout_selected_items');
+        }
+
+        // Pastikan checkout hanya untuk 1 vendor karena pengiriman & PO terpisah per vendor
+        $vendorIdsInCheckout = array_values(array_unique(array_map(
+            static fn($it) => (int)($it['vendor_company_id'] ?? 0),
+            $cart
+        )));
+        if (count($vendorIdsInCheckout) > 1) {
+            session()->setFlashdata('error', 'Checkout hanya dapat dilakukan untuk 1 vendor per PO karena pengiriman & surat jalan (BAST) berbeda tiap vendor. Silakan centang item dari 1 vendor saja atau klik "Checkout Vendor Ini".');
+            return redirect()->to('/cart');
+        }
+
+        $companyModel = new CompanyModel();
+        $checkoutVendor = !empty($vendorIdsInCheckout[0]) ? $companyModel->find($vendorIdsInCheckout[0]) : null;
 
         $subtotal = 0;
         $ppnTotal = 0;
@@ -364,7 +485,6 @@ class CartController extends BaseController
         $grandTotal = $subtotal + $ppnTotal + $shippingAmount;
 
         // Identify buyer company from session
-        $companyModel = new CompanyModel();
         $isLoggedInCustomer = !empty(session('user_id')) && (session('user_role') === 'customer' || session('role') === 'customer');
         $buyerCompanyId = $isLoggedInCustomer ? (int)session('company_id') : null;
         $buyerCompany = null;
@@ -431,6 +551,7 @@ class CartController extends BaseController
         return view('marketplace/checkout', [
             'title'                  => 'Checkout Pengadaan B2B - AkuAda',
             'cart'                   => $cart,
+            'checkoutVendor'         => $checkoutVendor,
             'subtotal'               => $subtotal,
             'ppnTotal'               => $ppnTotal,
             'shippingAmount'         => $shippingAmount,
@@ -454,9 +575,35 @@ class CartController extends BaseController
 
     public function processCheckout()
     {
-        $cart = session('cart') ?? [];
-        if (empty($cart)) {
+        $fullCart = session('cart') ?? [];
+        if (empty($fullCart)) {
             return redirect()->to('/');
+        }
+
+        $selectedKeys = session('checkout_selected_items');
+        if (!empty($selectedKeys) && is_array($selectedKeys)) {
+            $cart = [];
+            foreach ($fullCart as $k => $item) {
+                if (in_array((string)$k, $selectedKeys, true)) {
+                    $cart[$k] = $item;
+                }
+            }
+            if (empty($cart)) {
+                session()->setFlashdata('error', 'Barang yang dipilih sudah tidak tersedia di keranjang.');
+                return redirect()->to('/cart');
+            }
+        } else {
+            $cart = $fullCart;
+        }
+
+        // Validasi ketat server-side: 1 PO hanya untuk 1 vendor (pengiriman terpisah)
+        $vendorIdsInOrder = array_values(array_unique(array_map(
+            static fn($it) => (int)($it['vendor_company_id'] ?? 0),
+            $cart
+        )));
+        if (count($vendorIdsInOrder) > 1) {
+            session()->setFlashdata('error', 'Checkout gagal: tidak dapat menggabungkan barang dari vendor berbeda dalam 1 PO karena pengiriman berbeda. Silakan checkout per vendor dari halaman keranjang.');
+            return redirect()->to('/cart');
         }
 
         $poNumber = $this->request->getPost('po_number') ?: generate_unique_number('PO');
@@ -720,10 +867,15 @@ class CartController extends BaseController
 
         $orderItemModel = new OrderItemModel();
         foreach ($processedItems as $item) {
+            $variantLabel = !empty($item['variant_label']) ? (string)$item['variant_label'] : null;
+            $fullItemName = $item['name'] . ($variantLabel ? ' [' . $variantLabel . ']' : '');
+
             $orderItemModel->insert([
                 'order_id'           => $orderId,
                 'product_id'         => $item['product_id'],
-                'product_name'       => $item['name'],
+                'variant_id'         => !empty($item['variant_id']) ? (int)$item['variant_id'] : null,
+                'product_name'       => $fullItemName,
+                'variant_label'      => $variantLabel,
                 'sku'                => $item['sku'],
                 'uom'                => $item['uom'],
                 'qty'                => $item['qty'],
@@ -773,8 +925,17 @@ class CartController extends BaseController
             session()->set('credit_used_top', $newUsed);
         }
 
-        // Clear cart
-        session()->remove('cart');
+        // Hapus hanya item yang di-checkout dari keranjang (item yang tidak dicentang tetap tersimpan)
+        foreach (array_keys($cart) as $checkedOutKey) {
+            unset($fullCart[$checkedOutKey]);
+        }
+        $remainingCartCount = count($fullCart);
+        if (empty($fullCart)) {
+            session()->remove('cart');
+        } else {
+            session()->set('cart', $fullCart);
+        }
+        session()->remove('checkout_selected_items');
 
         if ($isOverlimitRequest) {
             $successNotice = 'Purchase Order (PO) #' . $poNumber . ' berhasil diterbitkan dengan status Pengajuan Over-Limit TOP! Superadmin AkuAda akan segera menyetujui penambahan plafon kredit Anda.';
@@ -784,6 +945,10 @@ class CartController extends BaseController
             $successNotice = 'Purchase Order (PO) #' . $poNumber . ' berhasil diterbitkan! Karena legalitas perusahaan Anda masih dalam proses verifikasi, pembayaran dilakukan melalui Bank Virtual Account (Non-Kredit).';
         } else {
             $successNotice = 'Purchase Order (PO) #' . $poNumber . ' Berhasil Diterbitkan! Vendor sedang memproses pesanan dan dokumen serah terima (BAST).';
+        }
+
+        if ($remainingCartCount > 0) {
+            $successNotice .= ' Masih ada ' . $remainingCartCount . ' item lain di keranjang Anda yang siap di-checkout terpisah.';
         }
 
         session()->setFlashdata('success', $successNotice);

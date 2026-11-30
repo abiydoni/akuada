@@ -511,65 +511,39 @@ if (!function_exists('calculate_vendor_fee')) {
 
 if (!function_exists('recalculate_order_from_settings')) {
     /**
-     * Dynamically recalculate an order (and its items if present) using active system settings (ppn_rate, vendor_fee, etc.)
+     * Pertahankan snapshot harga, PPN, ongkir, fee, dan total historis transaksi agar TIDAK pernah berubah
+     * ketika harga produk/varian atau pengaturan sistem (PPN, fee, ongkir) diubah di kemudian hari.
      */
     function recalculate_order_from_settings(array $order): array
     {
-        $ppnRate = get_ppn_rate();
-        $defaultVendorFee = get_default_vendor_fee_rate();
-        $order['ppn_rate'] = $ppnRate;
+        $subtotal  = (float)($order['subtotal'] ?? 0);
+        $ppnAmount = (float)($order['ppn_amount'] ?? 0);
+        $shipAmt   = (float)($order['shipping_amount'] ?? 0);
+
+        // Hitung tarif PPN historis dari snapshot transaksi itu sendiri (bukan tarif aktif terbaru)
+        if ($subtotal > 0 && array_key_exists('ppn_amount', $order) && $order['ppn_amount'] !== null) {
+            $order['ppn_rate'] = round(($ppnAmount / $subtotal) * 100, 2);
+        } else {
+            $order['ppn_rate'] = get_ppn_rate();
+        }
 
         if (!empty($order['items']) && is_array($order['items'])) {
-            $calcSubtotal = 0.0;
-            $calcPpnTotal = 0.0;
-            $calcFeeTotal = 0.0;
-            $calcNetTotal = 0.0;
-
             foreach ($order['items'] as &$it) {
-                $itSubtotal = (float)($it['subtotal'] ?? ((float)$it['unit_price'] * (int)$it['qty']));
-                $itPpn = round($itSubtotal * ($ppnRate / 100), 2);
-                $itFeePercent = (isset($it['vendor_fee_percent']) && (float)$it['vendor_fee_percent'] > 0)
-                    ? (float)$it['vendor_fee_percent']
-                    : $defaultVendorFee;
-                $feeCalc = calculate_vendor_fee($itSubtotal, $itFeePercent, $itPpn);
+                $itSubtotal = isset($it['subtotal'])
+                    ? (float)$it['subtotal']
+                    : ((float)($it['unit_price'] ?? 0) * (int)($it['qty'] ?? 0));
+                $itPpn = isset($it['ppn_amount']) ? (float)$it['ppn_amount'] : 0.0;
 
-                $it['subtotal']           = $itSubtotal;
-                $it['ppn_percent']        = $ppnRate;
-                $it['ppn_amount']         = $itPpn;
-                $it['vendor_fee_percent'] = $feeCalc['percent'];
-                $it['vendor_fee_amount']  = $feeCalc['fee_amount'];
-                $it['vendor_net_amount']  = $feeCalc['net_amount'];
-
-                $calcSubtotal += $itSubtotal;
-                $calcPpnTotal += $itPpn;
-                $calcFeeTotal += $feeCalc['fee_amount'];
-                $calcNetTotal += $feeCalc['net_amount'];
+                $it['subtotal']    = $itSubtotal;
+                $it['ppn_amount']  = $itPpn;
+                $it['ppn_percent'] = ($itSubtotal > 0) ? round(($itPpn / $itSubtotal) * 100, 2) : $order['ppn_rate'];
             }
             unset($it);
+        }
 
-            $defaultShip = (float)get_system_setting('default_shipping_amount', 0);
-            $shipAmt = ((float)($order['shipping_amount'] ?? 0) > 0) ? (float)$order['shipping_amount'] : $defaultShip;
-            $order['shipping_amount']   = $shipAmt;
-            $order['subtotal']          = $calcSubtotal;
-            $order['ppn_amount']        = $calcPpnTotal;
-            $order['total_vendor_fee']  = $calcFeeTotal;
-            $order['vendor_net_payout'] = $calcNetTotal;
-            $order['total_amount']      = $calcSubtotal + $calcPpnTotal + $shipAmt;
-        } else {
-            $subtotal = (float)($order['subtotal'] ?? 0);
-            $ppnAmount = round($subtotal * ($ppnRate / 100), 2);
-            $feeRate = (isset($order['vendor_commission_rate']) && (float)$order['vendor_commission_rate'] > 0)
-                ? (float)$order['vendor_commission_rate']
-                : $defaultVendorFee;
-            $feeCalc = calculate_vendor_fee($subtotal, $feeRate, $ppnAmount);
-            $defaultShip = (float)get_system_setting('default_shipping_amount', 0);
-            $shipAmt = ((float)($order['shipping_amount'] ?? 0) > 0) ? (float)$order['shipping_amount'] : $defaultShip;
-
-            $order['shipping_amount']   = $shipAmt;
-            $order['ppn_amount']        = $ppnAmount;
-            $order['total_vendor_fee']  = $feeCalc['fee_amount'];
-            $order['vendor_net_payout'] = $feeCalc['net_amount'];
-            $order['total_amount']      = $subtotal + $ppnAmount + $shipAmt;
+        // Hanya lengkapi total_amount jika benar-benar kosong/null pada data lama
+        if (!isset($order['total_amount']) || $order['total_amount'] === null) {
+            $order['total_amount'] = $subtotal + $ppnAmount + $shipAmt;
         }
 
         return $order;
@@ -578,69 +552,36 @@ if (!function_exists('recalculate_order_from_settings')) {
 
 if (!function_exists('sync_orders_with_system_settings')) {
     /**
-     * Synchronize products, order_items, and orders tables in database whenever system settings (PPN, vendor fee) change
+     * Sinkronkan tarif PPN produk aktif untuk transaksi mendatang dan lengkapi nomor dokumen yang kosong.
+     * Transaksi yang sudah terjadi (orders & order_items) TIDAK diubah harga, PPN, ongkir, fee, maupun totalnya.
      */
     function sync_orders_with_system_settings(): void
     {
         // Force reload settings cache
         get_system_setting('ppn_rate', 11, true);
         $ppnRate = get_ppn_rate();
-        $defaultFee = get_default_vendor_fee_rate();
 
         $db = \Config\Database::connect();
 
-        // 1. Update all taxable products' ppn_percent to active ppn_rate
+        // 1. Update ppn_percent pada katalog produk untuk transaksi baru ke depan
         $db->table('products')->where('is_taxable', 1)->update(['ppn_percent' => $ppnRate]);
 
-        // 2. Recalculate all order_items and orders
-        $orders = $db->table('orders')->get()->getResultArray();
-        foreach ($orders as $ord) {
-            $items = $db->table('order_items')->where('order_id', $ord['id'])->get()->getResultArray();
-            $ordSubtotal = 0.0;
-            $ordPpn = 0.0;
-            $ordFee = 0.0;
-            $ordNet = 0.0;
+        // 2. Hanya lengkapi nomor dokumen (BAST/Invoice/Faktur) yang masih kosong tanpa mengubah nilai transaksi
+        $ordersMissingDocs = $db->table('orders')
+            ->select('id, created_at, bast_number, invoice_number, vendor_invoice_number, tax_invoice_number')
+            ->groupStart()
+                ->where('bast_number IS NULL', null, false)->orWhere('bast_number', '')
+                ->orWhere('invoice_number IS NULL', null, false)->orWhere('invoice_number', '')
+                ->orWhere('vendor_invoice_number IS NULL', null, false)->orWhere('vendor_invoice_number', '')
+                ->orWhere('tax_invoice_number IS NULL', null, false)->orWhere('tax_invoice_number', '')
+            ->groupEnd()
+            ->get()
+            ->getResultArray();
 
-            foreach ($items as $it) {
-                $itSubtotal = (float)$it['subtotal'];
-                $itPpn = round($itSubtotal * ($ppnRate / 100), 2);
-                $itFeePct = ((float)$it['vendor_fee_percent'] > 0) ? (float)$it['vendor_fee_percent'] : $defaultFee;
-                $feeCalc = calculate_vendor_fee($itSubtotal, $itFeePct, $itPpn);
-
-                $db->table('order_items')->where('id', $it['id'])->update([
-                    'ppn_amount'         => $itPpn,
-                    'vendor_fee_percent' => $feeCalc['percent'],
-                    'vendor_fee_amount'  => $feeCalc['fee_amount'],
-                    'vendor_net_amount'  => $feeCalc['net_amount'],
-                ]);
-
-                $ordSubtotal += $itSubtotal;
-                $ordPpn += $itPpn;
-                $ordFee += $feeCalc['fee_amount'];
-                $ordNet += $feeCalc['net_amount'];
-            }
-
-            if (empty($items)) {
-                $ordSubtotal = (float)$ord['subtotal'];
-                $ordPpn = round($ordSubtotal * ($ppnRate / 100), 2);
-                $feeCalc = calculate_vendor_fee($ordSubtotal, $defaultFee, $ordPpn);
-                $ordFee = $feeCalc['fee_amount'];
-                $ordNet = $feeCalc['net_amount'];
-            }
-
-            $defaultShip = (float)get_system_setting('default_shipping_amount', 0);
-            $shipAmt = ((float)($ord['shipping_amount'] ?? 0) > 0) ? (float)$ord['shipping_amount'] : $defaultShip;
-            $ordTotal = $ordSubtotal + $ordPpn + $shipAmt;
+        foreach ($ordersMissingDocs as $ord) {
             $seq = str_pad((string)$ord['id'], 4, '0', STR_PAD_LEFT);
-            $ym = !empty($ord['created_at']) ? date('Ym', strtotime($ord['created_at'])) : date('Ym');
-            $updOrder = [
-                'subtotal'          => $ordSubtotal,
-                'ppn_amount'        => $ordPpn,
-                'total_vendor_fee'  => $ordFee,
-                'vendor_net_payout' => $ordNet,
-                'shipping_amount'   => $shipAmt,
-                'total_amount'      => $ordTotal,
-            ];
+            $ym  = !empty($ord['created_at']) ? date('Ym', strtotime($ord['created_at'])) : date('Ym');
+            $updOrder = [];
             if (empty($ord['bast_number'])) {
                 $updOrder['bast_number'] = 'BAST/AKUADA/' . $ym . '/' . $seq;
             }
@@ -653,7 +594,9 @@ if (!function_exists('sync_orders_with_system_settings')) {
             if (empty($ord['tax_invoice_number'])) {
                 $updOrder['tax_invoice_number'] = '010.002-26.' . sprintf('%08d', abs(crc32('order_' . $ord['id'])));
             }
-            $db->table('orders')->where('id', $ord['id'])->update($updOrder);
+            if (!empty($updOrder)) {
+                $db->table('orders')->where('id', $ord['id'])->update($updOrder);
+            }
         }
     }
 }

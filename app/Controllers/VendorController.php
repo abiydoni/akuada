@@ -5,6 +5,7 @@ namespace App\Controllers;
 use App\Models\OrderModel;
 use App\Models\ProductModel;
 use App\Models\ProductPriceTierModel;
+use App\Models\ProductVariantModel;
 use App\Models\CategoryModel;
 use App\Models\RfqModel;
 use App\Models\RfqItemModel;
@@ -690,9 +691,12 @@ class VendorController extends BaseController
         $defaultCategory = !empty($allCategories) ? $allCategories[0] : null;
 
         $productModel = new ProductModel();
+        $variantModel = new ProductVariantModel();
         $now = date('Y-m-d H:i:s');
         $importedCount = 0;
+        $importedVariantCount = 0;
         $skippedCount = 0;
+        $importedProductMap = [];
 
         $db = \Config\Database::connect();
         $db->transStart();
@@ -770,37 +774,109 @@ class VendorController extends BaseController
             $desc = $getVal(['deskripsi_barang', 'deskripsi', 'description'], 'Pengadaan ' . $name . ' berkualitas untuk kebutuhan korporat.');
             $spec = $getVal(['spesifikasi_teknis', 'spesifikasi', 'spec_details'], '');
             $imageUrl = $getVal(['url_foto_barang', 'gambar_url', 'image_url'], 'https://images.unsplash.com/photo-1589330694653-dad6d3240e2b?auto=format&fit=crop&w=600&q=80');
+            $variantAttrs = ProductExcelHelper::extractVariantAttributesFromRow($headerRow, $headerMap, $row);
 
-            $slug = url_title($name, '-', true) . '-' . rand(1000, 9999);
+            if (!empty($variantAttrs)) {
+                $groupKey = $vendorId . '||' . mb_strtolower(trim($name));
+                if (!isset($importedProductMap[$groupKey])) {
+                    $existingParent = $productModel->where('vendor_company_id', $vendorId)
+                                                   ->where('name', $name)
+                                                   ->first();
+                    if ($existingParent) {
+                        $importedProductMap[$groupKey] = [
+                            'id'  => (int)$existingParent['id'],
+                            'sku' => (string)$existingParent['sku'],
+                            'seq' => (int)$variantModel->where('product_id', (int)$existingParent['id'])->countAllResults(),
+                        ];
+                    } else {
+                        $slug = url_title($name, '-', true) . '-' . rand(1000, 9999);
+                        $newParentId = $productModel->insert([
+                            'vendor_company_id'   => $vendorId,
+                            'category_id'         => $matchedCategoryId,
+                            'name'                => $name,
+                            'slug'                => $slug,
+                            'sku'                 => $sku,
+                            'barcode'             => $barcode,
+                            'brand'               => $brand,
+                            'uom'                 => $uom,
+                            'description'         => $desc,
+                            'spec_details'        => $spec,
+                            'price_regular'       => $cleanPrice,
+                            'moq'                 => $moq,
+                            'stock'               => $stock,
+                            'weight_gram'         => $weight,
+                            'lead_time_days'      => $leadTime,
+                            'is_taxable'          => $isTaxable,
+                            'ppn_percent'         => get_ppn_rate(),
+                            'vendor_fee_percent'  => $contractFee,
+                            'tkdn_percent'        => $tkdn,
+                            'is_sample_available' => $isSample,
+                            'image_url'           => $imageUrl,
+                            'status'              => 'active',
+                            'created_at'          => $now,
+                            'updated_at'          => $now,
+                        ]);
+                        $importedCount++;
+                        $importedProductMap[$groupKey] = [
+                            'id'  => (int)$newParentId,
+                            'sku' => $sku,
+                            'seq' => 0,
+                        ];
+                    }
+                }
 
-            $productModel->insert([
-                'vendor_company_id'   => $vendorId,
-                'category_id'         => $matchedCategoryId,
-                'name'                => $name,
-                'slug'                => $slug,
-                'sku'                 => $sku,
-                'barcode'             => $barcode,
-                'brand'               => $brand,
-                'uom'                 => $uom,
-                'description'         => $desc,
-                'spec_details'        => $spec,
-                'price_regular'       => $cleanPrice,
-                'moq'                 => $moq,
-                'stock'               => $stock,
-                'weight_gram'         => $weight,
-                'lead_time_days'      => $leadTime,
-                'is_taxable'          => $isTaxable,
-                'ppn_percent'         => get_ppn_rate(),
-                'vendor_fee_percent'  => $contractFee,
-                'tkdn_percent'        => $tkdn,
-                'is_sample_available' => $isSample,
-                'image_url'           => $imageUrl,
-                'status'              => 'active',
-                'created_at'          => $now,
-                'updated_at'          => $now,
-            ]);
+                $importedProductMap[$groupKey]['seq']++;
+                $parentInfo = $importedProductMap[$groupKey];
+                $vSku = !empty($rawSku) ? $rawSku : ($parentInfo['sku'] . '-V' . $parentInfo['seq']);
+                $legacy = ProductVariantModel::extractLegacyColorMaterial($variantAttrs);
 
-            $importedCount++;
+                $variantModel->insert([
+                    'product_id'      => $parentInfo['id'],
+                    'color'           => $legacy['color'],
+                    'material'        => $legacy['material'],
+                    'variant_label'   => ProductVariantModel::buildVariantLabelFromAttributes($variantAttrs),
+                    'attributes_json' => json_encode($variantAttrs, JSON_UNESCAPED_UNICODE),
+                    'sku'             => $vSku,
+                    'price_regular'   => $cleanPrice,
+                    'stock'           => $stock,
+                    'image_url'       => $getVal(['url_foto_barang', 'gambar_url', 'image_url']) ?: null,
+                    'is_active'       => 1,
+                    'created_at'      => $now,
+                    'updated_at'      => $now,
+                ]);
+                $importedVariantCount++;
+            } else {
+                $slug = url_title($name, '-', true) . '-' . rand(1000, 9999);
+
+                $productModel->insert([
+                    'vendor_company_id'   => $vendorId,
+                    'category_id'         => $matchedCategoryId,
+                    'name'                => $name,
+                    'slug'                => $slug,
+                    'sku'                 => $sku,
+                    'barcode'             => $barcode,
+                    'brand'               => $brand,
+                    'uom'                 => $uom,
+                    'description'         => $desc,
+                    'spec_details'        => $spec,
+                    'price_regular'       => $cleanPrice,
+                    'moq'                 => $moq,
+                    'stock'               => $stock,
+                    'weight_gram'         => $weight,
+                    'lead_time_days'      => $leadTime,
+                    'is_taxable'          => $isTaxable,
+                    'ppn_percent'         => get_ppn_rate(),
+                    'vendor_fee_percent'  => $contractFee,
+                    'tkdn_percent'        => $tkdn,
+                    'is_sample_available' => $isSample,
+                    'image_url'           => $imageUrl,
+                    'status'              => 'active',
+                    'created_at'          => $now,
+                    'updated_at'          => $now,
+                ]);
+
+                $importedCount++;
+            }
         }
 
         $db->transComplete();
@@ -808,7 +884,7 @@ class VendorController extends BaseController
         if ($db->transStatus() === false) {
             session()->setFlashdata('error', 'Terjadi kesalahan pada database saat memproses import barang.');
         } else {
-            $msg = "Berhasil mengimpor $importedCount master barang ke katalog B2B Anda!";
+            $msg = "Berhasil mengimpor $importedCount master barang" . ($importedVariantCount > 0 ? " dan $importedVariantCount varian" : '') . " ke katalog B2B Anda!";
             if ($skippedCount > 0) {
                 $msg .= " ($skippedCount baris dilewati karena format tidak sesuai/harga nol)";
             }
@@ -910,6 +986,8 @@ class VendorController extends BaseController
             }
         }
 
+        $this->saveProductVariants((int)$productId, $price, $stock, $sku, $now);
+
         session()->setFlashdata('success', 'Barang pengadaan baru berhasil ditambahkan ke katalog B2B AkuAda!');
         return redirect()->to('/vendor/products');
     }
@@ -933,6 +1011,9 @@ class VendorController extends BaseController
         $tierModel = new ProductPriceTierModel();
         $tiers = $tierModel->where('product_id', $id)->orderBy('min_qty', 'ASC')->findAll();
 
+        $variantModel = new ProductVariantModel();
+        $variants = $variantModel->getByProduct((int)$id, false);
+
         $companyModel = new CompanyModel();
         $company = $companyModel->find($vendorId);
         $vendorContractFee = (float)($company['commission_rate'] ?? get_default_vendor_fee_rate());
@@ -942,6 +1023,7 @@ class VendorController extends BaseController
             'product'           => $product,
             'categories'        => $categories,
             'tiers'             => $tiers,
+            'variants'          => $variants,
             'company'           => $company,
             'vendorContractFee' => $vendorContractFee,
         ]);
@@ -1029,8 +1111,94 @@ class VendorController extends BaseController
             }
         }
 
+        $this->saveProductVariants((int)$id, $price, $stock, $sku, $now);
+
         session()->setFlashdata('success', 'Data barang ' . $name . ' berhasil diperbarui!');
         return redirect()->to('/vendor/products');
+    }
+
+    private function saveProductVariants(int $productId, float $defaultPrice, int $defaultStock, string $defaultSku, string $now): void
+    {
+        $variantIds       = $this->request->getPost('variant_id') ?? [];
+        $variantAttrsJson = $this->request->getPost('variant_attributes_json') ?? [];
+        $variantColors    = $this->request->getPost('variant_color') ?? [];
+        $variantMaterials = $this->request->getPost('variant_material') ?? [];
+        $variantPrices    = $this->request->getPost('variant_price') ?? [];
+        $variantStocks    = $this->request->getPost('variant_stock') ?? [];
+        $variantSkus      = $this->request->getPost('variant_sku') ?? [];
+        $variantImages    = $this->request->getPost('variant_image') ?? [];
+
+        $variantModel = new ProductVariantModel();
+        $keptIds = [];
+        $rowCount = max(count($variantAttrsJson), count($variantColors), count($variantMaterials));
+
+        for ($i = 0; $i < $rowCount; $i++) {
+            $attrs = [];
+            $rawJson = trim((string)($variantAttrsJson[$i] ?? ''));
+            if ($rawJson !== '') {
+                $attrs = ProductVariantModel::parseAttributesString($rawJson);
+            } else {
+                $color    = trim((string)($variantColors[$i] ?? ''));
+                $material = trim((string)($variantMaterials[$i] ?? ''));
+                if ($color !== '') {
+                    $attrs['Warna'] = $color;
+                }
+                if ($material !== '') {
+                    $attrs['Bahan'] = $material;
+                }
+            }
+
+            if (empty($attrs)) {
+                continue;
+            }
+
+            $vPrice = (isset($variantPrices[$i]) && $variantPrices[$i] !== '') ? (float)$variantPrices[$i] : $defaultPrice;
+            $vStock = (isset($variantStocks[$i]) && $variantStocks[$i] !== '') ? max(0, (int)$variantStocks[$i]) : $defaultStock;
+            $vSku   = trim((string)($variantSkus[$i] ?? ''));
+            if ($vSku === '') {
+                $vSku = $defaultSku . '-V' . ($i + 1);
+            }
+            $vImage = trim((string)($variantImages[$i] ?? '')) ?: null;
+            $label  = ProductVariantModel::buildVariantLabelFromAttributes($attrs);
+            $legacy = ProductVariantModel::extractLegacyColorMaterial($attrs);
+
+            $existingId = (int)($variantIds[$i] ?? 0);
+            $payload = [
+                'product_id'      => $productId,
+                'color'           => $legacy['color'],
+                'material'        => $legacy['material'],
+                'variant_label'   => $label,
+                'attributes_json' => json_encode($attrs, JSON_UNESCAPED_UNICODE),
+                'sku'             => $vSku,
+                'price_regular'   => $vPrice,
+                'stock'           => $vStock,
+                'image_url'       => $vImage,
+                'is_active'       => 1,
+                'updated_at'      => $now,
+            ];
+
+            if ($existingId > 0) {
+                $exists = $variantModel->where('id', $existingId)->where('product_id', $productId)->first();
+                if ($exists) {
+                    $variantModel->update($existingId, $payload);
+                    $keptIds[] = $existingId;
+                    continue;
+                }
+            }
+
+            $payload['created_at'] = $now;
+            $newId = $variantModel->insert($payload);
+            if ($newId) {
+                $keptIds[] = (int)$newId;
+            }
+        }
+
+        // Delete variants removed by the vendor
+        $deleteBuilder = $variantModel->where('product_id', $productId);
+        if (!empty($keptIds)) {
+            $deleteBuilder->whereNotIn('id', $keptIds);
+        }
+        $deleteBuilder->delete();
     }
 
     public function deleteProduct($id)

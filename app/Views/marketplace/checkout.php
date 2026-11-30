@@ -443,14 +443,30 @@ $creditShortfall    = max(0, $grandTotal - $availableCredit);
 
             <!-- Right Column: Order PO Summary & Submit (4 Cols) -->
             <div class="lg:col-span-4 bg-white rounded-2xl p-6 border border-purple-200 shadow-xl shadow-purple-900/5 space-y-5 sticky top-24">
-                <h3 class="text-sm font-bold text-slate-900 pb-3 border-b border-slate-100">Rincian Dokumen PO</h3>
+                <div class="pb-3 border-b border-slate-100 space-y-1.5">
+                    <h3 class="text-sm font-bold text-slate-900">Rincian Dokumen PO</h3>
+                    <?php if (!empty($checkoutVendor)): ?>
+                        <div class="flex items-center gap-2 text-[11px] bg-purple-50 border border-purple-100 rounded-xl px-2.5 py-1.5 text-purple-900">
+                            <span class="material-symbols-outlined text-[15px] text-purple-600 flex-shrink-0">storefront</span>
+                            <div class="min-w-0">
+                                <strong class="block truncate"><?= esc((!empty($checkoutVendor['legal_type']) ? $checkoutVendor['legal_type'] . ' ' : '') . $checkoutVendor['company_name']) ?></strong>
+                                <span class="text-[10px] text-purple-700">Pengiriman dari <?= esc($checkoutVendor['city'] ?? 'Indonesia') ?></span>
+                            </div>
+                        </div>
+                    <?php endif; ?>
+                </div>
 
                 <div class="space-y-3 text-xs max-h-60 overflow-y-auto pr-1">
                     <?php foreach ($cart as $item): ?>
                         <div class="flex justify-between items-start text-slate-700 pb-2 border-b border-slate-100">
                             <div>
                                 <span class="font-bold block"><?= esc($item['name']) ?></span>
-                                <span class="text-[11px] text-slate-400"><?= $item['qty'] ?> <?= esc($item['uom']) ?> × <?= format_rupiah($item['unit_price']) ?></span>
+                                <?php if (!empty($item['variant_label'])): ?>
+                                    <span class="inline-block text-[10px] font-semibold text-purple-700 bg-purple-50 border border-purple-200 rounded px-1.5 py-0.5 my-0.5">
+                                        <?= esc($item['variant_label']) ?>
+                                    </span>
+                                <?php endif; ?>
+                                <span class="text-[11px] text-slate-400 block"><?= $item['qty'] ?> <?= esc($item['uom']) ?> × <?= format_rupiah($item['unit_price']) ?></span>
                             </div>
                             <span class="font-bold"><?= format_rupiah($item['subtotal']) ?></span>
                         </div>

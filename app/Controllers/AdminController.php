@@ -8,6 +8,7 @@ use App\Models\OrderStatusLogModel;
 use App\Models\CompanyModel;
 use App\Models\ProductModel;
 use App\Models\ProductPriceTierModel;
+use App\Models\ProductVariantModel;
 use App\Models\CategoryModel;
 use App\Models\RfqModel;
 use App\Models\RfqItemModel;
@@ -1004,9 +1005,12 @@ class AdminController extends BaseController
         $defaultCategory = !empty($allCategories) ? $allCategories[0] : null;
 
         $productModel = new ProductModel();
+        $variantModel = new ProductVariantModel();
         $now = date('Y-m-d H:i:s');
         $importedCount = 0;
+        $importedVariantCount = 0;
         $skippedCount = 0;
+        $importedProductMap = [];
 
         $db = \Config\Database::connect();
         $db->transStart();
@@ -1115,38 +1119,111 @@ class AdminController extends BaseController
             $desc = $getVal(['deskripsi_barang', 'deskripsi', 'description'], 'Pengadaan ' . $name . ' berkualitas untuk kebutuhan korporat.');
             $spec = $getVal(['spesifikasi_teknis', 'spesifikasi', 'spec_details'], '');
             $imageUrl = $getVal(['url_foto_barang', 'gambar_url', 'image_url'], 'https://images.unsplash.com/photo-1589330694653-dad6d3240e2b?auto=format&fit=crop&w=600&q=80');
-
-            $slug = url_title($name, '-', true) . '-' . rand(1000, 9999);
             $contractFee = (float)($matchedVendor['commission_rate'] ?? get_default_vendor_fee_rate());
+            $targetVendorId = (int)$matchedVendor['id'];
+            $variantAttrs = ProductExcelHelper::extractVariantAttributesFromRow($headerRow, $headerMap, $row);
 
-            $productModel->insert([
-                'vendor_company_id'   => (int)$matchedVendor['id'],
-                'category_id'         => $matchedCategoryId,
-                'name'                => $name,
-                'slug'                => $slug,
-                'sku'                 => $sku,
-                'barcode'             => $barcode,
-                'brand'               => $brand,
-                'uom'                 => $uom,
-                'description'         => $desc,
-                'spec_details'        => $spec,
-                'price_regular'       => $cleanPrice,
-                'moq'                 => $moq,
-                'stock'               => $stock,
-                'weight_gram'         => $weight,
-                'lead_time_days'      => $leadTime,
-                'is_taxable'          => $isTaxable,
-                'ppn_percent'         => get_ppn_rate(),
-                'vendor_fee_percent'  => $contractFee,
-                'tkdn_percent'        => $tkdn,
-                'is_sample_available' => $isSample,
-                'image_url'           => $imageUrl,
-                'status'              => 'active',
-                'created_at'          => $now,
-                'updated_at'          => $now,
-            ]);
+            if (!empty($variantAttrs)) {
+                $groupKey = $targetVendorId . '||' . mb_strtolower(trim($name));
+                if (!isset($importedProductMap[$groupKey])) {
+                    $existingParent = $productModel->where('vendor_company_id', $targetVendorId)
+                                                   ->where('name', $name)
+                                                   ->first();
+                    if ($existingParent) {
+                        $importedProductMap[$groupKey] = [
+                            'id'  => (int)$existingParent['id'],
+                            'sku' => (string)$existingParent['sku'],
+                            'seq' => (int)$variantModel->where('product_id', (int)$existingParent['id'])->countAllResults(),
+                        ];
+                    } else {
+                        $slug = url_title($name, '-', true) . '-' . rand(1000, 9999);
+                        $newParentId = $productModel->insert([
+                            'vendor_company_id'   => $targetVendorId,
+                            'category_id'         => $matchedCategoryId,
+                            'name'                => $name,
+                            'slug'                => $slug,
+                            'sku'                 => $sku,
+                            'barcode'             => $barcode,
+                            'brand'               => $brand,
+                            'uom'                 => $uom,
+                            'description'         => $desc,
+                            'spec_details'        => $spec,
+                            'price_regular'       => $cleanPrice,
+                            'moq'                 => $moq,
+                            'stock'               => $stock,
+                            'weight_gram'         => $weight,
+                            'lead_time_days'      => $leadTime,
+                            'is_taxable'          => $isTaxable,
+                            'ppn_percent'         => get_ppn_rate(),
+                            'vendor_fee_percent'  => $contractFee,
+                            'tkdn_percent'        => $tkdn,
+                            'is_sample_available' => $isSample,
+                            'image_url'           => $imageUrl,
+                            'status'              => 'active',
+                            'created_at'          => $now,
+                            'updated_at'          => $now,
+                        ]);
+                        $importedCount++;
+                        $importedProductMap[$groupKey] = [
+                            'id'  => (int)$newParentId,
+                            'sku' => $sku,
+                            'seq' => 0,
+                        ];
+                    }
+                }
 
-            $importedCount++;
+                $importedProductMap[$groupKey]['seq']++;
+                $parentInfo = $importedProductMap[$groupKey];
+                $vSku = !empty($rawSku) ? $rawSku : ($parentInfo['sku'] . '-V' . $parentInfo['seq']);
+                $legacy = ProductVariantModel::extractLegacyColorMaterial($variantAttrs);
+
+                $variantModel->insert([
+                    'product_id'      => $parentInfo['id'],
+                    'color'           => $legacy['color'],
+                    'material'        => $legacy['material'],
+                    'variant_label'   => ProductVariantModel::buildVariantLabelFromAttributes($variantAttrs),
+                    'attributes_json' => json_encode($variantAttrs, JSON_UNESCAPED_UNICODE),
+                    'sku'             => $vSku,
+                    'price_regular'   => $cleanPrice,
+                    'stock'           => $stock,
+                    'image_url'       => $getVal(['url_foto_barang', 'gambar_url', 'image_url']) ?: null,
+                    'is_active'       => 1,
+                    'created_at'      => $now,
+                    'updated_at'      => $now,
+                ]);
+                $importedVariantCount++;
+            } else {
+                $slug = url_title($name, '-', true) . '-' . rand(1000, 9999);
+
+                $productModel->insert([
+                    'vendor_company_id'   => $targetVendorId,
+                    'category_id'         => $matchedCategoryId,
+                    'name'                => $name,
+                    'slug'                => $slug,
+                    'sku'                 => $sku,
+                    'barcode'             => $barcode,
+                    'brand'               => $brand,
+                    'uom'                 => $uom,
+                    'description'         => $desc,
+                    'spec_details'        => $spec,
+                    'price_regular'       => $cleanPrice,
+                    'moq'                 => $moq,
+                    'stock'               => $stock,
+                    'weight_gram'         => $weight,
+                    'lead_time_days'      => $leadTime,
+                    'is_taxable'          => $isTaxable,
+                    'ppn_percent'         => get_ppn_rate(),
+                    'vendor_fee_percent'  => $contractFee,
+                    'tkdn_percent'        => $tkdn,
+                    'is_sample_available' => $isSample,
+                    'image_url'           => $imageUrl,
+                    'status'              => 'active',
+                    'created_at'          => $now,
+                    'updated_at'          => $now,
+                ]);
+
+                $importedCount++;
+            }
         }
 
         $db->transComplete();
@@ -1154,7 +1231,7 @@ class AdminController extends BaseController
         if ($db->transStatus() === false) {
             session()->setFlashdata('error', 'Terjadi kesalahan pada database saat memproses import barang.');
         } else {
-            $msg = "Superadmin berhasil mengimpor $importedCount master barang ke katalog B2B!";
+            $msg = "Superadmin berhasil mengimpor $importedCount master barang" . ($importedVariantCount > 0 ? " dan $importedVariantCount varian" : '') . " ke katalog B2B!";
             if ($skippedCount > 0) {
                 $msg .= " ($skippedCount baris dilewati karena format tidak sesuai/vendor tidak ditemukan)";
             }
@@ -1530,7 +1607,14 @@ class AdminController extends BaseController
 
         if ($orderId > 0 && $orderShipAmt !== null && $orderShipAmt !== '') {
             $orderModel = new OrderModel();
-            $orderModel->update($orderId, ['shipping_amount' => max(0, (float)$orderShipAmt)]);
+            $targetOrd = $orderModel->find($orderId);
+            if ($targetOrd) {
+                $newShip = max(0, (float)$orderShipAmt);
+                $orderModel->update($orderId, [
+                    'shipping_amount' => $newShip,
+                    'total_amount'    => (float)$targetOrd['subtotal'] + (float)$targetOrd['ppn_amount'] + $newShip,
+                ]);
+            }
         }
         sync_orders_with_system_settings();
         if ($activeTab) {

@@ -187,70 +187,102 @@
         </a>
     </div>
 
-    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+    <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4">
         <?php foreach ($featuredProducts as $product): ?>
+            <?php
+                $ratingAvg   = (float)($product['rating_avg'] ?? 5.0);
+                $ratingCount = (int)($product['rating_count'] ?? 0);
+            ?>
             <div class="akuada-card akuada-card-hover flex flex-col justify-between overflow-hidden group">
                 <div>
                     <!-- Product Image & Badges -->
-                    <div class="relative bg-slate-100 h-48 overflow-hidden">
+                    <a href="<?= base_url('product/' . $product['slug']) ?>" class="block relative bg-slate-100 h-36 overflow-hidden">
                         <img src="<?= esc($product['image_url']) ?>" alt="<?= esc($product['name']) ?>" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300">
                         
                         <!-- Top Badges -->
-                        <div class="absolute top-2.5 left-2.5 flex flex-col gap-1">
-                            <span class="badge-moq shadow-sm">
-                                Min. Order (MOQ): <?= $product['moq'] ?> <?= esc($product['uom']) ?>
+                        <div class="absolute top-2 left-2 flex flex-col gap-1">
+                            <span class="badge-moq !text-[10px] !px-1.5 !py-0.5 shadow-sm">
+                                MOQ: <?= $product['moq'] ?> <?= esc($product['uom']) ?>
                             </span>
                             <?php if ($product['tkdn_percent'] > 0): ?>
-                                <span class="badge-tkdn shadow-sm">
+                                <span class="badge-tkdn !text-[10px] !px-1.5 !py-0.5 shadow-sm">
                                     TKDN <?= $product['tkdn_percent'] ?>%
                                 </span>
                             <?php endif; ?>
                         </div>
 
-                        <div class="absolute bottom-2.5 right-2.5">
-                            <span class="badge-ppn shadow-sm">
-                                PPN <?= esc(format_tax_rate()) ?> Resmi
+                        <div class="absolute bottom-2 right-2 flex items-center gap-1">
+                            <?php if (!empty($product['variant_count'])): ?>
+                                <span class="bg-purple-700/90 text-white text-[10px] font-bold px-1.5 py-0.5 rounded-md shadow-sm">
+                                    <?= (int)$product['variant_count'] ?> Varian
+                                </span>
+                            <?php endif; ?>
+                            <span class="badge-ppn !text-[10px] !px-1.5 !py-0.5 shadow-sm">
+                                PPN <?= esc(format_tax_rate()) ?>
                             </span>
                         </div>
-                    </div>
+                    </a>
 
                     <!-- Details -->
-                    <div class="p-4 space-y-2">
-                        <div class="flex items-center justify-between text-[11px] text-slate-400">
-                            <span class="font-semibold text-purple-700"><?= esc($product['brand'] ?? 'Official') ?></span>
-                            <span>SKU: <?= esc($product['sku']) ?></span>
+                    <div class="p-3 space-y-1.5">
+                        <div class="flex items-center justify-between gap-1 text-[10px] text-slate-400">
+                            <span class="font-semibold text-purple-700 truncate"><?= esc($product['brand'] ?? 'Official') ?></span>
+                            <span class="truncate flex-shrink-0"><?= esc($product['sku']) ?></span>
                         </div>
 
-                        <h3 class="font-bold text-slate-900 text-sm line-clamp-2 group-hover:text-purple-700 transition leading-snug">
+                        <h3 class="font-bold text-slate-900 text-xs line-clamp-2 group-hover:text-purple-700 transition leading-snug min-h-[2rem]">
                             <a href="<?= base_url('product/' . $product['slug']) ?>">
                                 <?= esc($product['name']) ?>
                             </a>
                         </h3>
 
+                        <!-- Star Rating -->
+                        <div class="flex items-center gap-1" title="Penilaian <?= number_format($ratingAvg, 1) ?> dari 5">
+                            <div class="flex items-center">
+                                <?php for ($s = 1; $s <= 5; $s++): ?>
+                                    <?php if ($ratingAvg >= $s - 0.25): ?>
+                                        <span class="material-symbols-outlined material-symbols-fill text-[13px] text-amber-400">star</span>
+                                    <?php elseif ($ratingAvg >= $s - 0.75): ?>
+                                        <span class="material-symbols-outlined material-symbols-fill text-[13px] text-amber-400">star_half</span>
+                                    <?php else: ?>
+                                        <span class="material-symbols-outlined text-[13px] text-slate-300">star</span>
+                                    <?php endif; ?>
+                                <?php endfor; ?>
+                            </div>
+                            <span class="text-[11px] font-bold text-slate-700"><?= number_format($ratingAvg, 1) ?></span>
+                            <span class="text-[10px] text-slate-400">(<?= $ratingCount ?>)</span>
+                        </div>
+
                         <!-- Price Section -->
-                        <div class="pt-2">
-                            <span class="text-[11px] text-slate-500 block">Harga Satuan B2B (per <?= esc($product['uom']) ?>):</span>
-                            <div class="text-lg font-extrabold text-slate-900">
-                                <?= format_rupiah($product['price_regular']) ?>
+                        <?php
+                            $hasVariants = !empty($product['variant_count']) && !empty($product['min_variant_price']) && (float)$product['min_variant_price'] > 0;
+                            $displayPrice = $hasVariants ? (float)$product['min_variant_price'] : (float)$product['price_regular'];
+                            $hasPriceRange = $hasVariants && !empty($product['max_variant_price']) && (float)$product['max_variant_price'] > (float)$product['min_variant_price'];
+                        ?>
+                        <div class="pt-1">
+                            <span class="text-[10px] text-slate-500 block"><?= $hasPriceRange ? 'Mulai dari:' : 'Harga Satuan B2B:' ?></span>
+                            <div class="text-sm font-extrabold text-slate-900">
+                                <?= format_rupiah($displayPrice) ?>
+                                <span class="text-[10px] text-slate-400 font-normal">/ <?= esc($product['uom']) ?></span>
                             </div>
                             <span class="text-[10px] text-pink-600 font-semibold block">
-                                *Tersedia harga tiering volume diskon
+                                *Tersedia harga grosir
                             </span>
                         </div>
 
                         <!-- Vendor info -->
-                        <div class="text-[11px] text-slate-500 pt-2 border-t border-slate-100 flex items-center justify-between">
-                            <span class="truncate max-w-[150px]"><?= esc($product['vendor_name']) ?></span>
-                            <span class="text-[10px] bg-slate-100 px-1.5 py-0.5 rounded text-slate-600 font-medium">Ready Stock</span>
+                        <div class="text-[10px] text-slate-500 pt-1.5 border-t border-slate-100 flex items-center justify-between gap-1">
+                            <span class="truncate font-medium text-slate-700"><?= esc($product['vendor_name']) ?></span>
+                            <span class="bg-slate-100 px-1.5 py-0.5 rounded text-slate-600 font-medium flex-shrink-0">Ready</span>
                         </div>
                     </div>
                 </div>
 
                 <!-- Footer Card Action -->
-                <div class="p-4 pt-0">
-                    <a href="<?= base_url('product/' . $product['slug']) ?>" class="w-full btn-akuada-primary text-xs py-2">
-                        <span class="material-symbols-outlined text-[16px]">visibility</span>
-                        <span>Lihat Detail & Tier Harga</span>
+                <div class="p-3 pt-0">
+                    <a href="<?= base_url('product/' . $product['slug']) ?>" class="w-full btn-akuada-primary !text-[11px] !py-1.5 !px-2.5 !gap-1">
+                        <span class="material-symbols-outlined text-[14px]">visibility</span>
+                        <span>Lihat Detail</span>
                     </a>
                 </div>
             </div>

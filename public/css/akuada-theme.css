@@ -53,12 +53,15 @@
   line-height: 1;
 }
 
-.material-symbols-fill {
+.material-symbols-outlined.material-symbols-fill,
+.material-symbols-outlined.font-fill,
+.material-symbols-fill,
+.font-fill {
   font-variation-settings:
     'FILL' 1,
     'wght' 400,
     'GRAD' 0,
-    'opsz' 24;
+    'opsz' 24 !important;
 }
 
 /* Gradient Text */

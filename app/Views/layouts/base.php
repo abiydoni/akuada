@@ -82,7 +82,7 @@
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
     
     <!-- Centralized AkuAda Design System Stylesheet -->
-    <link rel="stylesheet" href="<?= base_url('css/akuada-theme.css') ?>">
+    <link rel="stylesheet" href="<?= base_url('css/akuada-theme.css?v=' . filemtime(FCPATH . 'css/akuada-theme.css')) ?>">
     <script src="<?= base_url('js/akuada-swal.js?v=' . filemtime(FCPATH . 'js/akuada-swal.js')) ?>"></script>
     <script src="<?= base_url('js/akuada-realtime.js?v=' . filemtime(FCPATH . 'js/akuada-realtime.js')) ?>"></script>
 </head>

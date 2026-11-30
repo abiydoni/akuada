@@ -17,7 +17,7 @@ $routes->get('page/(:segment)', 'PageController::show/$1');
 $routes->get('cart', 'CartController::index');
 $routes->post('cart/add', 'CartController::add');
 $routes->post('cart/update', 'CartController::update');
-$routes->get('cart/remove/(:num)', 'CartController::remove/$1');
+$routes->get('cart/remove/(:segment)', 'CartController::remove/$1');
 $routes->match(['get', 'post'], 'cart/quotation', 'CartController::quotation');
 $routes->get('checkout', 'CartController::checkout');
 $routes->post('checkout/process', 'CartController::processCheckout');

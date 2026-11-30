@@ -53,7 +53,30 @@ class ProductModel extends Model
                     ->groupEnd();
         }
 
-        return $builder->orderBy('products.id', 'DESC')->findAll($limit);
+        $products = $builder->orderBy('products.id', 'DESC')->findAll($limit);
+
+        if (!empty($products)) {
+            $vendorIds = array_column($products, 'vendor_company_id');
+            $reviewModel = new OrderReviewModel();
+            $ratingSummaries = $reviewModel->getVendorRatingSummaries($vendorIds);
+
+            $productIds = array_column($products, 'id');
+            $variantModel = new ProductVariantModel();
+            $variantStats = $variantModel->getVariantStatsByProducts($productIds);
+
+            foreach ($products as &$p) {
+                $vid = (int)($p['vendor_company_id'] ?? 0);
+                $pid = (int)($p['id'] ?? 0);
+                $p['rating_avg']        = $ratingSummaries[$vid]['average'] ?? 5.0;
+                $p['rating_count']      = $ratingSummaries[$vid]['total'] ?? 0;
+                $p['variant_count']     = $variantStats[$pid]['count'] ?? 0;
+                $p['min_variant_price'] = $variantStats[$pid]['min_price'] ?? null;
+                $p['max_variant_price'] = $variantStats[$pid]['max_price'] ?? null;
+            }
+            unset($p);
+        }
+
+        return $products;
     }
 
     public function getProductBySlug($slug)
@@ -69,6 +92,9 @@ class ProductModel extends Model
             $product['price_tiers'] = $tierModel->where('product_id', $product['id'])
                                                 ->orderBy('min_qty', 'ASC')
                                                 ->findAll();
+
+            $variantModel = new ProductVariantModel();
+            $product['variants'] = $variantModel->getByProduct((int)$product['id'], true);
         }
 
         return $product;

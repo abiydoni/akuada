@@ -46,7 +46,7 @@
 <?php
     // Ensure order financials & items dynamically reflect current system settings (ppn_rate, vendor_fee, etc.)
     $order = recalculate_order_from_settings($order);
-    $ppnRateVal   = get_ppn_rate();
+    $ppnRateVal   = isset($order['ppn_rate']) ? (float)$order['ppn_rate'] : get_ppn_rate();
     $ppnRateLabel = format_tax_rate($ppnRateVal);
 
     // Load configurable invoice settings with defaults

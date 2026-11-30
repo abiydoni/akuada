@@ -37,7 +37,7 @@
 
     <?php
         $order = recalculate_order_from_settings($order);
-        $ppnRateLabel = format_tax_rate();
+        $ppnRateLabel = format_tax_rate(isset($order['ppn_rate']) ? (float)$order['ppn_rate'] : null);
         $feeTotal = (float)($order['total_vendor_fee'] ?? 0);
         $netPayout = (float)($order['vendor_net_payout'] ?? ($order['subtotal'] - $feeTotal));
         $totalSettlement = $netPayout;

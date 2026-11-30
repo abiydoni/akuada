@@ -116,5 +116,43 @@ class OrderReviewModel extends Model
             'breakdown'        => $breakdown,
         ];
     }
+
+    public function getVendorRatingSummaries(array $vendorCompanyIds): array
+    {
+        $vendorIds = array_values(array_unique(array_filter(array_map('intval', $vendorCompanyIds))));
+        if (empty($vendorIds)) {
+            return [];
+        }
+
+        $summaries = [];
+        foreach ($vendorIds as $vid) {
+            $summaries[$vid] = [
+                'average' => 5.0,
+                'total'   => 0,
+            ];
+        }
+
+        try {
+            $rows = $this->select('vendor_company_id, AVG(rating) as avg_rating, COUNT(id) as total_reviews')
+                         ->whereIn('vendor_company_id', $vendorIds)
+                         ->groupBy('vendor_company_id')
+                         ->findAll();
+
+            foreach ($rows as $row) {
+                $vid = (int)$row['vendor_company_id'];
+                $total = (int)($row['total_reviews'] ?? 0);
+                if ($total > 0) {
+                    $summaries[$vid] = [
+                        'average' => round((float)$row['avg_rating'], 1),
+                        'total'   => $total,
+                    ];
+                }
+            }
+        } catch (\Throwable $e) {
+            // Fallback to default summaries
+        }
+
+        return $summaries;
+    }
 }
 
