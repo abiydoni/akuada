@@ -17,7 +17,7 @@ class Home extends BaseController
         $orderModel = new OrderModel();
 
         $categories = $categoryModel->getWithCount();
-        $featuredProducts = $productModel->getDetailedProducts(8);
+        $featuredProducts = $productModel->getDetailedProducts(10);
         $officialVendors = $companyModel->getVendors();
 
         return view('marketplace/home', [
