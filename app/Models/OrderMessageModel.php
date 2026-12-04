@@ -19,6 +19,9 @@ class OrderMessageModel extends Model
     public function __construct()
     {
         parent::__construct();
+        if (!function_exists('get_company_masked_name')) {
+            helper('akuada');
+        }
         $this->ensureSchemaExists();
     }
 
@@ -230,7 +233,10 @@ class OrderMessageModel extends Model
                         ->where('sender_role !=', $currentRole)
                         ->where('is_read', 0);
         if ($currentUserId) {
-            $builder->where('sender_user_id !=', $currentUserId);
+            $builder->groupStart()
+                ->where('sender_user_id IS NULL', null, false)
+                ->orWhere('sender_user_id !=', $currentUserId)
+            ->groupEnd();
         }
         $builder->set(['is_read' => 1])->update();
     }

@@ -7,9 +7,8 @@ use App\Models\OrderMessageModel;
 use App\Models\ProductModel;
 use App\Models\ChatViolationLogModel;
 use App\Libraries\ChatSecurityFilter;
-use CodeIgniter\Controller;
 
-class ChatController extends Controller
+class ChatController extends BaseController
 {
     /**
      * Smart routing for Live Chat based on active session role

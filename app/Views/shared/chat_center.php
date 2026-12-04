@@ -154,7 +154,7 @@ if (!$activeThread && !empty($threads)) {
                             </div>
 
                             <?php if (!empty($t['unread_count']) && $t['unread_count'] > 0): ?>
-                                <div class="flex flex-col items-end gap-1 flex-shrink-0">
+                                <div class="unread-badge-wrap flex flex-col items-end gap-1 flex-shrink-0">
                                     <span class="px-2 py-0.5 rounded-full bg-rose-600 text-white text-[10px] font-black shadow-sm animate-pulse">
                                         <?= (int)$t['unread_count'] ?> baru
                                     </span>
@@ -178,12 +178,12 @@ if (!$activeThread && !empty($threads)) {
                     </div>
                     <h3 class="text-base font-bold text-slate-800">Pilih Percakapan untuk Memulai</h3>
                     <p class="text-xs text-slate-500 max-w-sm">
-                        Pilih kontak dari daftar di sebelah kiri atau klik tombol "+ Mulai Chat Baru" untuk berdiskusi dengan vendor, buyer, atau admin AkuAda.
+                        Pilih kontak dari daftar di sebelah kiri untuk melihat riwayat obrolan langsung antara Pembeli &amp; Penjual, atau buka <strong>Pusat Bantuan &amp; Tiket</strong> untuk menghubungi Tim AkuAda.
                     </p>
-                    <button type="button" onclick="openNewChatModal()" class="px-5 py-2.5 rounded-xl bg-purple-600 hover:bg-purple-700 text-white font-bold text-xs inline-flex items-center gap-2 shadow-md">
-                        <span class="material-symbols-outlined text-[18px]">add_comment</span>
-                        <span>Mulai Chat Baru</span>
-                    </button>
+                    <a href="<?= $helpCenterRoute ?>" class="px-5 py-2.5 rounded-xl bg-purple-600 hover:bg-purple-700 text-white font-bold text-xs inline-flex items-center gap-2 shadow-md">
+                        <span class="material-symbols-outlined text-[18px]">support_agent</span>
+                        <span><?= $helpCenterLabel ?></span>
+                    </a>
                 </div>
             <?php else: ?>
                 <!-- Active Conversation Header -->
@@ -459,6 +459,14 @@ if (!$activeThread && !empty($threads)) {
             if (loadingEl) loadingEl.style.display = 'none';
             if (data.status === 'success' && listEl) {
                 renderMessages(data.messages, data.current_user_id, data.current_role);
+                // Hapus badge "baru" pada kartu percakapan yang sedang dibuka (non-admin)
+                if (data.current_role !== 'admin') {
+                    const activeCard = document.querySelector(`.thread-card[data-key="${activeConversationKey}"]`);
+                    if (activeCard) {
+                        const badgeWrap = activeCard.querySelector('.unread-badge-wrap');
+                        if (badgeWrap) badgeWrap.remove();
+                    }
+                }
             }
         })
         .catch(err => {
