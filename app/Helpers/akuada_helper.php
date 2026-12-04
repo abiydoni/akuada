@@ -322,14 +322,19 @@ if (!function_exists('get_max_unpaid_notes_limit')) {
 
 if (!function_exists('get_buyer_unpaid_notes_count')) {
     /**
-     * Hitung jumlah nota/PO yang belum terbayarkan oleh buyer dalam sebulan ini
+     * Hitung jumlah nota/PO kredit TOP yang belum terbayarkan oleh buyer (tidak termasuk pesanan dibatalkan)
      */
-    function get_buyer_unpaid_notes_count(int $buyerCompanyId, bool $currentMonthOnly = true): int
+    function get_buyer_unpaid_notes_count(int $buyerCompanyId, bool $currentMonthOnly = false): int
     {
         try {
             $orderModel = new \App\Models\OrderModel();
             $builder = $orderModel->where('customer_company_id', $buyerCompanyId)
-                                  ->where('payment_status !=', 'paid');
+                                  ->where('payment_status !=', 'paid')
+                                  ->where('order_status !=', 'cancelled')
+                                  ->groupStart()
+                                      ->like('payment_method', 'top_', 'after')
+                                      ->orWhere('payment_method', 'corporate_po')
+                                  ->groupEnd();
             if ($currentMonthOnly) {
                 $builder->where('YEAR(created_at)', date('Y'))
                         ->where('MONTH(created_at)', date('m'));
@@ -338,6 +343,196 @@ if (!function_exists('get_buyer_unpaid_notes_count')) {
         } catch (\Throwable $e) {
             return 0;
         }
+    }
+}
+
+if (!function_exists('get_buyer_overdue_notes_count')) {
+    /**
+     * Hitung jumlah tagihan TOP buyer yang sudah melewati tanggal jatuh tempo (overdue).
+     */
+    function get_buyer_overdue_notes_count(int $buyerCompanyId): int
+    {
+        try {
+            $db = \Config\Database::connect();
+            $today = date('Y-m-d');
+            return $db->table('orders')
+                ->where('customer_company_id', $buyerCompanyId)
+                ->where('payment_status !=', 'paid')
+                ->where('order_status !=', 'cancelled')
+                ->groupStart()
+                    ->like('payment_method', 'top_', 'after')
+                    ->orWhere('payment_method', 'corporate_po')
+                ->groupEnd()
+                ->groupStart()
+                    ->where('payment_status', 'overdue')
+                    ->orGroupStart()
+                        ->where('due_date IS NOT NULL', null, false)
+                        ->where('due_date <', $today)
+                    ->groupEnd()
+                ->groupEnd()
+                ->countAllResults();
+        } catch (\Throwable $e) {
+            return 0;
+        }
+    }
+}
+
+if (!function_exists('get_buyer_paid_cbd_count')) {
+    /**
+     * Hitung jumlah transaksi tunai / Bank VA yang sudah lunas oleh buyer (indikator track record KYB).
+     */
+    function get_buyer_paid_cbd_count(int $buyerCompanyId): int
+    {
+        try {
+            $db = \Config\Database::connect();
+            return $db->table('orders')
+                ->where('customer_company_id', $buyerCompanyId)
+                ->where('payment_status', 'paid')
+                ->where('order_status !=', 'cancelled')
+                ->countAllResults();
+        } catch (\Throwable $e) {
+            return 0;
+        }
+    }
+}
+
+if (!function_exists('get_buyer_official_address')) {
+    /**
+     * Alamat kantor/gudang resmi perusahaan buyer yang dikunci untuk transaksi Kredit TOP.
+     */
+    function get_buyer_official_address(?array $company): string
+    {
+        if (!$company) {
+            return '';
+        }
+        $parts = array_filter([
+            trim((string)($company['address'] ?? '')),
+            trim((string)($company['city'] ?? '')),
+            trim((string)($company['province'] ?? '')),
+        ], static fn($v) => $v !== '');
+        return implode(', ', $parts);
+    }
+}
+
+if (!function_exists('get_buyer_top_kyb_checklist_items')) {
+    /**
+     * 5 Checklist KYB Anti-Fraud wajib sebelum Admin menyetujui fasilitas Kredit TOP untuk buyer.
+     */
+    function get_buyer_top_kyb_checklist_items(): array
+    {
+        return [
+            'nib_qr_valid'        => 'QR Code NIB OSS sudah di-scan & cocok dengan data resmi oss.go.id',
+            'ahu_director_match'  => 'Nama PT & Susunan Direksi sudah dicocokkan dengan Akta / AHU Online (ahu.go.id)',
+            'poa_ktp_selfie_ok'   => 'Surat Kuasa Direksi bermeterai + KTP Direksi + Selfie KTP PIC sudah diverifikasi',
+            'office_callback_ok'  => 'Call-back ke nomor telepon kantor resmi PT (via Google/Website PT) berhasil dikonfirmasi',
+            'bank_pt_or_pks_ok'   => 'Histori transfer dari rekening bank atas nama PT (atau PKS fisik & Bilyet Giro) sudah sah',
+        ];
+    }
+}
+
+if (!function_exists('get_buyer_top_eligibility')) {
+    /**
+     * Evaluasi kelayakan fasilitas Kredit Tempo (TOP) secara ketat (Pilihan 2: Default Tunai, TOP By Approval).
+     */
+    function get_buyer_top_eligibility($buyerOrId, float $orderTotal = 0.0): array
+    {
+        $company = null;
+        if (is_array($buyerOrId)) {
+            $company = $buyerOrId;
+        } elseif (is_numeric($buyerOrId) && (int)$buyerOrId > 0) {
+            $company = (new \App\Models\CompanyModel())->find((int)$buyerOrId);
+        }
+
+        $res = [
+            'has_company'          => false,
+            'is_verified'          => false,
+            'top_approved'         => false,
+            'overdue_count'        => 0,
+            'has_overdue'          => false,
+            'unpaid_notes'         => 0,
+            'max_notes'            => 0,
+            'remaining_notes'      => 0,
+            'credit_limit'         => 0.0,
+            'credit_used'          => 0.0,
+            'available_credit'     => 0.0,
+            'is_notes_sufficient'  => false,
+            'is_amount_sufficient' => false,
+            'eligible'             => false,
+            'can_overlimit'        => false,
+            'block_code'           => 'not_registered',
+            'block_reason'         => 'Akun perusahaan belum terdaftar. Pembayaran wajib menggunakan Bank Virtual Account (Escrow).',
+            'paid_cbd_count'       => 0,
+            'official_address'     => '',
+        ];
+
+        if (!$company || ($company['type'] ?? '') !== 'buyer') {
+            return $res;
+        }
+
+        $buyerId = (int)$company['id'];
+        $isVerified = ((int)($company['is_verified'] ?? 0) === 1);
+        $topApprovedFlag = ((int)($company['top_approved'] ?? 0) === 1);
+        $maxNotes = max(0, (int)($company['max_unpaid_notes'] ?? 0));
+        $creditLimit = max(0.0, (float)($company['credit_limit_top'] ?? 0));
+        $creditUsed = max(0.0, (float)($company['credit_used_top'] ?? 0));
+        $availableCredit = max(0.0, $creditLimit - $creditUsed);
+        $unpaidNotes = get_buyer_unpaid_notes_count($buyerId, false);
+        $overdueCount = get_buyer_overdue_notes_count($buyerId);
+        $paidCbdCount = get_buyer_paid_cbd_count($buyerId);
+        $officialAddress = get_buyer_official_address($company);
+
+        $res['has_company']      = true;
+        $res['is_verified']      = $isVerified;
+        $res['top_approved']     = ($isVerified && $topApprovedFlag && $maxNotes > 0);
+        $res['overdue_count']    = $overdueCount;
+        $res['has_overdue']      = ($overdueCount > 0);
+        $res['unpaid_notes']     = $unpaidNotes;
+        $res['max_notes']        = $maxNotes;
+        $res['remaining_notes']  = max(0, $maxNotes - $unpaidNotes);
+        $res['credit_limit']     = $creditLimit;
+        $res['credit_used']      = $creditUsed;
+        $res['available_credit'] = $availableCredit;
+        $res['paid_cbd_count']   = $paidCbdCount;
+        $res['official_address'] = $officialAddress;
+
+        if (!$isVerified) {
+            $res['block_code']   = 'not_verified';
+            $res['block_reason'] = 'Legalitas perusahaan sedang menunggu verifikasi Admin AkuAda. Silakan transaksi menggunakan Bank Virtual Account (Bayar di Muka / Escrow).';
+            return $res;
+        }
+
+        if (!$res['top_approved']) {
+            $res['block_code']   = 'top_not_approved';
+            $res['block_reason'] = 'Fasilitas Kredit Tempo (TOP) bersifat persetujuan khusus Admin setelah lulus uji KYB & histori transaksi tunai dari rekening resmi PT. Saat ini transaksi menggunakan Bank Virtual Account (Escrow).';
+            return $res;
+        }
+
+        if ($res['has_overdue']) {
+            $res['block_code']   = 'overdue_locked';
+            $res['block_reason'] = 'Fasilitas Kredit Tempo (TOP) dibekukan otomatis karena terdapat ' . $overdueCount . ' tagihan yang melewati tanggal jatuh tempo. Lunasi tunggakan terlebih dahulu untuk membuka kembali TOP.';
+            return $res;
+        }
+
+        $isNotesSufficient  = ($unpaidNotes < $maxNotes);
+        $isAmountSufficient = ($creditLimit <= 0) ? true : ($orderTotal <= $availableCredit);
+
+        $res['is_notes_sufficient']  = $isNotesSufficient;
+        $res['is_amount_sufficient'] = $isAmountSufficient;
+        $res['eligible']             = ($isNotesSufficient && $isAmountSufficient);
+        $res['can_overlimit']        = !$res['eligible'];
+
+        if (!$isNotesSufficient) {
+            $res['block_code']   = 'quota_exceeded';
+            $res['block_reason'] = "Batas kuota kredit nota perusahaan Anda tercapai ({$unpaidNotes} dari {$maxNotes} nota aktif belum lunas).";
+        } elseif (!$isAmountSufficient) {
+            $res['block_code']   = 'limit_exceeded';
+            $res['block_reason'] = 'Nilai PO melebihi sisa plafon kredit TOP perusahaan Anda (' . format_rupiah($availableCredit) . ').';
+        } else {
+            $res['block_code']   = 'ok';
+            $res['block_reason'] = '';
+        }
+
+        return $res;
     }
 }
 

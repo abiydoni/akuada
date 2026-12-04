@@ -556,20 +556,27 @@ class CustomerController extends BaseController
         $isOverlimit = $isVerifiedBuyer ? ($totalAmount > $available) : false;
         $shortfall = max(0, $totalAmount - $available);
 
-        if ($isVerifiedBuyer) {
+        $topCheck = get_buyer_top_eligibility($buyer, $totalAmount);
+        $isTopApproved = $topCheck['top_approved'];
+        $isOverlimit = false;
+        $shortfall = 0;
+
+        if ($isTopApproved && !$topCheck['has_overdue']) {
+            $isOverlimit = !$topCheck['eligible'];
+            $shortfall = max(0, $totalAmount - $topCheck['available_credit']);
             $paymentMethod = 'top_30';
             $paymentStatus = $isOverlimit ? 'pending_approval' : 'unpaid';
             $dueDate = date('Y-m-d', strtotime('+30 days'));
             $poNotes = 'Diterbitkan otomatis dari persetujuan Tender RFQ ' . $rfq['rfq_number'] . ' (' . $rfq['title'] . ').';
             if ($isOverlimit) {
-                $poNotes = '[OVER-LIMIT REQUEST: Kekurangan Plafon ' . format_rupiah($shortfall) . ' | Usulan Limit Baru: ' . format_rupiah($used + $totalAmount) . '] ' . $poNotes;
+                $poNotes = '[OVER-LIMIT REQUEST: ' . $topCheck['block_reason'] . '] ' . $poNotes;
             }
         } else {
-            // Buyer belum diverifikasi legalitasnya: Tetap bisa transaksi, tapi WAJIB Bank Virtual Account (Non-Kredit)
+            // Default Pilihan 2: Tanpa persetujuan TOP khusus (atau sedang ada tunggakan overdue) -> WAJIB Bank Virtual Account (Bayar di Muka / Escrow)
             $paymentMethod = 'bank_va';
             $paymentStatus = 'unpaid';
             $dueDate = date('Y-m-d', strtotime('+3 days'));
-            $poNotes = 'Diterbitkan otomatis dari persetujuan Tender RFQ ' . $rfq['rfq_number'] . ' (' . $rfq['title'] . ') dengan metode pembayaran Bank Virtual Account (Legalitas Perusahaan Menunggu Verifikasi Admin / Non-Kredit).';
+            $poNotes = 'Diterbitkan otomatis dari persetujuan Tender RFQ ' . $rfq['rfq_number'] . ' (' . $rfq['title'] . ') dengan metode pembayaran Bank Virtual Account (Escrow / Non-Kredit).';
         }
 
         $orderModel = new OrderModel();
@@ -623,16 +630,16 @@ class CustomerController extends BaseController
             $orderItemModel->insert($itemRow);
         }
 
-        // Update buyer credit used ONLY if verified and within credit limit
-        if ($isVerifiedBuyer && !$isOverlimit && $buyer) {
-            $newUsed = $used + $totalAmount;
+        // Update buyer credit used ONLY if TOP approved, not overdue, and within limit
+        if ($isTopApproved && !$topCheck['has_overdue'] && !$isOverlimit && $buyer) {
+            $newUsed = (float)($buyer['credit_used_top'] ?? 0) + $totalAmount;
             $companyModel->update($buyerId, ['credit_used_top' => $newUsed]);
             if (session('company_id') == $buyerId) {
                 session()->set('credit_used_top', $newUsed);
             }
         }
 
-        $logMethodText = $isVerifiedBuyer ? 'Fasilitas Kredit TOP 30 Hari' : 'Bank Virtual Account (Non-Kredit / Menunggu Verifikasi Legalitas)';
+        $logMethodText = ($paymentMethod === 'top_30') ? 'Fasilitas Kredit TOP 30 Hari' : 'Bank Virtual Account (Escrow / Bayar di Muka)';
         $logModel = new \App\Models\OrderStatusLogModel();
         $logModel->logStatus(
             $orderId,
@@ -833,26 +840,88 @@ class CustomerController extends BaseController
     {
         $buyerId = $this->getBuyerCompanyId();
         $companyModel = new CompanyModel();
+        $existing = $companyModel->find($buyerId);
 
-        $picName = trim((string)$this->request->getPost('pic_name'));
+        $picName  = trim((string)$this->request->getPost('pic_name'));
         $picPhone = trim((string)$this->request->getPost('pic_phone'));
-        $email = trim((string)$this->request->getPost('email'));
+        $email    = trim((string)$this->request->getPost('email'));
         $position = trim((string)$this->request->getPost('position'));
+        $npwp     = trim((string)$this->request->getPost('npwp'));
+        $nib      = trim((string)$this->request->getPost('nib'));
 
-        $companyModel->update($buyerId, [
-            'company_name' => trim((string)$this->request->getPost('company_name')),
-            'legal_type'   => trim((string)($this->request->getPost('legal_type') ?: 'PT')),
-            'npwp'         => trim((string)$this->request->getPost('npwp')),
-            'nib'          => trim((string)$this->request->getPost('nib')),
-            'address'      => trim((string)$this->request->getPost('address')),
-            'city'         => trim((string)$this->request->getPost('city')),
-            'province'     => trim((string)$this->request->getPost('province')),
-            'pic_name'     => $picName,
-            'pic_phone'    => $picPhone,
-            'phone'        => $picPhone,
-            'email'        => $email,
-            'updated_at'   => date('Y-m-d H:i:s'),
-        ]);
+        // Anti-Duplikasi NPWP / NIB (mencegah penyalahgunaan identitas PT yang sudah terdaftar di akun lain)
+        $npwpDigits = preg_replace('/\D/', '', $npwp);
+        if (strlen($npwpDigits) >= 15) {
+            $dupNpwp = $companyModel->where('id !=', $buyerId)
+                ->where("REPLACE(REPLACE(REPLACE(npwp, '.', ''), '-', ''), ' ', '') =", $npwpDigits)
+                ->first();
+            if ($dupNpwp) {
+                session()->setFlashdata('error', 'Nomor NPWP tersebut sudah terdaftar pada akun perusahaan lain. Hubungi Pusat Bantuan AkuAda jika terjadi klaim kepemilikan PT.');
+                return redirect()->to('/customer/company-profile');
+            }
+        }
+        $nibDigits = preg_replace('/\D/', '', $nib);
+        if (strlen($nibDigits) >= 10) {
+            $dupNib = $companyModel->where('id !=', $buyerId)
+                ->where("REPLACE(REPLACE(nib, '-', ''), ' ', '') =", $nibDigits)
+                ->first();
+            if ($dupNib) {
+                session()->setFlashdata('error', 'Nomor NIB tersebut sudah terdaftar pada akun perusahaan lain. Hubungi Pusat Bantuan AkuAda jika terjadi kendala.');
+                return redirect()->to('/customer/company-profile');
+            }
+        }
+
+        $updatePayload = [
+            'company_name'        => trim((string)$this->request->getPost('company_name')),
+            'legal_type'          => trim((string)($this->request->getPost('legal_type') ?: 'PT')),
+            'npwp'                => $npwp,
+            'nib'                 => $nib,
+            'address'             => trim((string)$this->request->getPost('address')),
+            'city'                => trim((string)$this->request->getPost('city')),
+            'province'            => trim((string)$this->request->getPost('province')),
+            'pic_name'            => $picName,
+            'pic_phone'           => $picPhone,
+            'phone'               => $picPhone,
+            'email'               => $email,
+            'bank_name'           => trim((string)($this->request->getPost('bank_name') ?? ($existing['bank_name'] ?? ''))),
+            'bank_account_number' => trim((string)($this->request->getPost('bank_account_number') ?? ($existing['bank_account_number'] ?? ''))),
+            'bank_account_holder' => trim((string)($this->request->getPost('bank_account_holder') ?? ($existing['bank_account_holder'] ?? ''))),
+            'updated_at'          => date('Y-m-d H:i:s'),
+        ];
+
+        // Upload berkas legalitas & KYB tambahan (Surat Kuasa Direksi, KTP Direksi, Selfie PIC+KTP, dll.)
+        $docFields = [
+            'npwp_file', 'nib_file', 'deed_file', 'id_card_file', 'sppkp_file',
+            'power_of_attorney_file', 'director_ktp_file', 'pic_selfie_file',
+        ];
+        $allowedExts = ['pdf', 'png', 'jpg', 'jpeg', 'webp'];
+        $uploadDir = FCPATH . 'uploads/kyb';
+        foreach ($docFields as $field) {
+            $file = $this->request->getFile($field);
+            if ($file && $file->isValid() && !$file->hasMoved()) {
+                $ext = strtolower($file->getClientExtension());
+                if (in_array($ext, $allowedExts, true) && $file->getSizeByUnit('mb') <= 10) {
+                    if (!is_dir($uploadDir)) {
+                        mkdir($uploadDir, 0775, true);
+                    }
+                    $fname = $field . '_' . $buyerId . '_' . date('YmdHis') . '_' . bin2hex(random_bytes(2)) . '.' . $ext;
+                    $file->move($uploadDir, $fname);
+                    $updatePayload[$field] = 'uploads/kyb/' . $fname;
+                }
+            }
+        }
+
+        // Keamanan: jika buyer yang sudah memiliki TOP mengubah alamat kantor resmi, reset approval TOP agar Admin verifikasi ulang alamat kirimnya
+        if ($existing && !empty($existing['top_approved'])) {
+            $oldAddr = trim((string)($existing['address'] ?? ''));
+            $newAddr = trim((string)$updatePayload['address']);
+            if ($oldAddr !== '' && strcasecmp($oldAddr, $newAddr) !== 0) {
+                $updatePayload['top_approved'] = 0;
+                $updatePayload['top_verification_notes'] = trim(($existing['top_verification_notes'] ?? '') . "\n[" . date('d/m/Y H:i') . "] TOP otomatis dinonaktifkan sementara karena perubahan alamat pengiriman resmi.");
+            }
+        }
+
+        $companyModel->update($buyerId, $updatePayload);
 
         // Perbarui juga data pengguna (nama gelar dan jabatan) di tabel users
         if (session('user_id')) {
@@ -869,7 +938,7 @@ class CustomerController extends BaseController
             }
         }
 
-        session()->setFlashdata('success', 'Data profil legalitas, alamat pengiriman, dan gelar/jabatan PIC berhasil diperbarui!');
+        session()->setFlashdata('success', 'Data profil legalitas, berkas KYB, rekening PT, dan alamat pengiriman berhasil diperbarui!');
         return redirect()->to('/customer/company-profile');
     }
 

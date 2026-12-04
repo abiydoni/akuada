@@ -20,11 +20,11 @@
 
     <!-- Info Banner Card -->
     <div class="p-4 rounded-2xl bg-gradient-to-r from-purple-50 via-blue-50 to-indigo-50 border border-purple-200/80 text-xs text-purple-950 flex items-start gap-3 shadow-sm">
-        <span class="material-symbols-outlined text-purple-600 text-[22px] flex-shrink-0 mt-0.5">account_balance_wallet</span>
+        <span class="material-symbols-outlined text-purple-600 text-[22px] flex-shrink-0 mt-0.5">shield_lock</span>
         <div class="space-y-0.5">
-            <strong class="font-bold text-slate-900 block">Kebijakan Fasilitas Kredit Buyer AkuAda:</strong>
+            <strong class="font-bold text-slate-900 block">Kebijakan Anti-Fraud Kredit TOP AkuAda (Default Tunai/Escrow • TOP Khusus Persetujuan Manual):</strong>
             <p class="text-slate-600 leading-relaxed">
-                Setiap akun buyer didaftarkan oleh AkuAda dengan fasilitas plafon kredit Term of Payment (TOP). Buyer dapat memesan barang di katalog web hingga batas sisa plafon, dan pembayaran dilakukan secara tempo setelah barang diterima dan BAST disahkan. Buyer yang belum terdaftar tidak memiliki fasilitas TOP dan wajib menggunakan Bank Transfer VA.
+                Verifikasi legalitas akun (<strong>Verif</strong>) <strong>TIDAK otomatis</strong> membuka fasilitas kredit tempo. Semua buyer baru wajib bertransaksi menggunakan <strong>Bank Virtual Account / Bayar di Muka (Escrow)</strong>. Fasilitas <strong>Kredit TOP</strong> hanya diaktifkan secara manual per perusahaan melalui tombol <strong>Approval TOP</strong> setelah lulus 5 Checklist KYB (QR NIB OSS, AHU Direksi, Surat Kuasa Bermeterai, Call-back Kantor Resmi, &amp; Uji Transfer Rekening PT / PKS &amp; BG), dengan alamat kirim dikunci ke alamat resmi PT dan auto-blokir jika ada tagihan jatuh tempo.
             </p>
         </div>
     </div>
@@ -46,7 +46,7 @@
                         <th class="px-3 py-3.5 w-16 text-center">ID</th>
                         <th class="px-4 py-3.5">Perusahaan Pembeli & Legalitas</th>
                         <th class="px-4 py-3.5">Kontak PIC Procurement</th>
-                        <th class="px-4 py-3.5 text-right w-44">Batas Nota Belum Lunas</th>
+                        <th class="px-4 py-3.5 text-right w-52">Status Kredit TOP &amp; Kuota</th>
                         <th class="px-4 py-3.5 text-right w-48">Cashback & Persentase</th>
                         <th class="px-4 py-3.5 text-center w-52">Aksi Manajemen</th>
                     </tr>
@@ -109,14 +109,41 @@
                                         </div>
 
                                         <?php
-                                            $docCount = (!empty($b['npwp_file']) ? 1 : 0) + (!empty($b['nib_file']) ? 1 : 0) + (!empty($b['deed_file']) ? 1 : 0) + (!empty($b['id_card_file']) ? 1 : 0) + (!empty($b['sppkp_file']) ? 1 : 0);
+                                            $docCount = (!empty($b['npwp_file']) ? 1 : 0)
+                                                + (!empty($b['nib_file']) ? 1 : 0)
+                                                + (!empty($b['deed_file']) ? 1 : 0)
+                                                + (!empty($b['id_card_file']) ? 1 : 0)
+                                                + (!empty($b['sppkp_file']) ? 1 : 0)
+                                                + (!empty($b['power_of_attorney_file']) ? 1 : 0)
+                                                + (!empty($b['director_ktp_file']) ? 1 : 0)
+                                                + (!empty($b['pic_selfie_file']) ? 1 : 0);
+                                            $docsPayload = [
+                                                'company_name'           => $b['company_name'] ?? '-',
+                                                'is_verified'            => !empty($b['is_verified']),
+                                                'toggle_url'             => base_url('admin/buyers/toggle/' . $b['id']),
+                                                'npwp_file'              => $b['npwp_file'] ?? '',
+                                                'nib_file'               => $b['nib_file'] ?? '',
+                                                'deed_file'              => $b['deed_file'] ?? '',
+                                                'id_card_file'           => $b['id_card_file'] ?? '',
+                                                'sppkp_file'             => $b['sppkp_file'] ?? '',
+                                                'power_of_attorney_file' => $b['power_of_attorney_file'] ?? '',
+                                                'director_ktp_file'      => $b['director_ktp_file'] ?? '',
+                                                'pic_selfie_file'        => $b['pic_selfie_file'] ?? '',
+                                                'sector'                 => $b['business_field'] ?? '-',
+                                                'city'                   => $b['city'] ?? '-',
+                                                'province'               => $b['province'] ?? '-',
+                                                'address'                => $b['address'] ?? '-',
+                                                'bank_name'              => $b['bank_name'] ?? '-',
+                                                'bank_account_number'    => $b['bank_account_number'] ?? '-',
+                                                'bank_account_holder'    => $b['bank_account_holder'] ?? '-',
+                                            ];
                                         ?>
                                         <div class="pt-1 flex flex-wrap items-center gap-1.5">
                                             <button type="button" 
-                                                    onclick="openDocsModal('<?= esc($b['company_name']) ?>', <?= $b['is_verified'] ? 'true' : 'false' ?>, '<?= base_url('admin/buyers/toggle/' . $b['id']) ?>', '<?= esc($b['npwp_file'] ?? '') ?>', '<?= esc($b['nib_file'] ?? '') ?>', '<?= esc($b['deed_file'] ?? '') ?>', '<?= esc($b['id_card_file'] ?? '') ?>', '<?= esc($b['sppkp_file'] ?? '') ?>', '<?= esc($b['business_field'] ?? '-') ?>', '<?= esc($b['city'] ?? '-') ?>', '<?= esc($b['province'] ?? '-') ?>', '<?= esc(addslashes($b['address'] ?? '-')) ?>')"
-                                                    class="px-2 py-0.5 rounded-lg <?= $docCount > 0 ? 'bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200' : 'bg-slate-100 text-slate-500' ?> text-[10px] font-bold inline-flex items-center gap-1 transition">
+                                                    onclick='openDocsModal(<?= json_encode($docsPayload, JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_UNICODE) ?>)'
+                                                    class="px-2 py-0.5 rounded-lg <?= $docCount > 0 ? 'bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200' : 'bg-slate-100 text-slate-500' ?> text-[10px] font-bold inline-flex items-center gap-1 transition cursor-pointer">
                                                 <span class="material-symbols-outlined text-[13px]">folder_open</span>
-                                                <span>Berkas Legalitas (<?= $docCount ?> Dokumen)</span>
+                                                <span>Berkas KYB (<?= $docCount ?>/8 Dok)</span>
                                             </button>
                                             <?php if ($b['is_verified']): ?>
                                                 <a href="<?= base_url('admin/buyers/contract/' . $b['id']) ?>"
@@ -149,21 +176,55 @@
                                 <div class="text-[11px] text-slate-400 break-words"><?= esc($b['email']) ?></div>
                             </td>
 
-                            <!-- Batas Nota Belum Lunas (Batas Kredit Pengganti Plafon) -->
+                            <!-- Status Kredit TOP & Kuota Nota Per Perusahaan -->
                             <?php
-                                $bUnpaid = get_buyer_unpaid_notes_count((int)$b['id']);
-                                $bMaxNotes = get_max_unpaid_notes_limit();
-                                $bQuotaOk = ($bUnpaid < $bMaxNotes);
+                                $topInfo = get_buyer_top_eligibility($b, 0);
+                                $bTopApproved = $topInfo['top_approved'];
+                                $bUnpaid = $topInfo['unpaid_notes'];
+                                $bMaxNotes = $topInfo['max_notes'];
+                                $bOverdue = $topInfo['overdue_count'];
+                                $bPaidCbd = $topInfo['paid_cbd_count'];
+                                $bQuotaOk = $bTopApproved && !$topInfo['has_overdue'] && ($bUnpaid < $bMaxNotes);
+                                $topModalPayload = [
+                                    'id'                     => (int)$b['id'],
+                                    'company_name'           => $b['company_name'] ?? '-',
+                                    'is_verified'            => !empty($b['is_verified']),
+                                    'top_approved'           => $bTopApproved,
+                                    'max_unpaid_notes'       => $bMaxNotes > 0 ? $bMaxNotes : 1,
+                                    'credit_limit_top'       => (float)($b['credit_limit_top'] ?? 10000000),
+                                    'paid_cbd_count'         => $bPaidCbd,
+                                    'overdue_count'          => $bOverdue,
+                                    'official_address'       => $topInfo['official_address'],
+                                    'kyb_checklist'          => !empty($b['top_kyb_checklist']) ? (json_decode((string)$b['top_kyb_checklist'], true) ?: []) : [],
+                                    'top_verification_notes' => $b['top_verification_notes'] ?? '',
+                                    'top_approved_by'        => $b['top_approved_by'] ?? '',
+                                    'top_approved_at'        => $b['top_approved_at'] ?? '',
+                                ];
                             ?>
                             <td class="px-4 py-3.5 align-top text-right font-mono">
-                                <div class="font-extrabold text-sm <?= $bQuotaOk ? 'text-emerald-700' : 'text-rose-700' ?>">
-                                    <?= $bUnpaid ?> / <?= $bMaxNotes ?> Nota
-                                </div>
-                                <div class="text-[10px] <?= $bQuotaOk ? 'text-emerald-600' : 'text-rose-600' ?> font-semibold mt-0.5">
-                                    <?= $bQuotaOk ? 'Sisa ' . ($bMaxNotes - $bUnpaid) . ' nota bulan ini' : 'Batas 3 nota tercapai' ?>
-                                </div>
-                                <div class="w-full bg-slate-100 rounded-full h-1.5 mt-1.5 overflow-hidden">
-                                    <div class="<?= $bQuotaOk ? 'bg-purple-600' : 'bg-rose-600' ?> h-1.5 rounded-full" style="width: <?= min(100, round(($bUnpaid / $bMaxNotes) * 100)) ?>%"></div>
+                                <?php if ($bTopApproved): ?>
+                                    <div class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-sans font-extrabold <?= $bOverdue > 0 ? 'bg-rose-100 text-rose-800 border border-rose-300' : 'bg-emerald-100 text-emerald-800 border border-emerald-300' ?>">
+                                        <span class="material-symbols-outlined text-[12px]"><?= $bOverdue > 0 ? 'lock' : 'verified_user' ?></span>
+                                        <span><?= $bOverdue > 0 ? ('Terkunci (' . $bOverdue . ' Overdue)') : 'Kredit TOP Aktif' ?></span>
+                                    </div>
+                                    <div class="font-extrabold text-sm mt-1 <?= $bQuotaOk ? 'text-emerald-700' : 'text-rose-700' ?>">
+                                        <?= $bUnpaid ?> / <?= $bMaxNotes ?> Nota
+                                    </div>
+                                    <?php if ($limit > 0): ?>
+                                        <div class="text-[10px] text-slate-500">Plafon: <strong class="text-slate-800"><?= format_rupiah($limit) ?></strong></div>
+                                    <?php endif; ?>
+                                    <div class="w-full bg-slate-100 rounded-full h-1.5 mt-1 overflow-hidden">
+                                        <div class="<?= $bQuotaOk ? 'bg-purple-600' : 'bg-rose-600' ?> h-1.5 rounded-full" style="width: <?= $bMaxNotes > 0 ? min(100, round(($bUnpaid / $bMaxNotes) * 100)) : 0 ?>%"></div>
+                                    </div>
+                                <?php else: ?>
+                                    <div class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 border border-slate-200 text-[10px] font-sans font-bold">
+                                        <span class="material-symbols-outlined text-[12px] text-slate-500">account_balance</span>
+                                        <span>Hanya Tunai / VA</span>
+                                    </div>
+                                    <div class="text-[10px] text-slate-400 font-sans mt-1">Kredit TOP Nonaktif (0 Nota)</div>
+                                <?php endif; ?>
+                                <div class="text-[10px] text-indigo-700 font-sans font-semibold mt-1">
+                                    Riwayat Lunas: <?= $bPaidCbd ?> Transaksi
                                 </div>
                             </td>
 
@@ -190,13 +251,22 @@
                             <!-- Actions -->
                             <td class="px-4 py-3.5 align-top text-center">
                                 <div class="grid grid-cols-2 gap-1.5">
+                                    <!-- Approval / Kelola Kredit TOP (Terpisah dari Verif Legalitas) -->
+                                    <button type="button"
+                                            onclick='openTopApprovalModal(<?= json_encode($topModalPayload, JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_UNICODE) ?>)'
+                                            class="col-span-2 px-2.5 py-1.5 rounded-lg text-xs font-extrabold <?= $bTopApproved ? 'bg-indigo-600 hover:bg-indigo-700 text-white' : 'bg-gradient-to-r from-purple-700 to-indigo-700 hover:from-purple-800 hover:to-indigo-800 text-white' ?> transition inline-flex items-center justify-center gap-1 shadow-xs cursor-pointer"
+                                            title="Kelola Persetujuan Kredit TOP & Checklist KYB Anti-Fraud">
+                                        <span class="material-symbols-outlined text-[15px]"><?= $bTopApproved ? 'tune' : 'shield_lock' ?></span>
+                                        <span><?= $bTopApproved ? 'Kelola / Cabut TOP' : 'Approval Kredit TOP' ?></span>
+                                    </button>
+
                                     <?php if ($b['is_verified']): ?>
                                         <!-- Lihat Kontrak Kerjasama -->
                                         <a href="<?= base_url('admin/buyers/contract/' . $b['id']) ?>" 
-                                           class="col-span-2 px-2.5 py-1.5 rounded-lg text-xs font-extrabold bg-emerald-600 hover:bg-emerald-700 text-white transition inline-flex items-center justify-center gap-1 shadow-xs"
+                                           class="col-span-2 px-2.5 py-1.5 rounded-lg text-xs font-bold bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 transition inline-flex items-center justify-center gap-1"
                                            title="Lihat & Cetak Kontrak Kerjasama Beserta Benefit Buyer">
                                             <span class="material-symbols-outlined text-[15px]">gavel</span>
-                                            <span>Lihat Kontrak & Benefit</span>
+                                            <span>Lihat Kontrak &amp; Benefit</span>
                                         </a>
                                     <?php endif; ?>
 
@@ -389,6 +459,48 @@
                     </div>
                     <div id="docsSppkpBtn"></div>
                 </div>
+
+                <!-- 6. Surat Kuasa Direksi Bermeterai -->
+                <div class="p-3 rounded-xl border border-purple-200 bg-purple-50/30 flex items-center justify-between gap-3">
+                    <div class="flex items-center gap-2.5">
+                        <span class="material-symbols-outlined text-purple-700 text-xl">history_edu</span>
+                        <div>
+                            <div class="font-bold text-slate-900">6. Surat Kuasa / Penunjukan PIC dari Direksi (Bermeterai)</div>
+                            <span class="text-[10px] text-slate-500">Syarat wajib anti-pencatutan PT untuk pengajuan Kredit TOP</span>
+                        </div>
+                    </div>
+                    <div id="docsPoaBtn"></div>
+                </div>
+
+                <!-- 7. KTP Direksi Penandatangan -->
+                <div class="p-3 rounded-xl border border-purple-200 bg-purple-50/30 flex items-center justify-between gap-3">
+                    <div class="flex items-center gap-2.5">
+                        <span class="material-symbols-outlined text-indigo-700 text-xl">id_card</span>
+                        <div>
+                            <div class="font-bold text-slate-900">7. KTP Direksi Penandatangan Surat Kuasa</div>
+                            <span class="text-[10px] text-slate-500">Cocokkan dengan nama Direksi pada Akta / AHU Online</span>
+                        </div>
+                    </div>
+                    <div id="docsDirKtpBtn"></div>
+                </div>
+
+                <!-- 8. Selfie PIC Memegang KTP -->
+                <div class="p-3 rounded-xl border border-purple-200 bg-purple-50/30 flex items-center justify-between gap-3">
+                    <div class="flex items-center gap-2.5">
+                        <span class="material-symbols-outlined text-pink-600 text-xl">face</span>
+                        <div>
+                            <div class="font-bold text-slate-900">8. Swafoto (Selfie) PIC Memegang KTP</div>
+                            <span class="text-[10px] text-slate-500">Verifikasi keaslian fisik pendaftar agar tidak disalahgunakan</span>
+                        </div>
+                    </div>
+                    <div id="docsSelfieBtn"></div>
+                </div>
+
+                <!-- Info Rekening Bank PT -->
+                <div class="p-3 rounded-xl bg-emerald-50/60 border border-emerald-200 text-[11px]">
+                    <strong class="text-emerald-950 block">Rekening Bank Resmi Perusahaan (Untuk Uji Transfer Atas Nama PT):</strong>
+                    <span class="font-mono text-emerald-900" id="docsBankInfo">-</span>
+                </div>
             </div>
 
             <!-- Footer Action in Modal -->
@@ -407,6 +519,100 @@
     </div>
 </div>
 
+<!-- Modal Approval & Pengelolaan Kredit TOP Buyer (Checklist KYB Wajib) -->
+<div id="topApprovalModal" class="fixed inset-0 z-50 hidden bg-slate-900/65 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-2xl w-full shadow-2xl border border-purple-200 overflow-hidden text-xs">
+        <div class="p-5 border-b border-slate-100 flex items-center justify-between bg-gradient-to-r from-purple-900 via-indigo-900 to-slate-900 text-white">
+            <div class="flex items-center gap-2.5">
+                <span class="material-symbols-outlined text-amber-300 text-2xl">shield_lock</span>
+                <div>
+                    <h3 class="font-extrabold text-sm">Persetujuan Kredit Tempo (TOP) &amp; Checklist KYB Anti-Fraud</h3>
+                    <p class="text-[11px] text-purple-200" id="topModalCompanyName">-</p>
+                </div>
+            </div>
+            <button type="button" onclick="closeTopApprovalModal()" class="text-white/80 hover:text-white p-1 rounded-lg">
+                <span class="material-symbols-outlined text-[18px]">close</span>
+            </button>
+        </div>
+
+        <div class="p-6 space-y-4 max-h-[80vh] overflow-y-auto">
+            <div id="topModalStatusInfo" class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 grid grid-cols-1 sm:grid-cols-3 gap-2 text-[11px]">
+                <div>
+                    <span class="text-slate-400 block text-[10px]">Status Legalitas:</span>
+                    <strong id="topModalVerifyBadge">-</strong>
+                </div>
+                <div>
+                    <span class="text-slate-400 block text-[10px]">Track Record Transaksi Lunas:</span>
+                    <strong class="text-indigo-800" id="topModalPaidCbd">0 Transaksi</strong>
+                </div>
+                <div>
+                    <span class="text-slate-400 block text-[10px]">Alamat Kirim Resmi (Terkunci untuk TOP):</span>
+                    <span class="text-slate-700 font-semibold block truncate" id="topModalAddress">-</span>
+                </div>
+            </div>
+
+            <form id="topApprovalForm" action="<?= base_url('admin/buyers/top-approval') ?>" method="POST" class="space-y-4">
+                <?= csrf_field() ?>
+                <input type="hidden" name="company_id" id="top_modal_company_id">
+                <input type="hidden" name="action" id="top_modal_action" value="approve">
+
+                <div class="p-4 rounded-2xl bg-amber-50/70 border border-amber-300 space-y-2.5">
+                    <strong class="text-amber-950 font-extrabold block flex items-center gap-1.5">
+                        <span class="material-symbols-outlined text-amber-600 text-[18px]">fact_check</span>
+                        5 Checklist KYB Anti-Fraud Wajib (Harus Dicek Semua Sebelum Aktifkan TOP):
+                    </strong>
+                    <?php foreach (get_buyer_top_kyb_checklist_items() as $chkKey => $chkLabel): ?>
+                        <label class="flex items-start gap-2.5 p-2 rounded-xl bg-white border border-amber-200/80 cursor-pointer hover:bg-amber-50/50">
+                            <input type="checkbox" name="kyb_checklist[]" value="<?= esc($chkKey) ?>" class="top-kyb-checkbox mt-0.5 rounded text-purple-700 focus:ring-purple-600">
+                            <span class="text-slate-800 leading-snug"><?= esc($chkLabel) ?></span>
+                        </label>
+                    <?php endforeach; ?>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block font-bold text-slate-800 mb-1">Batas Maksimal Nota TOP Aktif *</label>
+                        <select name="max_unpaid_notes" id="top_modal_max_notes" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white font-bold text-slate-900">
+                            <option value="1">1 Nota Aktif (Disarankan untuk Buyer TOP Pemula)</option>
+                            <option value="2">2 Nota Aktif (Menengah)</option>
+                            <option value="3">3 Nota Aktif (Korporat Teruji)</option>
+                            <option value="5">5 Nota Aktif (Enterprise Khusus)</option>
+                        </select>
+                        <p class="text-[10px] text-slate-500 mt-1">Mulai dari 1 nota dulu untuk membatasi risiko kredit awal.</p>
+                    </div>
+                    <div>
+                        <label class="block font-bold text-slate-800 mb-1">Plafon Limit Kredit TOP (Rp) *</label>
+                        <input type="number" name="credit_limit_top" id="top_modal_credit_limit" min="0" step="500000" required
+                               class="w-full px-3.5 py-2.5 rounded-xl border border-purple-300 font-mono font-bold text-purple-900">
+                        <p class="text-[10px] text-slate-500 mt-1">Isi batas maksimal nominal yang sanggup ditanggung (mis. 10000000 = Rp 10 Juta).</p>
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block font-bold text-slate-800 mb-1">Catatan Verifikator / No. PKS Fisik / No. Bilyet Giro / Hasil Survei:</label>
+                    <textarea name="top_verification_notes" id="top_modal_notes" rows="2" placeholder="Contoh: Sudah call-back kantor resmi (021-xxx), uji transfer Rp 50.000 dari rekening a/n PT XYZ cocok, PKS bermeterai ditandatangani tgl..." class="w-full px-3.5 py-2 rounded-xl border border-slate-300"></textarea>
+                </div>
+
+                <div class="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-slate-100">
+                    <button type="button" id="topRevokeBtn" onclick="submitRevokeTop()" class="hidden px-4 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-300 font-extrabold text-xs inline-flex items-center gap-1 cursor-pointer">
+                        <span class="material-symbols-outlined text-[15px]">block</span>
+                        <span>Bekukan / Cabut Kredit TOP</span>
+                    </button>
+                    <div class="flex items-center gap-2 ml-auto">
+                        <button type="button" onclick="closeTopApprovalModal()" class="px-4 py-2 rounded-xl border border-slate-300 text-slate-600 hover:bg-slate-50 font-semibold cursor-pointer">
+                            Batal
+                        </button>
+                        <button type="submit" onclick="document.getElementById('top_modal_action').value='approve'" class="px-5 py-2.5 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white font-extrabold text-xs shadow-md inline-flex items-center gap-1.5 cursor-pointer">
+                            <span class="material-symbols-outlined text-[16px]">verified_user</span>
+                            <span>Setujui &amp; Aktifkan Kredit TOP</span>
+                        </button>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
 <script>
 function openCashbackModal(companyId, companyName, currentRate, defaultRate) {
     document.getElementById('modal_cashback_buyer_id').value = companyId;
@@ -418,6 +624,49 @@ function openCashbackModal(companyId, companyName, currentRate, defaultRate) {
 
 function closeCashbackModal() {
     document.getElementById('cashbackModal').classList.add('hidden');
+}
+
+function openTopApprovalModal(data) {
+    document.getElementById('top_modal_company_id').value = data.id;
+    document.getElementById('top_modal_action').value = 'approve';
+    document.getElementById('topModalCompanyName').textContent = data.company_name;
+    document.getElementById('topModalPaidCbd').textContent = (data.paid_cbd_count || 0) + ' Transaksi Lunas';
+    document.getElementById('topModalAddress').textContent = data.official_address || 'Belum diisi';
+    document.getElementById('topModalVerifyBadge').innerHTML = data.is_verified
+        ? '<span class="text-emerald-700">✓ Legalitas Terverifikasi</span>'
+        : '<span class="text-rose-700">✕ Belum Verif Legalitas (Verif dulu)</span>';
+
+    document.getElementById('top_modal_max_notes').value = String(data.max_unpaid_notes || 1);
+    document.getElementById('top_modal_credit_limit').value = data.credit_limit_top || 10000000;
+    document.getElementById('top_modal_notes').value = data.top_verification_notes || '';
+
+    const savedChecks = Array.isArray(data.kyb_checklist) ? data.kyb_checklist : [];
+    document.querySelectorAll('.top-kyb-checkbox').forEach(cb => {
+        cb.checked = savedChecks.includes(cb.value);
+    });
+
+    const revokeBtn = document.getElementById('topRevokeBtn');
+    if (revokeBtn) {
+        if (data.top_approved) {
+            revokeBtn.classList.remove('hidden');
+        } else {
+            revokeBtn.classList.add('hidden');
+        }
+    }
+
+    document.getElementById('topApprovalModal').classList.remove('hidden');
+}
+
+function closeTopApprovalModal() {
+    document.getElementById('topApprovalModal').classList.add('hidden');
+}
+
+function submitRevokeTop() {
+    if (!confirm('Bekukan & cabut fasilitas Kredit TOP untuk perusahaan ini? Buyer hanya akan bisa transaksi Bayar di Muka (Bank VA).')) {
+        return;
+    }
+    document.getElementById('top_modal_action').value = 'revoke';
+    document.getElementById('topApprovalForm').submit();
 }
 
 function renderDocBtn(filePath, label) {
@@ -433,36 +682,40 @@ function renderDocBtn(filePath, label) {
     </span>`;
 }
 
-function openDocsModal(companyName, isVerified, toggleUrl, npwpFile, nibFile, deedFile, idCardFile, sppkpFile, sector, city, province, address) {
-    document.getElementById('docsModalCompanyName').textContent = companyName;
-    document.getElementById('docsModalSector').textContent = sector || '-';
-    document.getElementById('docsModalLocation').textContent = (city || '-') + ', ' + (province || '-');
-    document.getElementById('docsModalAddress').textContent = address || '-';
+function openDocsModal(d) {
+    document.getElementById('docsModalCompanyName').textContent = d.company_name;
+    document.getElementById('docsModalSector').textContent = d.sector || '-';
+    document.getElementById('docsModalLocation').textContent = (d.city || '-') + ', ' + (d.province || '-');
+    document.getElementById('docsModalAddress').textContent = d.address || '-';
+    document.getElementById('docsBankInfo').textContent = (d.bank_name || '-') + ' • No. Rek: ' + (d.bank_account_number || '-') + ' • a/n ' + (d.bank_account_holder || '-');
 
-    document.getElementById('docsNpwpBtn').innerHTML = renderDocBtn(npwpFile, 'NPWP');
-    document.getElementById('docsNibBtn').innerHTML = renderDocBtn(nibFile, 'NIB');
-    document.getElementById('docsDeedBtn').innerHTML = renderDocBtn(deedFile, 'Akta');
-    document.getElementById('docsIdCardBtn').innerHTML = renderDocBtn(idCardFile, 'KTP');
-    document.getElementById('docsSppkpBtn').innerHTML = renderDocBtn(sppkpFile, 'SPPKP');
+    document.getElementById('docsNpwpBtn').innerHTML = renderDocBtn(d.npwp_file, 'NPWP');
+    document.getElementById('docsNibBtn').innerHTML = renderDocBtn(d.nib_file, 'NIB');
+    document.getElementById('docsDeedBtn').innerHTML = renderDocBtn(d.deed_file, 'Akta');
+    document.getElementById('docsIdCardBtn').innerHTML = renderDocBtn(d.id_card_file, 'KTP PIC');
+    document.getElementById('docsSppkpBtn').innerHTML = renderDocBtn(d.sppkp_file, 'SPPKP');
+    document.getElementById('docsPoaBtn').innerHTML = renderDocBtn(d.power_of_attorney_file, 'Surat Kuasa');
+    document.getElementById('docsDirKtpBtn').innerHTML = renderDocBtn(d.director_ktp_file, 'KTP Direksi');
+    document.getElementById('docsSelfieBtn').innerHTML = renderDocBtn(d.pic_selfie_file, 'Selfie PIC');
 
     const toggleBtn = document.getElementById('docsModalToggleLink');
-    toggleBtn.href = toggleUrl;
+    toggleBtn.href = d.toggle_url;
 
     const statusBadge = document.getElementById('docsModalStatusBadge');
-    if (isVerified) {
+    if (d.is_verified) {
         statusBadge.innerHTML = `<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800 text-[11px] font-bold border border-emerald-200">
             <span class="material-symbols-outlined text-[14px]">verified</span> Legalitas Terverifikasi
         </span>`;
         toggleBtn.textContent = 'Cabut Verifikasi';
         toggleBtn.className = 'px-4 py-2 rounded-xl font-bold text-white bg-rose-600 hover:bg-rose-700 transition';
-        toggleBtn.setAttribute('data-confirm', 'Apakah Anda yakin ingin menonaktifkan status verifikasi ' + companyName + '?');
+        toggleBtn.setAttribute('data-confirm', 'Apakah Anda yakin ingin menonaktifkan status verifikasi ' + d.company_name + '? (Fasilitas TOP juga otomatis dicabut)');
     } else {
         statusBadge.innerHTML = `<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-amber-100 text-amber-800 text-[11px] font-bold border border-amber-200">
             <span class="material-symbols-outlined text-[14px]">hourglass_empty</span> Menunggu Verifikasi Dokumen
         </span>`;
-        toggleBtn.textContent = 'Sahkan & Verifikasi Legalitas';
+        toggleBtn.textContent = 'Sahkan Legalitas (Mode Tunai/VA)';
         toggleBtn.className = 'px-4 py-2 rounded-xl font-bold text-white bg-emerald-600 hover:bg-emerald-700 transition shadow-md shadow-emerald-600/20';
-        toggleBtn.setAttribute('data-confirm', 'Apakah seluruh dokumen legalitas ' + companyName + ' sudah valid dan siap disahkan?');
+        toggleBtn.setAttribute('data-confirm', 'Sahkan dokumen legalitas ' + d.company_name + '? (Kredit TOP tetap nonaktif sampai disetujui manual lewat tombol Approval TOP)');
     }
 
     document.getElementById('docsModal').classList.remove('hidden');

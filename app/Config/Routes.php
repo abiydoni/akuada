@@ -74,6 +74,7 @@ $routes->group('admin', ['filter' => 'auth'], function ($routes) {
     $routes->get('buyers/toggle/(:num)', 'AdminController::toggleBuyerVerification/$1');
     $routes->get('buyers/contract/(:num)', 'AdminController::buyerContract/$1');
     $routes->post('buyers/limit', 'AdminController::updateBuyerLimit');
+    $routes->post('buyers/top-approval', 'AdminController::updateBuyerTopApproval');
     $routes->post('buyers/update-cashback', 'AdminController::updateBuyerCashbackRate');
 
     // 3. Categories Management

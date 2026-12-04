@@ -184,13 +184,21 @@ $creditShortfall    = max(0, $grandTotal - $availableCredit);
                             <span class="material-symbols-outlined text-blue-600">payments</span>
                             <h2 class="text-sm font-bold text-slate-800">2. Metode Pembayaran & Termin Kredit (TOP)</h2>
                         </div>
-                        <?php if (!empty($isVerified)): ?>
+                        <?php if (!empty($isTopApproved) && empty($hasOverdue)): ?>
                             <div class="flex items-center gap-2 text-[11px]">
-                                <span class="text-slate-500">Kuota Kredit Bulan Ini:</span>
+                                <span class="text-slate-500">Kuota Kredit TOP:</span>
                                 <strong class="px-2 py-0.5 rounded font-mono <?= $isSufficientCredit ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-rose-50 text-rose-700 border border-rose-200' ?>">
-                                    <?= (int)($unpaidNotesCount ?? 0) ?> / <?= (int)($maxUnpaidLimit ?? 3) ?> Nota Belum Lunas (Sisa Kuota: <?= (int)($remainingNotes ?? 0) ?> Nota)
+                                    <?= (int)($unpaidNotesCount ?? 0) ?> / <?= (int)($maxUnpaidLimit ?? 0) ?> Nota (Sisa: <?= (int)($remainingNotes ?? 0) ?> Nota)
                                 </strong>
                             </div>
+                        <?php elseif (!empty($isTopApproved) && !empty($hasOverdue)): ?>
+                            <span class="text-[11px] text-rose-700 font-extrabold flex items-center gap-1 bg-rose-50 px-2.5 py-0.5 rounded border border-rose-300">
+                                <span class="material-symbols-outlined text-[15px]">lock</span> TOP Dibekukan (<?= (int)$overdueCount ?> Tagihan Jatuh Tempo)
+                            </span>
+                        <?php elseif (!empty($isVerified)): ?>
+                            <span class="text-[11px] text-indigo-700 font-bold flex items-center gap-1 bg-indigo-50 px-2.5 py-0.5 rounded border border-indigo-200">
+                                <span class="material-symbols-outlined text-[15px]">shield_lock</span> Mode Tunai / VA (TOP Khusus Approval Admin)
+                            </span>
                         <?php elseif (!empty($hasCompany)): ?>
                             <span class="text-[11px] text-amber-700 font-bold flex items-center gap-1 bg-amber-50 px-2.5 py-0.5 rounded border border-amber-200">
                                 <span class="material-symbols-outlined text-[15px]">hourglass_top</span> Kredit Pending Verifikasi Legalitas
@@ -202,8 +210,39 @@ $creditShortfall    = max(0, $grandTotal - $availableCredit);
                         <?php endif; ?>
                     </div>
 
-                    <!-- Visual Indicator Box When Registered Buyer Has Insufficient Credit (Notes Limit or Amount Limit) -->
-                    <?php if (!empty($isVerified) && !$isSufficientCredit): ?>
+                    <!-- Auto-Lock Overdue Banner -->
+                    <?php if (!empty($isTopApproved) && !empty($hasOverdue)): ?>
+                        <div class="p-4 rounded-2xl bg-rose-50 border-2 border-rose-300 text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                            <div class="flex items-start gap-2.5">
+                                <span class="material-symbols-outlined text-rose-600 text-2xl mt-0.5">gpp_bad</span>
+                                <div class="space-y-0.5">
+                                    <strong class="text-rose-950 font-extrabold block">Fasilitas Kredit TOP Dibekukan Otomatis</strong>
+                                    <p class="text-rose-800 leading-relaxed"><?= esc($topCheck['block_reason'] ?? '') ?></p>
+                                </div>
+                            </div>
+                            <a href="<?= base_url('customer/payables') ?>" class="px-3.5 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold text-[11px] flex-shrink-0">
+                                Lunasi Tunggakan &rarr;
+                            </a>
+                        </div>
+                    <?php elseif (!empty($isVerified) && empty($isTopApproved)): ?>
+                        <div class="p-3.5 rounded-2xl bg-indigo-50/70 border border-indigo-200 text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                            <div class="flex items-start gap-2.5">
+                                <span class="material-symbols-outlined text-indigo-600 text-xl mt-0.5">verified_user</span>
+                                <div>
+                                    <strong class="text-indigo-950 font-extrabold block">Transaksi Aman via Escrow / Bank Virtual Account</strong>
+                                    <p class="text-indigo-800/90 text-[11px] leading-relaxed">
+                                        Akun legalitas Anda terverifikasi. Untuk keamanan transaksi B2B, fasilitas <strong>Kredit TOP</strong> diaktifkan secara khusus oleh Admin setelah kelengkapan berkas KYB (Surat Kuasa Direksi bermeterai &amp; rekening resmi PT) serta riwayat transaksi tunai lancar.
+                                    </p>
+                                </div>
+                            </div>
+                            <a href="<?= base_url('customer/company-profile') ?>" class="px-3 py-1.5 rounded-xl bg-white hover:bg-indigo-100 text-indigo-800 border border-indigo-300 font-bold text-[11px] flex-shrink-0">
+                                Lengkapi Berkas KYB &rarr;
+                            </a>
+                        </div>
+                    <?php endif; ?>
+
+                    <!-- Visual Indicator Box When TOP-Approved Buyer Has Insufficient Credit (Notes Limit or Amount Limit) -->
+                    <?php if (!empty($isTopApproved) && empty($hasOverdue) && !$isSufficientCredit): ?>
                         <div class="p-4 rounded-2xl bg-rose-50/90 border-2 border-rose-300 text-xs space-y-3">
                             <div class="flex items-start gap-3">
                                 <span class="material-symbols-outlined text-rose-600 text-2xl mt-0.5">warning</span>
@@ -262,10 +301,11 @@ $creditShortfall    = max(0, $grandTotal - $availableCredit);
                     <div class="space-y-3">
                         <?php
                         $defaultTopChecked = in_array(30, $allowedTopTerms) ? 30 : ($allowedTopTerms[0] ?? 30);
+                        $creditShortfall = max(0, (float)($grandTotal ?? 0) - (float)($availableCredit ?? 0));
                         foreach ($allowedTopTerms as $topDay):
                             $isDefTop = ($topDay === $defaultTopChecked);
                         ?>
-                            <?php if (!empty($isVerified) && $isSufficientCredit): ?>
+                            <?php if (!empty($isTopApproved) && empty($hasOverdue) && $isSufficientCredit): ?>
                                 <label class="flex items-start gap-3 p-4 rounded-xl <?= $isDefTop ? 'border-2 border-purple-500 bg-purple-50/40' : 'border border-slate-200 hover:border-purple-300' ?> cursor-pointer transition hover:bg-purple-50/70">
                                     <input type="radio" name="payment_method" value="top_<?= $topDay ?>" <?= $isDefTop ? 'checked' : '' ?> onchange="toggleOverlimitBox()" class="mt-1 text-purple-600 focus:ring-purple-500">
                                     <div class="flex-1">
@@ -273,10 +313,10 @@ $creditShortfall    = max(0, $grandTotal - $availableCredit);
                                             <span class="font-bold text-slate-900 text-xs">Term of Payment <?= $topDay ?> Hari (TOP <?= $topDay ?>)<?= $isDefTop ? ' - Direkomendasikan' : '' ?></span>
                                             <span class="badge-top text-[10px]">Tempo <?= $topDay ?> Hari • Sisa Kuota (<?= (int)$remainingNotes ?> Nota)</span>
                                         </div>
-                                        <p class="text-[11px] text-slate-500 mt-0.5">Pembayaran dilakukan maksimal <?= $topDay ?> hari kalender setelah Berita Acara Serah Terima (BAST) ditandatangani.</p>
+                                        <p class="text-[11px] text-slate-500 mt-0.5">Pembayaran maksimal <?= $topDay ?> hari kalender setelah BAST sah. <strong>Pengiriman dikunci ke alamat resmi PT terdaftar.</strong></p>
                                     </div>
                                 </label>
-                            <?php elseif (!empty($isVerified) && !$isSufficientCredit): ?>
+                            <?php elseif (!empty($isTopApproved) && empty($hasOverdue) && !$isSufficientCredit): ?>
                                 <!-- Visual Locked Indicator when Insufficient Credit -->
                                 <div class="flex items-start gap-3 p-3.5 rounded-xl border border-rose-200 bg-rose-50/40 opacity-75 cursor-not-allowed">
                                     <input type="radio" disabled class="mt-1 text-rose-300 cursor-not-allowed">
@@ -291,25 +331,27 @@ $creditShortfall    = max(0, $grandTotal - $availableCredit);
                                                 <?php endif; ?>
                                             </span>
                                         </div>
-                                        <p class="text-[11px] text-rose-600/80 mt-0.5">Gunakan opsi <strong>Tetap Open PO (Pengajuan Over-Limit)</strong> di bawah jika ingin tetap menerbitkan PO dengan kredit tempo.</p>
+                                        <p class="text-[11px] text-rose-600/80 mt-0.5">Gunakan opsi <strong>Tetap Open PO (Pengajuan Over-Limit)</strong> di bawah atau bayar via Bank Virtual Account.</p>
                                     </div>
                                 </div>
                             <?php else: ?>
-                                <div class="flex items-start gap-3 p-4 rounded-xl border border-slate-200 bg-slate-50/70 opacity-60 cursor-not-allowed">
+                                <div class="flex items-start gap-3 p-3.5 rounded-xl border border-slate-200 bg-slate-50/70 opacity-60 cursor-not-allowed">
                                     <input type="radio" disabled class="mt-1 text-slate-300 cursor-not-allowed">
                                     <div class="flex-1">
                                         <div class="flex items-center justify-between">
                                             <span class="font-bold text-slate-500 text-xs line-through">Term of Payment <?= $topDay ?> Hari (TOP <?= $topDay ?>)</span>
-                                            <span class="px-2 py-0.5 rounded bg-amber-100 text-amber-800 text-[10px] font-bold">🔒 Butuh Verifikasi Legalitas</span>
+                                            <span class="px-2 py-0.5 rounded bg-amber-100 text-amber-800 text-[10px] font-bold">
+                                                <?= !empty($hasOverdue) ? '🔒 Terkunci Tunggakan Overdue' : '🔒 Khusus Persetujuan TOP Admin' ?>
+                                            </span>
                                         </div>
-                                        <p class="text-[11px] text-slate-400 mt-0.5"><?= !empty($hasCompany) ? 'Fasilitas kredit tempo akan aktif setelah dokumen legalitas disetujui Superadmin AkuAda.' : 'Fasilitas kredit tempo hanya untuk akun perusahaan yang telah disetujui AkuAda.' ?></p>
+                                        <p class="text-[11px] text-slate-400 mt-0.5"><?= esc($topCheck['block_reason'] ?? 'Fasilitas kredit tempo hanya aktif setelah disetujui khusus oleh Admin AkuAda.') ?></p>
                                     </div>
                                 </div>
                             <?php endif; ?>
                         <?php endforeach; ?>
 
-                        <!-- SPECIAL OPTION WHEN OVER-LIMIT: Tetap Open PO dengan Pengajuan Over-Limit TOP -->
-                        <?php if (!empty($isVerified) && !$isSufficientCredit): ?>
+                        <!-- SPECIAL OPTION WHEN OVER-LIMIT: Hanya untuk buyer yang SUDAH disetujui TOP dan TIDAK overdue -->
+                        <?php if (!empty($canOverlimit)): ?>
                             <div class="rounded-2xl border-2 border-amber-500 bg-amber-50/50 p-4 space-y-3 shadow-sm">
                                 <label class="flex items-start gap-3 cursor-pointer">
                                     <input type="radio" name="payment_method" value="overlimit_top" id="radioOverlimitTop" checked onchange="toggleOverlimitBox()" class="mt-1 text-amber-600 focus:ring-amber-500">
@@ -349,9 +391,10 @@ $creditShortfall    = max(0, $grandTotal - $availableCredit);
                             </div>
                         <?php endif; ?>
 
-                        <!-- Bank Virtual Account (Always available) -->
-                        <label class="flex items-start gap-3 p-4 rounded-xl border-2 <?= empty($isVerified) ? 'border-purple-500 bg-purple-50/40 shadow-sm' : 'border-slate-200 hover:border-purple-300' ?> cursor-pointer transition">
-                            <input type="radio" name="payment_method" value="bank_va" <?= empty($isVerified) ? 'checked' : '' ?> onchange="toggleOverlimitBox()" class="mt-1 text-purple-600 focus:ring-purple-500">
+                        <!-- Bank Virtual Account (Always available — default bila TOP tidak aktif/overdue) -->
+                        <?php $defaultVaChecked = empty($isTopApproved) || !empty($hasOverdue); ?>
+                        <label class="flex items-start gap-3 p-4 rounded-xl border-2 <?= $defaultVaChecked ? 'border-purple-500 bg-purple-50/40 shadow-sm' : 'border-slate-200 hover:border-purple-300' ?> cursor-pointer transition">
+                            <input type="radio" name="payment_method" value="bank_va" <?= $defaultVaChecked ? 'checked' : '' ?> onchange="toggleOverlimitBox()" class="mt-1 text-purple-600 focus:ring-purple-500">
                             <div class="flex-1">
                                 <div class="flex items-center justify-between">
                                     <span class="font-bold text-slate-900 text-xs">Corporate Virtual Account (<?= esc(get_system_setting('inv_bank1_name', 'Bank Mandiri')) ?>, <?= esc(get_system_setting('inv_bank2_name', 'Bank BCA')) ?>, <?= esc(get_system_setting('inv_bank3_name', 'Bank BNI')) ?>)</span>
@@ -372,14 +415,20 @@ $creditShortfall    = max(0, $grandTotal - $availableCredit);
 
                     <div class="space-y-3 text-xs">
                         <div>
-                            <label class="block text-slate-600 font-semibold mb-1">Alamat Lengkap Pengiriman Kantor:</label>
+                            <div class="flex flex-wrap items-center justify-between gap-2 mb-1">
+                                <label class="block text-slate-600 font-semibold">Alamat Lengkap Pengiriman Kantor:</label>
+                                <span id="shippingAddressLockBadge" class="hidden px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-900 border border-amber-300 text-[10px] font-bold inline-flex items-center gap-1">
+                                    <span class="material-symbols-outlined text-[13px]">lock</span>
+                                    Terkunci ke Alamat Resmi PT (Khusus Kredit TOP)
+                                </span>
+                            </div>
                             <?php
                                 $shippingValue = !empty($defaultShippingAddress) 
                                     ? $defaultShippingAddress 
                                     : (!empty($buyerCompany['address']) ? $buyerCompany['address'] : '');
                             ?>
-                            <textarea name="shipping_address" rows="3" required placeholder="Tuliskan alamat lengkap kantor, cabang, atau gudang perusahaan Anda tempat barang akan diantar..." class="w-full bg-slate-50 rounded-xl border border-slate-300 px-3.5 py-2.5 text-xs focus:ring-2 focus:ring-purple-100 focus:border-purple-600"><?= esc($shippingValue) ?></textarea>
-                            <p class="text-[11px] text-slate-500 mt-1">Alamat pengiriman dibuat default sesuai alamat kantor pembeli yang terdaftar di profil perusahaan. Anda dapat mengubahnya jika barang akan dikirim ke gudang/cabang lain.</p>
+                            <textarea id="checkoutShippingAddress" name="shipping_address" data-official-address="<?= esc($officialAddress ?? $shippingValue) ?>" rows="3" required placeholder="Tuliskan alamat lengkap kantor, cabang, atau gudang perusahaan Anda tempat barang akan diantar..." class="w-full bg-slate-50 rounded-xl border border-slate-300 px-3.5 py-2.5 text-xs focus:ring-2 focus:ring-purple-100 focus:border-purple-600"><?= esc($shippingValue) ?></textarea>
+                            <p id="shippingAddressHint" class="text-[11px] text-slate-500 mt-1">Alamat pengiriman dibuat default sesuai alamat kantor pembeli yang terdaftar di profil perusahaan. Untuk pembayaran Bank VA, Anda bebas mengubah ke gudang/cabang lain; untuk Kredit TOP, alamat dikunci ke alamat resmi PT.</p>
                         </div>
 
                         <div>
@@ -510,13 +559,41 @@ $creditShortfall    = max(0, $grandTotal - $availableCredit);
 function toggleOverlimitBox() {
     const box = document.getElementById('overlimitDetailBox');
     const radio = document.getElementById('radioOverlimitTop');
-    if (!box || !radio) return;
-    if (radio.checked) {
-        box.classList.remove('hidden');
-    } else {
-        box.classList.add('hidden');
+    if (box && radio) {
+        if (radio.checked) {
+            box.classList.remove('hidden');
+        } else {
+            box.classList.add('hidden');
+        }
+    }
+
+    // Kunci alamat pengiriman ke alamat resmi PT jika metode pembayaran adalah Kredit TOP
+    const selectedMethod = document.querySelector('input[name="payment_method"]:checked')?.value || 'bank_va';
+    const isTopSelected = selectedMethod.startsWith('top_') || selectedMethod === 'overlimit_top';
+    const addrEl = document.getElementById('checkoutShippingAddress');
+    const lockBadge = document.getElementById('shippingAddressLockBadge');
+    const hintEl = document.getElementById('shippingAddressHint');
+
+    if (addrEl) {
+        if (isTopSelected) {
+            const official = addrEl.getAttribute('data-official-address') || '';
+            if (official.trim() !== '') {
+                addrEl.value = official;
+            }
+            addrEl.readOnly = true;
+            addrEl.classList.add('bg-amber-50/50', 'border-amber-300', 'text-slate-700', 'cursor-not-allowed');
+            if (lockBadge) lockBadge.classList.remove('hidden');
+            if (hintEl) hintEl.textContent = 'Demi keamanan anti-penyalahgunaan kredit, pesanan TOP wajib dikirimkan ke alamat kantor/gudang resmi PT yang terdaftar & terverifikasi Admin.';
+        } else {
+            addrEl.readOnly = false;
+            addrEl.classList.remove('bg-amber-50/50', 'border-amber-300', 'text-slate-700', 'cursor-not-allowed');
+            if (lockBadge) lockBadge.classList.add('hidden');
+            if (hintEl) hintEl.textContent = 'Alamat pengiriman default mengikuti alamat kantor terdaftar. Untuk pembayaran Bank VA (Non-Kredit), Anda dapat mengubahnya jika barang dikirim ke gudang/cabang lain.';
+        }
     }
 }
+
+document.addEventListener('DOMContentLoaded', toggleOverlimitBox);
 </script>
 
 <?= $this->endSection() ?>

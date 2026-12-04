@@ -16,33 +16,45 @@
         <?php endif; ?>
     </div>
 
+    <?php
+        $topProfile = get_buyer_top_eligibility($company ?? null, 0);
+    ?>
     <?php if (empty($company['is_verified'])): ?>
         <div class="p-4 rounded-2xl bg-amber-50 border-2 border-amber-300 text-xs text-amber-950 flex items-start gap-3 shadow-xs">
             <span class="material-symbols-outlined text-amber-600 text-2xl flex-shrink-0 mt-0.5">hourglass_top</span>
             <div class="space-y-1">
                 <strong class="font-extrabold text-amber-950 block text-xs">Data Legalitas Sedang Diverifikasi oleh Tim Compliance AkuAda</strong>
                 <p class="text-amber-800 text-[11px] leading-relaxed">
-                    Pembukaan <strong>Surat Penawaran Harga Resmi (Official Quotation)</strong>, fasilitas kredit tempo (TOP), serta dokumen <strong>Kontrak Kerjasama Pengadaan B2B beserta Rincian Benefit</strong> sedang menunggu pengesahan verifikasi data perusahaan Anda oleh Superadmin AkuAda.
+                    Anda tetap dapat bertransaksi menggunakan <strong>Bank Virtual Account (Escrow)</strong>. Lengkapi berkas KYB &amp; rekening resmi PT di bawah untuk mempercepat verifikasi.
                 </p>
             </div>
         </div>
     <?php else: ?>
-        <div class="p-5 rounded-2xl bg-gradient-to-r from-emerald-50 via-teal-50 to-purple-50 border-2 border-emerald-300 text-xs flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 shadow-xs">
-            <div class="flex items-start gap-3">
-                <div class="w-10 h-10 rounded-xl bg-emerald-600 text-white flex items-center justify-center flex-shrink-0 shadow-sm">
-                    <span class="material-symbols-outlined text-[22px]">verified</span>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
+            <div class="p-4 rounded-2xl bg-emerald-50 border border-emerald-300 flex items-start gap-3">
+                <div class="w-9 h-9 rounded-xl bg-emerald-600 text-white flex items-center justify-center flex-shrink-0">
+                    <span class="material-symbols-outlined text-[20px]">verified</span>
                 </div>
                 <div>
-                    <strong class="font-extrabold text-emerald-950 text-sm block">Legalitas Perusahaan Telah Diverifikasi & Disahkan oleh AkuAda</strong>
-                    <p class="text-emerald-800 text-[11px] mt-0.5 leading-relaxed">
-                        Perusahaan Anda kini dapat membuka <strong>Surat Penawaran Harga Resmi (Quotation)</strong>, menikmati fasilitas Plafon Kredit Tempo (TOP), Reward Cashback <?= esc(get_buyer_cashback_rate((int)($company['id'] ?? 0))) ?>%, serta melihat <strong>Kontrak Kerjasama Lengkap sesuai Pasal-Pasalnya</strong>.
+                    <strong class="font-extrabold text-emerald-950 block">1. Legalitas Perusahaan: Terverifikasi</strong>
+                    <p class="text-emerald-800 text-[11px] mt-0.5">Akun resmi dapat mengakses Quotation, Kontrak Kerjasama, dan Cashback <?= esc(get_buyer_cashback_rate((int)($company['id'] ?? 0))) ?>%.</p>
+                </div>
+            </div>
+            <div class="p-4 rounded-2xl <?= $topProfile['top_approved'] ? 'bg-purple-50 border border-purple-300' : 'bg-indigo-50 border border-indigo-200' ?> flex items-start gap-3">
+                <div class="w-9 h-9 rounded-xl <?= $topProfile['top_approved'] ? 'bg-purple-700' : 'bg-indigo-600' ?> text-white flex items-center justify-center flex-shrink-0">
+                    <span class="material-symbols-outlined text-[20px]"><?= $topProfile['top_approved'] ? 'credit_score' : 'shield_lock' ?></span>
+                </div>
+                <div>
+                    <strong class="font-extrabold text-slate-900 block">
+                        2. Fasilitas Kredit TOP: <?= $topProfile['top_approved'] ? ('Aktif (' . $topProfile['max_notes'] . ' Nota • Plafon ' . format_rupiah($topProfile['credit_limit']) . ')') : 'Nonaktif (Mode Bayar di Muka / VA)' ?>
+                    </strong>
+                    <p class="text-slate-600 text-[11px] mt-0.5">
+                        <?= $topProfile['top_approved']
+                            ? 'Alamat pengiriman untuk transaksi TOP dikunci ke alamat resmi PT. Mengubah alamat kantor akan menonaktifkan TOP sementara untuk verifikasi ulang.'
+                            : 'Kredit TOP diaktifkan khusus oleh Admin setelah melengkapi berkas KYB (Surat Kuasa Direksi bermeterai, KTP Direksi, Selfie PIC, Rekening PT) & riwayat transaksi tunai (' . $topProfile['paid_cbd_count'] . ' lunas).' ?>
                     </p>
                 </div>
             </div>
-            <a href="<?= base_url('customer/contract') ?>" class="px-4 py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-extrabold text-xs flex items-center gap-1.5 flex-shrink-0 shadow-sm">
-                <span class="material-symbols-outlined text-[16px]">description</span>
-                <span>Lihat Kontrak & Benefit &rarr;</span>
-            </a>
         </div>
     <?php endif; ?>
 
@@ -118,7 +130,8 @@
                 <span>Form Pembaruan Profil Perusahaan Pembeli</span>
             </h3>
 
-            <form action="<?= base_url('customer/company-profile/update') ?>" method="POST" class="space-y-4">
+            <form action="<?= base_url('customer/company-profile/update') ?>" method="POST" enctype="multipart/form-data" class="space-y-4">
+                <?= csrf_field() ?>
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div>
                         <label class="block font-bold text-slate-700 mb-1">Nama Perusahaan *</label>
@@ -168,6 +181,53 @@
                     <div class="md:col-span-2">
                         <label class="block font-bold text-slate-700 mb-1">Email Resmi *</label>
                         <input type="email" name="email" required value="<?= esc($company['email']) ?>" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 font-mono">
+                    </div>
+
+                    <!-- Rekening Bank Resmi Atas Nama PT (Anti-Fraud Verifikasi KYB) -->
+                    <div class="md:col-span-2 pt-2 border-t border-slate-200">
+                        <strong class="text-purple-900 font-extrabold block mb-2">Rekening Bank Resmi Atas Nama Perusahaan (Syarat Pengajuan Kredit TOP)</strong>
+                        <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+                            <div>
+                                <label class="block font-bold text-slate-700 mb-1">Nama Bank PT</label>
+                                <input type="text" name="bank_name" value="<?= esc($company['bank_name'] ?? '') ?>" placeholder="BCA / Mandiri / BNI" class="w-full px-3 py-2 rounded-xl border border-slate-300">
+                            </div>
+                            <div>
+                                <label class="block font-bold text-slate-700 mb-1">No. Rekening PT</label>
+                                <input type="text" name="bank_account_number" value="<?= esc($company['bank_account_number'] ?? '') ?>" placeholder="Nomor Rekening Giro/PT" class="w-full px-3 py-2 rounded-xl border border-slate-300 font-mono">
+                            </div>
+                            <div>
+                                <label class="block font-bold text-slate-700 mb-1">Atas Nama (Sesuai Nama PT)</label>
+                                <input type="text" name="bank_account_holder" value="<?= esc($company['bank_account_holder'] ?? ($company['company_name'] ?? '')) ?>" placeholder="PT ..." class="w-full px-3 py-2 rounded-xl border border-slate-300">
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Upload Berkas KYB Anti-Fraud -->
+                    <div class="md:col-span-2 pt-2 border-t border-slate-200 space-y-2.5">
+                        <strong class="text-purple-900 font-extrabold block">Berkas Legalitas &amp; KYB Pengajuan Kredit TOP (PDF / JPG / PNG, maks. 10MB)</strong>
+                        <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+                            <div>
+                                <label class="block font-bold text-slate-700 mb-1">Surat Kuasa Direksi (Bermeterai)</label>
+                                <input type="file" name="power_of_attorney_file" accept=".pdf,.png,.jpg,.jpeg,.webp" class="w-full text-[11px] bg-slate-50 rounded-xl border border-slate-300 p-1.5">
+                                <?php if (!empty($company['power_of_attorney_file'])): ?>
+                                    <a href="<?= base_url($company['power_of_attorney_file']) ?>" target="_blank" class="text-[10px] text-emerald-700 font-bold hover:underline">✓ Sudah diunggah</a>
+                                <?php endif; ?>
+                            </div>
+                            <div>
+                                <label class="block font-bold text-slate-700 mb-1">KTP Direksi Penandatangan</label>
+                                <input type="file" name="director_ktp_file" accept=".pdf,.png,.jpg,.jpeg,.webp" class="w-full text-[11px] bg-slate-50 rounded-xl border border-slate-300 p-1.5">
+                                <?php if (!empty($company['director_ktp_file'])): ?>
+                                    <a href="<?= base_url($company['director_ktp_file']) ?>" target="_blank" class="text-[10px] text-emerald-700 font-bold hover:underline">✓ Sudah diunggah</a>
+                                <?php endif; ?>
+                            </div>
+                            <div>
+                                <label class="block font-bold text-slate-700 mb-1">Selfie PIC Memegang KTP</label>
+                                <input type="file" name="pic_selfie_file" accept=".pdf,.png,.jpg,.jpeg,.webp" class="w-full text-[11px] bg-slate-50 rounded-xl border border-slate-300 p-1.5">
+                                <?php if (!empty($company['pic_selfie_file'])): ?>
+                                    <a href="<?= base_url($company['pic_selfie_file']) ?>" target="_blank" class="text-[10px] text-emerald-700 font-bold hover:underline">✓ Sudah diunggah</a>
+                                <?php endif; ?>
+                            </div>
+                        </div>
                     </div>
                 </div>
 

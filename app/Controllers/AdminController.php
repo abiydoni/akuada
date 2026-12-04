@@ -441,15 +441,92 @@ class AdminController extends BaseController
                 'is_verified' => $newStatus,
                 'updated_at'  => date('Y-m-d H:i:s'),
             ];
-            if ($newStatus && (float)($buyer['credit_limit_top'] ?? 0) <= 0) {
-                $updateData['credit_limit_top'] = (float)get_system_setting('default_credit_limit', 100000000);
+            if (!$newStatus) {
+                // Jika legalitas dicabut, otomatis bekukan juga fasilitas Kredit TOP
+                $updateData['top_approved'] = 0;
+                $updateData['max_unpaid_notes'] = 0;
             }
             $companyModel->update($id, $updateData);
-            $msg = $newStatus 
-                ? 'Status legalitas ' . $buyer['company_name'] . ' berhasil diverifikasi dan disahkan! Buyer kini resmi terverifikasi.' 
-                : 'Status verifikasi legalitas ' . $buyer['company_name'] . ' telah dinonaktifkan.';
+            $msg = $newStatus
+                ? 'Status legalitas ' . $buyer['company_name'] . ' berhasil diverifikasi! Transaksi aktif dalam mode Bayar di Muka (VA/Escrow). Gunakan tombol "Approval TOP" jika ingin mengaktifkan kredit tempo secara terpisah.'
+                : 'Status verifikasi legalitas & akses Kredit TOP untuk ' . $buyer['company_name'] . ' telah dinonaktifkan.';
             session()->setFlashdata('success', $msg);
         }
+        return redirect()->back();
+    }
+
+    /**
+     * Persetujuan / Pencabutan Fasilitas Kredit TOP secara Manual & Terpisah dari Verifikasi Legalitas
+     * Memerlukan 5 Checklist KYB Anti-Fraud wajib sebelum TOP dapat diaktifkan.
+     */
+    public function updateBuyerTopApproval()
+    {
+        $companyId = (int)$this->request->getPost('company_id');
+        $action    = trim((string)($this->request->getPost('action') ?: 'approve'));
+
+        $companyModel = new CompanyModel();
+        $buyer = $companyModel->find($companyId);
+        if (!$buyer || $buyer['type'] !== 'buyer') {
+            session()->setFlashdata('error', 'Perusahaan buyer tidak ditemukan.');
+            return redirect()->back();
+        }
+
+        $now = date('Y-m-d H:i:s');
+        $adminName = session('user_name') ?: 'Superadmin AkuAda';
+        $notes = trim((string)$this->request->getPost('top_verification_notes'));
+
+        if ($action === 'revoke') {
+            $companyModel->update($companyId, [
+                'top_approved'           => 0,
+                'max_unpaid_notes'       => 0,
+                'top_verification_notes' => $notes !== '' ? $notes : trim(($buyer['top_verification_notes'] ?? '') . "\n[{$now}] Kredit TOP dinonaktifkan oleh {$adminName}."),
+                'updated_at'             => $now,
+            ]);
+            session()->setFlashdata('success', 'Fasilitas Kredit TOP untuk ' . $buyer['company_name'] . ' telah DINONAKTIFKAN. Buyer kini hanya dapat bertransaksi via Bayar di Muka (Bank VA/Escrow).');
+            return redirect()->back();
+        }
+
+        if ((int)($buyer['is_verified'] ?? 0) !== 1) {
+            session()->setFlashdata('error', 'Legalitas ' . $buyer['company_name'] . ' belum diverifikasi. Sahkan legalitas terlebih dahulu sebelum menyetujui Kredit TOP.');
+            return redirect()->back();
+        }
+
+        // Validasi 5 Checklist KYB Anti-Fraud Wajib
+        $requiredItems = array_keys(get_buyer_top_kyb_checklist_items());
+        $checkedItems = $this->request->getPost('kyb_checklist') ?? [];
+        if (!is_array($checkedItems)) {
+            $checkedItems = [];
+        }
+        $missing = array_diff($requiredItems, $checkedItems);
+        if (!empty($missing)) {
+            session()->setFlashdata('error', 'Persetujuan Kredit TOP ditolak: Seluruh 5 poin Checklist KYB Anti-Fraud wajib diverifikasi & dicentang terlebih dahulu untuk mencegah penyalahgunaan PT palsu.');
+            return redirect()->back();
+        }
+
+        $maxNotes    = max(1, min(10, (int)$this->request->getPost('max_unpaid_notes')));
+        $creditLimit = max(0.0, (float)$this->request->getPost('credit_limit_top'));
+
+        $companyModel->update($companyId, [
+            'top_approved'           => 1,
+            'max_unpaid_notes'       => $maxNotes,
+            'credit_limit_top'       => $creditLimit,
+            'top_approved_at'        => $now,
+            'top_approved_by'        => $adminName,
+            'top_kyb_checklist'      => json_encode(array_values($checkedItems)),
+            'top_verification_notes' => $notes,
+            'updated_at'             => $now,
+        ]);
+
+        // Clear any pending limit increase request for this buyer
+        try {
+            $settingModel = new \App\Models\SystemSettingModel();
+            $settingModel->where('setting_key', 'credit_req_company_' . $companyId)->delete();
+            clear_system_settings_cache();
+        } catch (\Throwable $e) {
+            // Ignore
+        }
+
+        session()->setFlashdata('success', 'Fasilitas Kredit TOP untuk ' . $buyer['company_name'] . ' berhasil DIAKTIFKAN (' . $maxNotes . ' Nota aktif, Plafon: ' . ($creditLimit > 0 ? format_rupiah($creditLimit) : 'Sesuai Batas Nota') . '). Alamat pengiriman untuk PO TOP dikunci ke alamat resmi PT.');
         return redirect()->back();
     }
 

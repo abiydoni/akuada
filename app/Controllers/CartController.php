@@ -514,36 +514,29 @@ class CartController extends BaseController
             $buyerCompany = $companyModel->find($buyerCompanyId);
             if ($buyerCompany && $buyerCompany['type'] === 'buyer') {
                 $hasCompany = true;
-                $isVerified = ((int)$buyerCompany['is_verified'] === 1);
-                if ($isVerified) {
-                    $unpaidNotesCount = get_buyer_unpaid_notes_count($buyerCompanyId);
-                    $remainingNotes = max(0, $maxUnpaidLimit - $unpaidNotesCount);
-                    $creditLimit = (float)(!empty($buyerCompany['credit_limit_top']) && $buyerCompany['credit_limit_top'] > 0 
-                        ? $buyerCompany['credit_limit_top'] 
-                        : $defaultCreditLimit);
-                    $creditUsed = (float)($buyerCompany['credit_used_top'] ?? 0);
-                    $availableCredit = max(0, $creditLimit - $creditUsed);
-
-                    $isNotesSufficient = ($unpaidNotesCount < $maxUnpaidLimit);
-                    $isAmountSufficient = ($grandTotal <= $availableCredit);
-                    $isSufficientCredit = $isNotesSufficient && $isAmountSufficient;
-                }
             }
         }
 
+        $topCheck = get_buyer_top_eligibility($buyerCompany, $grandTotal);
+        $isVerified         = $topCheck['is_verified'];
+        $isTopApproved      = $topCheck['top_approved'];
+        $hasOverdue         = $topCheck['has_overdue'];
+        $overdueCount       = $topCheck['overdue_count'];
+        $maxUnpaidLimit     = $topCheck['max_notes'];
+        $unpaidNotesCount   = $topCheck['unpaid_notes'];
+        $remainingNotes     = $topCheck['remaining_notes'];
+        $creditLimit        = $topCheck['credit_limit'];
+        $creditUsed         = $topCheck['credit_used'];
+        $availableCredit    = $topCheck['available_credit'];
+        $isNotesSufficient  = $topCheck['is_notes_sufficient'];
+        $isAmountSufficient = $topCheck['is_amount_sufficient'];
+        $isSufficientCredit = $topCheck['eligible'];
+        $canOverlimit       = $topCheck['can_overlimit'];
+
         $isRegistered = $isVerified;
 
-        // Alamat pengiriman kantor dibuat default sesuai alamat lengkap buyer
-        $defaultShippingAddress = '';
-        if ($buyerCompany) {
-            $addrParts = array_filter([
-                $buyerCompany['address'] ?? '',
-                $buyerCompany['city'] ?? '',
-                $buyerCompany['province'] ?? '',
-            ], function($v) { return !empty(trim((string)$v)); });
-            $defaultShippingAddress = implode(', ', $addrParts);
-        }
-
+        // Alamat pengiriman kantor dibuat default sesuai alamat lengkap resmi buyer
+        $defaultShippingAddress = $topCheck['official_address'];
         if (empty($defaultShippingAddress) && !empty($buyerCompanyId)) {
             $orderModel = new OrderModel();
             $lastOrder = $orderModel->where('customer_company_id', $buyerCompanyId)
@@ -567,17 +560,23 @@ class CartController extends BaseController
             'buyerCompany'           => $buyerCompany,
             'hasCompany'             => $hasCompany,
             'isVerified'             => $isVerified,
+            'isTopApproved'          => $isTopApproved,
+            'hasOverdue'             => $hasOverdue,
+            'overdueCount'           => $overdueCount,
+            'topCheck'               => $topCheck,
             'isRegistered'           => $isRegistered,
             'defaultShippingAddress' => $defaultShippingAddress,
-            'maxUnpaidLimit'     => $maxUnpaidLimit,
-            'unpaidNotesCount'   => $unpaidNotesCount,
-            'remainingNotes'     => $remainingNotes,
-            'creditLimit'        => $creditLimit,
-            'creditUsed'         => $creditUsed,
-            'availableCredit'    => $availableCredit,
-            'isNotesSufficient'  => $isNotesSufficient,
-            'isAmountSufficient' => $isAmountSufficient,
-            'isSufficientCredit' => $isSufficientCredit,
+            'officialAddress'        => $topCheck['official_address'],
+            'maxUnpaidLimit'         => $maxUnpaidLimit,
+            'unpaidNotesCount'       => $unpaidNotesCount,
+            'remainingNotes'         => $remainingNotes,
+            'creditLimit'            => $creditLimit,
+            'creditUsed'             => $creditUsed,
+            'availableCredit'        => $availableCredit,
+            'isNotesSufficient'      => $isNotesSufficient,
+            'isAmountSufficient'     => $isAmountSufficient,
+            'isSufficientCredit'     => $isSufficientCredit,
+            'canOverlimit'           => $canOverlimit,
         ]);
     }
 
@@ -704,34 +703,20 @@ class CartController extends BaseController
         $shippingAmount = (float)get_system_setting('default_shipping_amount', 0);
         $grandTotal = $subtotal + $ppnTotal + $shippingAmount;
 
-        // Credit limit check
-        $defaultCreditLimit = (float)get_system_setting('default_credit_limit', 100000000);
-        $maxUnpaidLimit = get_max_unpaid_notes_limit();
-        $unpaidNotesCount = 0;
-        $isNotesSufficient = true;
-        $isAmountSufficient = true;
-        $isSufficientCredit = true;
+        // Evaluasi ketat kelayakan Kredit TOP (Pilihan 2: Default Tunai, TOP By Approval + Auto-Lock Overdue + Lock Alamat Resmi)
+        $topCheck = get_buyer_top_eligibility($buyerCompany, $grandTotal);
+        $isVerified         = $topCheck['is_verified'];
+        $isTopApproved      = $topCheck['top_approved'];
+        $hasOverdue         = $topCheck['has_overdue'];
+        $maxUnpaidLimit     = $topCheck['max_notes'];
+        $unpaidNotesCount   = $topCheck['unpaid_notes'];
+        $isSufficientCredit = $topCheck['eligible'];
+        $isRegistered       = $isVerified;
 
-        if ($isVerified && $buyerCompanyId && $buyerCompany) {
-            $unpaidNotesCount = get_buyer_unpaid_notes_count($buyerCompanyId);
-            $creditLimit = (float)(!empty($buyerCompany['credit_limit_top']) && $buyerCompany['credit_limit_top'] > 0 
-                ? $buyerCompany['credit_limit_top'] 
-                : $defaultCreditLimit);
-            $creditUsed = (float)($buyerCompany['credit_used_top'] ?? 0);
-            $availableCredit = max(0, $creditLimit - $creditUsed);
-
-            $isNotesSufficient = ($unpaidNotesCount < $maxUnpaidLimit);
-            $isAmountSufficient = ($grandTotal <= $availableCredit);
-            $isSufficientCredit = $isNotesSufficient && $isAmountSufficient;
-        }
-
-        $isRegistered = $isVerified;
-
-        // Aturan Keras: Jika buyer belum diverifikasi legalitasnya oleh Superadmin, tidak bisa membayar PO dengan fasilitas kredit (TOP / Over-limit)
         $isOverlimitRequest = ($paymentMethod === 'overlimit_top');
         if ($isOverlimitRequest) {
-            if (!$isVerified) {
-                session()->setFlashdata('error', 'Dokumen legalitas perusahaan Anda belum diverifikasi oleh Superadmin AkuAda. Pengajuan Over-Limit TOP hanya dapat dilakukan oleh akun resmi yang telah terverifikasi.');
+            if (!$isTopApproved || $hasOverdue) {
+                session()->setFlashdata('error', $topCheck['block_reason']);
                 return redirect()->to('/checkout');
             }
             $overlimitDays = max(1, (int)($this->request->getPost('overlimit_top_days') ?: 30));
@@ -739,15 +724,25 @@ class CartController extends BaseController
             $reason = trim((string)($this->request->getPost('overlimit_reason') ?: 'Pengajuan ekstra nota kredit'));
             $customerNotes = trim("[OVER-LIMIT REQUEST: Batas {$maxUnpaidLimit} Nota Tercapai ({$unpaidNotesCount} Nota Belum Lunas) | Alasan: {$reason}] " . $customerNotes);
         } elseif (str_starts_with($paymentMethod, 'top_')) {
-            if (!$isVerified) {
-                session()->setFlashdata('error', 'Dokumen legalitas perusahaan Anda belum disetujui oleh Superadmin AkuAda. Pembayaran PO tidak dapat menggunakan kredit tempo (TOP 7-30 Hari). Silakan pilih metode pembayaran Bank Virtual Account (Non-Kredit) untuk melanjutkan transaksi pengadaan.');
+            if (!$isTopApproved || $hasOverdue) {
+                session()->setFlashdata('error', $topCheck['block_reason']);
                 return redirect()->to('/checkout');
             }
 
             if (!$isSufficientCredit) {
-                session()->setFlashdata('error', "Batas kredit tempo tercapai. Perusahaan Anda saat ini memiliki {$unpaidNotesCount} dari batas maksimal {$maxUnpaidLimit} nota yang belum terbayarkan dalam bulan ini. Silakan lakukan pelunasan tagihan sebelumnya atau gunakan pembayaran Bank Virtual Account.");
+                session()->setFlashdata('error', $topCheck['block_reason'] . ' Silakan lunasi tagihan sebelumnya atau gunakan pembayaran Bank Virtual Account (Escrow).');
                 return redirect()->to('/checkout');
             }
+        }
+
+        // ANTI-FRAUD PENGALIHAN BARANG: Untuk semua PO Kredit TOP, alamat kirim WAJIB dikunci ke alamat resmi PT yang terverifikasi Admin
+        if (str_starts_with($paymentMethod, 'top_') || $paymentMethod === 'corporate_po') {
+            $officialAddr = $topCheck['official_address'];
+            if ($officialAddr === '') {
+                session()->setFlashdata('error', 'Alamat kantor/gudang resmi perusahaan belum lengkap di profil. Lengkapi alamat resmi perusahaan terlebih dahulu sebelum menggunakan fasilitas Kredit TOP.');
+                return redirect()->to('/customer/company-profile');
+            }
+            $shippingAddress = $officialAddr;
         }
 
         // Jika buyer belum terdaftar resmi dan membayar dengan Bank VA (Non-Kredit)

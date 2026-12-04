@@ -79,41 +79,70 @@ $appName         = get_system_setting('app_name', 'AkuAda');
                     </div>
                 </div>
 
-                <!-- Monthly Credit Quota (Batas Nota Belum Lunas) -->
+                <!-- Monthly Credit Quota (Pilihan 2: TOP Khusus Approval Admin + Auto-Lock Overdue) -->
                 <?php
-                    $bCompanyId = session('company_id');
-                    $isCompVerified = !empty($buyerInfo['is_verified']);
-                    $activeUnpaidNotes = $bCompanyId ? get_buyer_unpaid_notes_count((int)$bCompanyId) : 0;
-                    $monthlyNotesLimit = get_max_unpaid_notes_limit();
-                    $hasNotesQuota = ($activeUnpaidNotes < $monthlyNotesLimit);
+                    $topSidebar = get_buyer_top_eligibility($buyerInfo ?? null, 0);
+                    $isCompVerified = $topSidebar['is_verified'];
+                    $isSidebarTopApproved = $topSidebar['top_approved'];
+                    $sidebarOverdue = $topSidebar['overdue_count'];
+                    $activeUnpaidNotes = $topSidebar['unpaid_notes'];
+                    $monthlyNotesLimit = $topSidebar['max_notes'];
+                    $hasNotesQuota = ($isSidebarTopApproved && $sidebarOverdue === 0 && $activeUnpaidNotes < $monthlyNotesLimit);
                 ?>
-                <?php if ($isCompVerified): ?>
+                <?php if ($isSidebarTopApproved && $sidebarOverdue > 0): ?>
+                    <div class="p-3 rounded-xl bg-rose-50 border border-rose-300 text-xs space-y-1">
+                        <div class="flex items-center justify-between text-[11px]">
+                            <span class="font-bold text-rose-900 flex items-center gap-1">
+                                <span class="material-symbols-outlined text-[14px] text-rose-600">lock</span>
+                                Kredit TOP Dibekukan
+                            </span>
+                            <span class="text-[9px] font-bold px-1.5 py-0.5 rounded bg-rose-600 text-white"><?= $sidebarOverdue ?> Overdue</span>
+                        </div>
+                        <p class="text-[10px] text-rose-800 leading-tight">
+                            Lunasi tagihan jatuh tempo untuk mengaktifkan kembali TOP.
+                        </p>
+                        <a href="<?= base_url('customer/payables') ?>" class="text-[10px] font-bold text-rose-700 hover:underline inline-block">Bayar Tagihan &rarr;</a>
+                    </div>
+                <?php elseif ($isSidebarTopApproved): ?>
                     <div class="p-3 rounded-xl bg-slate-50 border border-slate-200/80 text-xs space-y-1.5">
                         <div class="flex items-center justify-between text-[11px]">
                             <span class="font-bold text-slate-700 flex items-center gap-1">
                                 <span class="material-symbols-outlined text-[14px] text-purple-600">receipt_long</span>
-                                Batas Kredit Nota
+                                Kredit TOP Aktif
                             </span>
                             <span class="text-[10px] font-bold px-1.5 py-0.2 rounded font-mono <?= $hasNotesQuota ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800' ?>">
                                 <?= $activeUnpaidNotes ?> / <?= $monthlyNotesLimit ?> Nota
                             </span>
                         </div>
                         <div class="w-full bg-slate-200 rounded-full h-1.5 overflow-hidden">
-                            <div class="<?= $hasNotesQuota ? 'bg-purple-600' : 'bg-rose-600' ?> h-1.5 rounded-full" style="width: <?= min(100, round(($activeUnpaidNotes / $monthlyNotesLimit) * 100)) ?>%"></div>
+                            <div class="<?= $hasNotesQuota ? 'bg-purple-600' : 'bg-rose-600' ?> h-1.5 rounded-full" style="width: <?= $monthlyNotesLimit > 0 ? min(100, round(($activeUnpaidNotes / $monthlyNotesLimit) * 100)) : 0 ?>%"></div>
                         </div>
                         <div class="flex justify-between items-center text-[10px] text-slate-500 font-medium pt-0.5">
-                            <span><?= $hasNotesQuota ? 'Sisa ' . ($monthlyNotesLimit - $activeUnpaidNotes) . ' nota bulan ini' : 'Batas 3 nota tercapai' ?></span>
+                            <span><?= $hasNotesQuota ? 'Sisa ' . ($monthlyNotesLimit - $activeUnpaidNotes) . ' nota aktif' : 'Kuota nota penuh' ?></span>
                             <a href="<?= base_url('customer/payables') ?>" class="text-purple-700 hover:underline">Bayar Tagihan</a>
                         </div>
+                    </div>
+                <?php elseif ($isCompVerified): ?>
+                    <div class="p-3 rounded-xl bg-indigo-50/70 border border-indigo-200 text-xs space-y-1">
+                        <div class="flex items-center justify-between text-[11px]">
+                            <span class="font-bold text-indigo-950 flex items-center gap-1">
+                                <span class="material-symbols-outlined text-[14px] text-indigo-600">account_balance</span>
+                                Mode Pembayaran
+                            </span>
+                            <span class="text-[9px] font-bold px-1.5 py-0.5 rounded bg-indigo-100 text-indigo-800">Tunai / VA</span>
+                        </div>
+                        <p class="text-[10px] text-indigo-800 leading-tight">
+                            Legalitas terverifikasi. Kredit TOP diaktifkan khusus oleh Admin setelah KYB lengkap.
+                        </p>
                     </div>
                 <?php else: ?>
                     <div class="p-3 rounded-xl bg-amber-50/90 border border-amber-300 text-xs space-y-1">
                         <div class="flex items-center justify-between text-[11px]">
                             <span class="font-bold text-amber-950 flex items-center gap-1">
                                 <span class="material-symbols-outlined text-[14px] text-amber-600">hourglass_top</span>
-                                Fasilitas Kredit (TOP)
+                                Status Legalitas
                             </span>
-                            <span class="text-[9px] font-bold px-1.5 py-0.5 rounded bg-amber-200 text-amber-900">Menunggu Verifikasi</span>
+                            <span class="text-[9px] font-bold px-1.5 py-0.5 rounded bg-amber-200 text-amber-900">Menunggu Verif</span>
                         </div>
                         <p class="text-[10px] text-amber-800 leading-tight">
                             Legalitas sedang ditinjau Admin. Transaksi dapat dilakukan via <strong>Bank Virtual Account</strong>.
