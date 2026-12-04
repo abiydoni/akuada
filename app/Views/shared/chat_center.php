@@ -7,6 +7,9 @@ $currentUserRole = session('role') ?? 'customer';
 $currentUserId   = (int)session('user_id');
 $currentCompany  = session('company_name') ?? 'Perusahaan';
 $activeKey       = $_GET['key'] ?? (!empty($_GET['order_id']) ? ('order_' . (int)$_GET['order_id']) : ($threads[0]['key'] ?? ''));
+if (!empty($activeKey) && str_starts_with((string)$activeKey, 'order_')) {
+    $activeKey = (new \App\Models\OrderMessageModel())->resolveUnifiedKey((string)$activeKey);
+}
 
 // Find active thread
 $activeThread = null;
@@ -95,7 +98,7 @@ if (!$activeThread && !empty($threads)) {
                     <?php foreach ($threads as $t): 
                         $isSelected = ($t['key'] === $activeKey);
                         $roleKey = ($t['counterparty_role'] === 'customer' || $t['counterparty_role'] === 'buyer') ? 'buyer' : $t['counterparty_role'];
-                        $cat = str_starts_with((string)$t['key'], 'order_') ? 'po_chat' : 'product_chat';
+                        $cat = !empty($t['po_number']) ? 'po_chat' : 'product_chat';
 
                         // Avatar initials & color
                         $initial = strtoupper(substr($t['counterparty_name'], 0, 1));
@@ -500,13 +503,17 @@ if (!$activeThread && !empty($threads)) {
 
             const attachHtmlMe = m.attachment_path ? `<div class="mt-2 pt-2 border-t border-white/20"><a href="${m.attachment_path}" target="_blank" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white/20 hover:bg-white/30 text-white font-bold text-[11px]"><span class="material-symbols-outlined text-[14px]">attach_file</span> Buka File Desain / Lampiran ↗</a></div>` : '';
             const attachHtmlOther = m.attachment_path ? `<div class="mt-2 pt-2 border-t border-slate-100"><a href="${m.attachment_path}" target="_blank" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-purple-50 hover:bg-purple-100 text-purple-800 border border-purple-200 font-bold text-[11px]"><span class="material-symbols-outlined text-[14px]">attach_file</span> Buka File Desain / Lampiran ↗</a></div>` : '';
+            const poBadgeMe = m.po_number ? `<div class="mb-1.5 inline-flex items-center gap-1 px-2 py-0.5 rounded bg-white/15 text-[10px] font-mono font-bold text-purple-100"><span class="material-symbols-outlined text-[12px]">receipt_long</span> ${m.po_number}</div>` : '';
+            const poBadgeOther = m.po_number ? `<div class="mb-1.5 inline-flex items-center gap-1 px-2 py-0.5 rounded bg-blue-50 border border-blue-200 text-[10px] font-mono font-bold text-blue-800"><span class="material-symbols-outlined text-[12px]">receipt_long</span> ${m.po_number}</div>` : '';
+            const showCompLabel = (m.sender_company_name && m.sender_company_name !== m.sender_name);
 
             if (isMe) {
                 html += `
                     <div class="flex justify-end items-end gap-2">
                         <div class="max-w-md sm:max-w-lg space-y-1">
                             <div class="p-3.5 rounded-2xl rounded-tr-xs bg-gradient-to-r from-purple-700 to-indigo-700 text-white text-xs leading-relaxed shadow-sm">
-                                ${m.message}
+                                ${poBadgeMe}
+                                <div>${m.message}</div>
                                 ${attachHtmlMe}
                             </div>
                             <div class="flex items-center justify-end gap-1 text-[10px] text-slate-400 font-mono">
@@ -525,11 +532,12 @@ if (!$activeThread && !empty($threads)) {
                         <div class="max-w-md sm:max-w-lg space-y-1">
                             <div class="flex items-center gap-1.5 text-[11px] flex-wrap">
                                 <strong class="text-slate-900 font-bold">${m.sender_name}</strong>
-                                ${m.sender_company_name ? '<span class="text-slate-500 font-semibold text-[10px]">(' + m.sender_company_name + ')</span>' : ''}
+                                ${showCompLabel ? '<span class="text-slate-500 font-semibold text-[10px]">(' + m.sender_company_name + ')</span>' : ''}
                                 <span class="px-1.5 py-0.2 rounded text-[9px] font-bold ${roleBadgeClass}">${roleName}</span>
                             </div>
                             <div class="p-3.5 rounded-2xl rounded-tl-xs bg-white border border-slate-200/90 text-slate-800 text-xs leading-relaxed shadow-2xs">
-                                ${m.message}
+                                ${poBadgeOther}
+                                <div>${m.message}</div>
                                 ${attachHtmlOther}
                             </div>
                             <div class="text-[10px] text-slate-400 font-mono">

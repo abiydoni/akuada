@@ -56,9 +56,67 @@ class OrderMessageModel extends Model
             } elseif (!$this->db->fieldExists('product_id', 'order_messages')) {
                 $this->db->query("ALTER TABLE `order_messages` ADD COLUMN `product_id` INT(11) UNSIGNED NULL DEFAULT NULL AFTER `order_id`");
             }
+            $this->normalizeLegacyOrderKeys();
         } catch (\Throwable $e) {
             // Ignore
         }
+    }
+
+    /**
+     * Gabungkan semua pesan lama berkunci `order_{id}` menjadi 1 ruang chat per pasangan Buyer <-> Vendor
+     * (`direct_b{buyer_id}_v{vendor_id}`) sambil tetap mempertahankan `order_id` sebagai konteks PO.
+     */
+    public function normalizeLegacyOrderKeys(): void
+    {
+        try {
+            $hasLegacy = $this->db->table('order_messages')
+                ->like('conversation_key', 'order_', 'after')
+                ->countAllResults();
+
+            if ($hasLegacy > 0) {
+                $this->db->query("
+                    UPDATE `order_messages` m
+                    INNER JOIN `orders` o
+                        ON o.id = COALESCE(m.order_id, CAST(SUBSTRING(m.conversation_key, 7) AS UNSIGNED))
+                    SET
+                        m.conversation_key = CONCAT('direct_b', o.customer_company_id, '_v', o.vendor_company_id),
+                        m.order_id = COALESCE(m.order_id, o.id)
+                    WHERE m.conversation_key LIKE 'order_%'
+                      AND o.customer_company_id IS NOT NULL
+                      AND o.vendor_company_id IS NOT NULL
+                ");
+            }
+        } catch (\Throwable $e) {
+            // Ignore if orders table not ready yet
+        }
+    }
+
+    /**
+     * Ubah `order_{id}` atau orderId menjadi kunci tunggal pasangan Buyer <-> Vendor (`direct_b{B}_v{V}`)
+     * sehingga 1 Buyer & 1 Vendor selalu hanya punya 1 kontak chat (seperti Tokopedia/Shopee).
+     */
+    public function resolveUnifiedKey(string $key, ?int $orderId = null): string
+    {
+        if (str_starts_with($key, 'direct_b')) {
+            return $key;
+        }
+
+        $oid = $orderId;
+        if (!$oid && str_starts_with($key, 'order_')) {
+            $oid = (int)str_replace('order_', '', $key);
+        }
+
+        if ($oid && $oid > 0) {
+            $ord = $this->db->table('orders')
+                ->select('customer_company_id, vendor_company_id')
+                ->where('id', $oid)
+                ->get()->getRowArray();
+            if ($ord && !empty($ord['customer_company_id']) && !empty($ord['vendor_company_id'])) {
+                return 'direct_b' . (int)$ord['customer_company_id'] . '_v' . (int)$ord['vendor_company_id'];
+            }
+        }
+
+        return $key;
     }
 
     /**
@@ -72,12 +130,14 @@ class OrderMessageModel extends Model
     }
 
     /**
-     * Backward-compatible getMessagesByOrder
+     * Backward-compatible getMessagesByOrder (membaca ruang chat terpadu Buyer <-> Vendor)
      */
     public function getMessagesByOrder(int $orderId): array
     {
+        $unifiedKey = $this->resolveUnifiedKey('order_' . $orderId, $orderId);
         return $this->groupStart()
-                        ->where('order_id', $orderId)
+                        ->where('conversation_key', $unifiedKey)
+                        ->orWhere('order_id', $orderId)
                         ->orWhere('conversation_key', 'order_' . $orderId)
                     ->groupEnd()
                     ->orderBy('created_at', 'ASC')
@@ -85,7 +145,7 @@ class OrderMessageModel extends Model
     }
 
     /**
-     * Insert a new message into a conversation
+     * Insert a new message into a conversation (selalu disatukan ke direct_b{B}_v{V} untuk Buyer <-> Vendor)
      */
     public function addMessage(
         ?int $orderId,
@@ -102,13 +162,26 @@ class OrderMessageModel extends Model
         ?string $subject = null,
         ?int $productId = null
     ): array {
-        if (empty($conversationKey)) {
-            if (!empty($orderId)) {
-                $conversationKey = 'order_' . $orderId;
-            } elseif ($receiverRole === 'admin' || $senderRole === 'admin') {
-                $targetCompId = $senderRole === 'admin' ? $receiverCompanyId : $senderCompanyId;
-                $conversationKey = 'admin_comp_' . ($targetCompId ?: 0);
-            } elseif ($senderCompanyId && $receiverCompanyId) {
+        if (!empty($orderId) && (empty($conversationKey) || str_starts_with((string)$conversationKey, 'order_'))) {
+            $conversationKey = $this->resolveUnifiedKey('order_' . $orderId, $orderId);
+            if (!$senderCompanyId || !$receiverCompanyId) {
+                $ord = $this->db->table('orders')->select('customer_company_id, vendor_company_id')->where('id', $orderId)->get()->getRowArray();
+                if ($ord) {
+                    if ($senderRole === 'customer') {
+                        $senderCompanyId = $senderCompanyId ?: (int)$ord['customer_company_id'];
+                        $receiverCompanyId = $receiverCompanyId ?: (int)$ord['vendor_company_id'];
+                        $receiverRole = $receiverRole ?: 'vendor';
+                    } elseif ($senderRole === 'vendor') {
+                        $senderCompanyId = $senderCompanyId ?: (int)$ord['vendor_company_id'];
+                        $receiverCompanyId = $receiverCompanyId ?: (int)$ord['customer_company_id'];
+                        $receiverRole = $receiverRole ?: 'customer';
+                    }
+                }
+            }
+        } elseif (!empty($conversationKey) && str_starts_with($conversationKey, 'order_')) {
+            $conversationKey = $this->resolveUnifiedKey($conversationKey, $orderId);
+        } elseif (empty($conversationKey)) {
+            if ($senderCompanyId && $receiverCompanyId && in_array($senderRole, ['customer', 'vendor'], true)) {
                 $bId = ($senderRole === 'customer') ? $senderCompanyId : $receiverCompanyId;
                 $vId = ($senderRole === 'vendor') ? $senderCompanyId : $receiverCompanyId;
                 $conversationKey = 'direct_b' . $bId . '_v' . $vId;
@@ -251,8 +324,18 @@ class OrderMessageModel extends Model
         $knownKeys = [];
 
         foreach ($msgRows as $row) {
-            $key = $row['conversation_key'] ?? null;
-            if (empty($key)) {
+            $rawKey = (string)($row['conversation_key'] ?? '');
+            if ($rawKey === '') {
+                continue;
+            }
+
+            // Hanya izinkan saluran Buyer <-> Vendor (direct_* atau order_* yang dinormalisasi)
+            if (!str_starts_with($rawKey, 'direct_') && !str_starts_with($rawKey, 'order_')) {
+                continue;
+            }
+
+            $key = $this->resolveUnifiedKey($rawKey, !empty($row['order_id']) ? (int)$row['order_id'] : null);
+            if (isset($knownKeys[$key])) {
                 continue;
             }
 
@@ -261,82 +344,54 @@ class OrderMessageModel extends Model
                 continue;
             }
 
-            $hasAccess = false;
-            $counterpartyName = 'AkuAda Support';
-            $counterpartyRole = 'admin';
-            $counterpartyBadge = 'Superadmin AkuAda';
-            $title = $lastMsg['subject'] ?? 'Diskusi Pengadaan B2B';
-            $orderNumber = null;
-            $poNumber = null;
-            $orderId = $lastMsg['order_id'] ? (int)$lastMsg['order_id'] : null;
-
-            if (str_starts_with($key, 'order_')) {
-                $oid = (int)str_replace('order_', '', $key);
-                $order = $db->table('orders')->where('id', $oid)->get()->getRowArray();
-                if ($order) {
-                    $bId = (int)$order['customer_company_id'];
-                    $vId = (int)$order['vendor_company_id'];
-                    $orderId = $oid;
-                    $orderNumber = $order['order_number'] ?? null;
-                    $poNumber = $order['po_number'] ?? $orderNumber;
-
-                    if ($role === 'customer' && $companyId && $bId === $companyId) {
-                        $hasAccess = true;
-                        $counterpartyName = get_company_masked_name($vId, 'vendor');
-                        $counterpartyRole = 'vendor';
-                        $counterpartyBadge = 'Mitra Supplier Terverifikasi';
-                        $title = 'Diskusi PO #' . $poNumber;
-                    } elseif ($role === 'vendor' && $companyId && $vId === $companyId) {
-                        $hasAccess = true;
-                        $counterpartyName = get_company_masked_name($bId, 'buyer');
-                        $counterpartyRole = 'buyer';
-                        $counterpartyBadge = 'Corporate Buyer Terverifikasi';
-                        $title = 'Diskusi PO #' . $poNumber;
-                    } elseif ($role === 'admin') {
-                        $hasAccess = true;
-                        $bComp = $db->table('companies')->select('company_name')->where('id', $bId)->get()->getRowArray();
-                        $vComp = $db->table('companies')->select('company_name')->where('id', $vId)->get()->getRowArray();
-                        $bReal = $bComp['company_name'] ?? ('Buyer #' . $bId);
-                        $vReal = $vComp['company_name'] ?? ('Vendor #' . $vId);
-                        $counterpartyName = $bReal . ' ↔ ' . $vReal;
-                        $counterpartyRole = 'order_direct';
-                        $counterpartyBadge = 'Monitor PO #' . $poNumber;
-                        $title = 'Monitoring PO #' . $poNumber;
-                    }
-                }
-            } elseif (str_starts_with($key, 'direct_')) {
-                $parsed = self::parseDirectKey($key);
-                if ($parsed && isset($parsed['buyer_id'], $parsed['vendor_id'])) {
-                    $bId = $parsed['buyer_id'];
-                    $vId = $parsed['vendor_id'];
-
-                    if ($role === 'customer' && $companyId && $bId === $companyId) {
-                        $hasAccess = true;
-                        $counterpartyName = get_company_masked_name($vId, 'vendor');
-                        $counterpartyRole = 'vendor';
-                        $counterpartyBadge = 'Chat Penjual Langsung';
-                        $title = $lastMsg['subject'] ?: ('Tanya Produk — ' . $counterpartyName);
-                    } elseif ($role === 'vendor' && $companyId && $vId === $companyId) {
-                        $hasAccess = true;
-                        $counterpartyName = get_company_masked_name($bId, 'buyer');
-                        $counterpartyRole = 'buyer';
-                        $counterpartyBadge = 'Tanya Produk (Buyer)';
-                        $title = $lastMsg['subject'] ?: ('Pertanyaan Produk — ' . $counterpartyName);
-                    } elseif ($role === 'admin') {
-                        $hasAccess = true;
-                        $bComp = $db->table('companies')->select('company_name')->where('id', $bId)->get()->getRowArray();
-                        $vComp = $db->table('companies')->select('company_name')->where('id', $vId)->get()->getRowArray();
-                        $bReal = $bComp['company_name'] ?? ('Buyer #' . $bId);
-                        $vReal = $vComp['company_name'] ?? ('Vendor #' . $vId);
-                        $counterpartyName = $bReal . ' ↔ ' . $vReal;
-                        $counterpartyRole = 'direct_watch';
-                        $counterpartyBadge = 'Monitor Tanya Produk';
-                        $title = $lastMsg['subject'] ?: 'Monitoring Chat Pra-Order';
-                    }
-                }
-            } else {
-                // Saluran admin_comp_ & guest_ tidak lagi masuk Live Chat (komunikasi ke AkuAda khusus melalui Pusat Bantuan / Tiket Resolusi)
+            $parsed = self::parseDirectKey($key);
+            if (!$parsed || !isset($parsed['buyer_id'], $parsed['vendor_id'])) {
                 continue;
+            }
+
+            $bId = (int)$parsed['buyer_id'];
+            $vId = (int)$parsed['vendor_id'];
+
+            $hasAccess = false;
+            $counterpartyName = '';
+            $counterpartyRole = '';
+            $counterpartyBadge = '';
+            $title = $lastMsg['subject'] ?: 'Diskusi Pembelian B2B';
+
+            // Cari PO terbaru antara pasangan Buyer & Vendor ini (jika sudah pernah transaksi)
+            $latestOrder = $db->table('orders')
+                ->select('id, order_number, po_number')
+                ->where('customer_company_id', $bId)
+                ->where('vendor_company_id', $vId)
+                ->orderBy('id', 'DESC')
+                ->get(1)->getRowArray();
+
+            $orderId = $latestOrder ? (int)$latestOrder['id'] : ($lastMsg['order_id'] ? (int)$lastMsg['order_id'] : null);
+            $orderNumber = $latestOrder['order_number'] ?? null;
+            $poNumber = $latestOrder ? ($latestOrder['po_number'] ?: $latestOrder['order_number']) : null;
+
+            if ($role === 'customer' && $companyId && $bId === $companyId) {
+                $hasAccess = true;
+                $counterpartyName = get_company_masked_name($vId, 'vendor');
+                $counterpartyRole = 'vendor';
+                $counterpartyBadge = 'Mitra Supplier Terverifikasi';
+                $title = $poNumber ? ('Diskusi & PO #' . $poNumber) : ($lastMsg['subject'] ?: ('Chat Penjual — ' . $counterpartyName));
+            } elseif ($role === 'vendor' && $companyId && $vId === $companyId) {
+                $hasAccess = true;
+                $counterpartyName = get_company_masked_name($bId, 'buyer');
+                $counterpartyRole = 'buyer';
+                $counterpartyBadge = 'Corporate Buyer Terverifikasi';
+                $title = $poNumber ? ('Diskusi & PO #' . $poNumber) : ($lastMsg['subject'] ?: ('Chat Pembeli — ' . $counterpartyName));
+            } elseif ($role === 'admin') {
+                $hasAccess = true;
+                $bComp = $db->table('companies')->select('company_name')->where('id', $bId)->get()->getRowArray();
+                $vComp = $db->table('companies')->select('company_name')->where('id', $vId)->get()->getRowArray();
+                $bReal = $bComp['company_name'] ?? ('Buyer #' . $bId);
+                $vReal = $vComp['company_name'] ?? ('Vendor #' . $vId);
+                $counterpartyName = $bReal . ' ↔ ' . $vReal;
+                $counterpartyRole = $poNumber ? 'order_direct' : 'direct_watch';
+                $counterpartyBadge = $poNumber ? ('Monitor • ' . $poNumber) : 'Monitor Chat Pra-Order';
+                $title = $poNumber ? ('Monitoring ' . $poNumber) : ($lastMsg['subject'] ?: 'Monitoring Chat Buyer ↔ Vendor');
             }
 
             if ($hasAccess) {
@@ -368,9 +423,9 @@ class OrderMessageModel extends Model
             }
         }
 
-        // 2. Add active orders as direct Buyer <-> Vendor chat threads even if no message yet
+        // 2. Tambahkan pasangan Buyer <-> Vendor yang sudah punya PO namun belum pernah chat (tetap 1 kontak per pasangan!)
         if (($role === 'customer' || $role === 'vendor') && $companyId) {
-            $orderBuilder = $db->table('orders')->orderBy('id', 'DESC')->limit(20);
+            $orderBuilder = $db->table('orders')->orderBy('id', 'DESC')->limit(30);
             if ($role === 'customer') {
                 $orderBuilder->where('customer_company_id', $companyId);
             } else {
@@ -378,27 +433,32 @@ class OrderMessageModel extends Model
             }
             $recentOrders = $orderBuilder->get()->getResultArray();
             foreach ($recentOrders as $ord) {
-                $ordKey = 'order_' . (int)$ord['id'];
-                if (isset($knownKeys[$ordKey])) {
+                $bId = (int)($ord['customer_company_id'] ?? 0);
+                $vId = (int)($ord['vendor_company_id'] ?? 0);
+                if ($bId <= 0 || $vId <= 0) {
+                    continue;
+                }
+                $unifiedKey = 'direct_b' . $bId . '_v' . $vId;
+                if (isset($knownKeys[$unifiedKey])) {
                     continue;
                 }
                 $poNo = $ord['po_number'] ?: $ord['order_number'];
                 if ($role === 'customer') {
-                    $cName = get_company_masked_name((int)$ord['vendor_company_id'], 'vendor');
+                    $cName = get_company_masked_name($vId, 'vendor');
                     $cRole = 'vendor';
                     $cBadge = 'Mitra Supplier Terverifikasi';
                 } else {
-                    $cName = get_company_masked_name((int)$ord['customer_company_id'], 'buyer');
+                    $cName = get_company_masked_name($bId, 'buyer');
                     $cRole = 'buyer';
                     $cBadge = 'Corporate Buyer Terverifikasi';
                 }
 
                 $conversations[] = [
-                    'key'                => $ordKey,
+                    'key'                => $unifiedKey,
                     'order_id'           => (int)$ord['id'],
                     'order_number'       => $ord['order_number'],
                     'po_number'          => $poNo,
-                    'title'              => 'Diskusi PO #' . $poNo,
+                    'title'              => 'Diskusi & PO #' . $poNo,
                     'counterparty_name'  => $cName,
                     'counterparty_role'  => $cRole,
                     'counterparty_badge' => $cBadge,
@@ -410,7 +470,7 @@ class OrderMessageModel extends Model
                     'date_formatted'     => !empty($ord['created_at']) ? date('d M Y', strtotime($ord['created_at'])) : date('d M Y'),
                     'unread_count'       => 0,
                 ];
-                $knownKeys[$ordKey] = true;
+                $knownKeys[$unifiedKey] = true;
             }
         }
 

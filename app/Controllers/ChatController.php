@@ -204,7 +204,8 @@ class ChatController extends Controller
         }
 
         $messageModel = new OrderMessageModel();
-        $messages = $messageModel->getMessagesByConversation($key);
+        $canonicalKey = $messageModel->resolveUnifiedKey($key, $orderId);
+        $messages = $messageModel->getMessagesByConversation($canonicalKey);
 
         if (empty($messages) && $orderId) {
             $messages = $messageModel->getMessagesByOrder($orderId);
@@ -214,7 +215,20 @@ class ChatController extends Controller
         $currentRole = session('user_role') ?: (session('role') ?: 'customer');
         $currentUserId = (int)session('user_id');
         if ($currentRole !== 'admin') {
-            $messageModel->markAsReadByConversation($key, $currentRole, $currentUserId);
+            $messageModel->markAsReadByConversation($canonicalKey, $currentRole, $currentUserId);
+        }
+
+        // Preload PO numbers for messages that reference an order_id
+        $orderIdsInChat = array_values(array_unique(array_filter(array_map(static fn($r) => !empty($r['order_id']) ? (int)$r['order_id'] : null, $messages))));
+        $poMap = [];
+        if (!empty($orderIdsInChat)) {
+            $ordRows = \Config\Database::connect()->table('orders')
+                ->select('id, po_number, order_number')
+                ->whereIn('id', $orderIdsInChat)
+                ->get()->getResultArray();
+            foreach ($ordRows as $or) {
+                $poMap[(int)$or['id']] = $or['po_number'] ?: $or['order_number'];
+            }
         }
 
         $formatted = [];
@@ -227,9 +241,12 @@ class ChatController extends Controller
             }
 
             $maskedSender = OrderMessageModel::maskSenderForViewer($m, $currentRole);
+            $msgOrderId = !empty($m['order_id']) ? (int)$m['order_id'] : null;
 
             $formatted[] = [
                 'id'                  => (int)$m['id'],
+                'order_id'            => $msgOrderId,
+                'po_number'           => $msgOrderId ? ($poMap[$msgOrderId] ?? null) : null,
                 'sender_user_id'      => (int)$m['sender_user_id'],
                 'sender_name'         => $maskedSender['sender_name'],
                 'sender_role'         => $m['sender_role'],
@@ -246,7 +263,7 @@ class ChatController extends Controller
 
         return $this->response->setJSON([
             'status'           => 'success',
-            'conversation_key' => $key,
+            'conversation_key' => $canonicalKey,
             'order_id'         => $orderId,
             'current_user_id'  => $currentUserId,
             'current_role'     => $currentRole,
@@ -314,11 +331,15 @@ class ChatController extends Controller
             ]);
         }
 
+        // Normalisasi ke kunci tunggal direct_b{B}_v{V} agar 1 pasangan Buyer <-> Vendor selalu 1 kontak
+        $messageModelForKey = new OrderMessageModel();
+        $key = $messageModelForKey->resolveUnifiedKey($key, $orderId);
+
         // Tentukan penerima otomatis berdasarkan conversation_key
         $receiverCompanyId = $this->request->getPost('receiver_company_id') ? (int)$this->request->getPost('receiver_company_id') : null;
         $receiverRole = $this->request->getPost('receiver_role') ?: null;
 
-        if (str_starts_with($key, 'order_')) {
+        if ($orderId) {
             $ord = (new OrderModel())->find($orderId);
             if ($ord) {
                 if ($userRole === 'customer') {
@@ -332,7 +353,8 @@ class ChatController extends Controller
                     $subject = 'Diskusi PO #' . ($ord['po_number'] ?: $ord['order_number']);
                 }
             }
-        } elseif (str_starts_with($key, 'direct_')) {
+        }
+        if (str_starts_with($key, 'direct_')) {
             $parsed = OrderMessageModel::parseDirectKey($key);
             if ($parsed && isset($parsed['buyer_id'], $parsed['vendor_id'])) {
                 if ($userRole === 'customer') {
