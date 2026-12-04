@@ -255,28 +255,34 @@ if (!function_exists('get_active_buyer_credit_info')) {
         try {
             $companyId = session('company_id');
             $companyModel = new \App\Models\CompanyModel();
+            $comp = null;
             if ($companyId) {
-                $comp = $companyModel->find($companyId);
-                if ($comp && ($comp['type'] ?? '') === 'buyer') {
-                    return [
-                        'id'               => (int)$comp['id'],
-                        'company_name'     => $comp['company_name'],
-                        'credit_limit_top' => (float)$comp['credit_limit_top'],
-                        'credit_used_top'  => (float)$comp['credit_used_top'],
-                        'cashback_balance' => (float)($comp['cashback_balance'] ?? 0),
-                        'is_verified'      => (int)($comp['is_verified'] ?? 0),
-                    ];
+                $candidate = $companyModel->find($companyId);
+                if ($candidate && ($candidate['type'] ?? '') === 'buyer') {
+                    $comp = $candidate;
                 }
             }
-            $firstBuyer = $companyModel->where('type', 'buyer')->orderBy('id', 'ASC')->first();
-            if ($firstBuyer) {
+            if (!$comp) {
+                $comp = $companyModel->where('type', 'buyer')->orderBy('id', 'ASC')->first();
+            }
+            if ($comp) {
+                // Pastikan semua pesanan berstatus paid milik buyer ini sudah dikreditkan cashback-nya sebelum menampilkan saldo
+                if (function_exists('sync_buyer_pending_cashback') && sync_buyer_pending_cashback((int)$comp['id']) > 0) {
+                    $comp = $companyModel->find((int)$comp['id']) ?: $comp;
+                }
                 return [
-                    'id'               => (int)$firstBuyer['id'],
-                    'company_name'     => $firstBuyer['company_name'],
-                    'credit_limit_top' => (float)$firstBuyer['credit_limit_top'],
-                    'credit_used_top'  => (float)$firstBuyer['credit_used_top'],
-                    'cashback_balance' => (float)($firstBuyer['cashback_balance'] ?? 0),
-                    'is_verified'      => (int)($firstBuyer['is_verified'] ?? 0),
+                    'id'               => (int)$comp['id'],
+                    'type'             => 'buyer',
+                    'company_name'     => $comp['company_name'],
+                    'address'          => $comp['address'] ?? '',
+                    'city'             => $comp['city'] ?? '',
+                    'province'         => $comp['province'] ?? '',
+                    'credit_limit_top' => (float)($comp['credit_limit_top'] ?? 0),
+                    'credit_used_top'  => (float)($comp['credit_used_top'] ?? 0),
+                    'cashback_balance' => (float)($comp['cashback_balance'] ?? 0),
+                    'is_verified'      => (int)($comp['is_verified'] ?? 0),
+                    'top_approved'     => (int)($comp['top_approved'] ?? 0),
+                    'max_unpaid_notes' => (int)($comp['max_unpaid_notes'] ?? 0),
                 ];
             }
         } catch (\Throwable $e) {
@@ -284,12 +290,59 @@ if (!function_exists('get_active_buyer_credit_info')) {
         }
 
         return [
+            'id'               => 0,
+            'type'             => 'buyer',
             'company_name'     => session('company_name') ?? 'Perusahaan Pembeli',
+            'address'          => '',
+            'city'             => '',
+            'province'         => '',
             'credit_limit_top' => (float)(session('credit_limit_top') ?? $defaultLimit),
             'credit_used_top'  => (float)(session('credit_used_top') ?? 0),
             'cashback_balance' => 0.0,
             'is_verified'      => 0,
+            'top_approved'     => 0,
+            'max_unpaid_notes' => 0,
         ];
+    }
+}
+
+if (!function_exists('sync_buyer_pending_cashback')) {
+    /**
+     * Pastikan setiap pesanan buyer yang sudah berstatus `paid` namun belum `is_cashback_awarded = 1`
+     * langsung dikreditkan ke `cashback_balance` perusahaan tanpa menunggu buyer membuka detail PO.
+     */
+    function sync_buyer_pending_cashback(int $buyerCompanyId): int
+    {
+        static $syncedInRequest = [];
+        if ($buyerCompanyId <= 0 || isset($syncedInRequest[$buyerCompanyId])) {
+            return 0;
+        }
+        $syncedInRequest[$buyerCompanyId] = true;
+
+        try {
+            $db = \Config\Database::connect();
+            $pendingOrders = $db->table('orders')
+                ->select('id')
+                ->where('customer_company_id', $buyerCompanyId)
+                ->where('payment_status', 'paid')
+                ->where('order_status !=', 'cancelled')
+                ->groupStart()
+                    ->where('is_cashback_awarded', 0)
+                    ->orWhere('is_cashback_awarded IS NULL', null, false)
+                ->groupEnd()
+                ->get()->getResultArray();
+
+            $awardedCount = 0;
+            foreach ($pendingOrders as $po) {
+                $cb = process_buyer_order_cashback((int)$po['id']);
+                if ($cb !== null) {
+                    $awardedCount++;
+                }
+            }
+            return $awardedCount;
+        } catch (\Throwable $e) {
+            return 0;
+        }
     }
 }
 

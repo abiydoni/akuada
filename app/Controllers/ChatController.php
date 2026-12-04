@@ -497,6 +497,8 @@ class ChatController extends BaseController
         $latestMessage = null;
         $latestOrder = null;
         $totalOrders = 0;
+        $cashbackBalance = null;
+        $cashbackBalanceFormatted = null;
 
         if (!$isLoggedIn) {
             // Tamu tidak menggunakan Live Chat; komunikasi resmi lewat Pusat Bantuan
@@ -572,17 +574,32 @@ class ChatController extends BaseController
                     'updated_at'   => $orderRow['updated_at'],
                 ];
             }
+            if ($role === 'customer' && $companyId > 0) {
+                sync_buyer_pending_cashback($companyId);
+                $buyerRow = $db->table('companies')
+                    ->select('cashback_balance')
+                    ->where('id', $companyId)
+                    ->where('type', 'buyer')
+                    ->get(1)
+                    ->getRowArray();
+                if ($buyerRow) {
+                    $cashbackBalance = (float)($buyerRow['cashback_balance'] ?? 0);
+                    $cashbackBalanceFormatted = format_rupiah($cashbackBalance);
+                }
+            }
         }
 
         return $this->response->setJSON([
-            'status'            => 'success',
-            'is_logged_in'      => $isLoggedIn,
-            'role'              => $role,
-            'unread_chat_count' => $unreadCount,
-            'latest_message'    => $latestMessage,
-            'total_orders'      => $totalOrders,
-            'latest_order'      => $latestOrder,
-            'server_time'       => date('Y-m-d H:i:s'),
+            'status'                     => 'success',
+            'is_logged_in'               => $isLoggedIn,
+            'role'                       => $role,
+            'unread_chat_count'          => $unreadCount,
+            'latest_message'             => $latestMessage,
+            'total_orders'               => $totalOrders,
+            'latest_order'               => $latestOrder,
+            'cashback_balance'           => $cashbackBalance,
+            'cashback_balance_formatted' => $cashbackBalanceFormatted,
+            'server_time'                => date('Y-m-d H:i:s'),
         ]);
     }
 }

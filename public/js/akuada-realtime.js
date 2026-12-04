@@ -240,6 +240,11 @@
             // 1. Update Badges everywhere
             this.updateBadges(unreadCount);
 
+            // 1b. Sync Live Buyer Cashback Balance (dashboard & sidebar) tanpa perlu F5
+            if (role === 'customer' && typeof data.cashback_balance === 'number' && data.cashback_balance_formatted) {
+                this.updateBuyerCashback(data.cashback_balance, data.cashback_balance_formatted);
+            }
+
             // 2. Handle New Incoming Chat Message
             if (latestMsg && latestMsg.id) {
                 const incomingMsgId = parseInt(latestMsg.id, 10);
@@ -352,6 +357,44 @@
                     b.style.display = 'none';
                 }
             });
+        },
+
+        updateBuyerCashback: function(balance, formatted) {
+            const els = document.querySelectorAll('.js-buyer-cashback-balance');
+            let prevBalance = null;
+
+            els.forEach(function(el) {
+                const currentAttr = parseFloat(el.getAttribute('data-cashback-balance'));
+                if (!isNaN(currentAttr) && prevBalance === null) {
+                    prevBalance = currentAttr;
+                }
+                if (el.textContent.trim() !== formatted) {
+                    el.textContent = formatted;
+                }
+                el.setAttribute('data-cashback-balance', String(balance));
+            });
+
+            document.querySelectorAll('.js-buyer-cashback-badge').forEach(function(badge) {
+                if (balance > 0) {
+                    badge.classList.remove('hidden');
+                } else {
+                    badge.classList.add('hidden');
+                }
+            });
+
+            if (prevBalance !== null && balance > prevBalance) {
+                const diff = balance - prevBalance;
+                const diffFmt = 'Rp ' + Math.round(diff).toLocaleString('id-ID');
+                try {
+                    AkuAdaAudio.playChime('order');
+                    AkuAdaNotify.showToast(
+                        'Saldo Cashback Bertambah!',
+                        'Reward cashback sebesar ' + diffFmt + ' telah masuk. Saldo aktif Anda sekarang ' + formatted + '.',
+                        '/customer/cashback',
+                        'order'
+                    );
+                } catch (e) {}
+            }
         },
 
         showPageReloadBanner: function(title, url) {

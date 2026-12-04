@@ -67,7 +67,7 @@ $appName         = get_system_setting('app_name', 'AkuAda');
                             <?= esc(get_buyer_cashback_rate((int)($buyerInfo['id'] ?? 0))) ?>% Lunas
                         </span>
                     </div>
-                    <p class="text-base font-black font-mono text-purple-950 mt-1">
+                    <p class="text-base font-black font-mono text-purple-950 mt-1 js-buyer-cashback-balance" data-cashback-balance="<?= (float)($buyerInfo['cashback_balance'] ?? 0) ?>">
                         <?= format_rupiah($buyerInfo['cashback_balance'] ?? 0) ?>
                     </p>
                     <p class="text-[10px] text-slate-500 mt-0.5 mb-2 leading-tight">Akumulasi reward transaksi PO lunas</p>
@@ -184,9 +184,7 @@ $appName         = get_system_setting('app_name', 'AkuAda');
                                 <span class="material-symbols-outlined text-[18px]">savings</span>
                                 <span>Saldo Cashback & Tarik Dana</span>
                             </div>
-                            <?php if (!empty($buyerInfo['cashback_balance']) && $buyerInfo['cashback_balance'] > 0): ?>
-                                <span class="px-1.5 py-0.2 rounded-full bg-emerald-500 text-white text-[9px] font-mono font-black">ADA SALDO</span>
-                            <?php endif; ?>
+                            <span class="js-buyer-cashback-badge px-1.5 py-0.2 rounded-full bg-emerald-500 text-white text-[9px] font-mono font-black <?= (!empty($buyerInfo['cashback_balance']) && $buyerInfo['cashback_balance'] > 0) ? '' : 'hidden' ?>">ADA SALDO</span>
                         </a>
 
                         <a href="<?= base_url('customer/rfqs') ?>" class="flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-semibold <?= str_contains(current_url(), 'customer/rfqs') ? 'bg-pink-600 text-white shadow-sm' : 'text-slate-700 hover:bg-slate-100' ?>">

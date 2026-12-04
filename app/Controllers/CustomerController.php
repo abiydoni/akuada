@@ -20,6 +20,9 @@ class CustomerController extends BaseController
     public function dashboard()
     {
         $buyerId = $this->getBuyerCompanyId();
+        // Sinkronkan segera semua cashback dari pesanan yang sudah berstatus paid sebelum merender dashboard
+        sync_buyer_pending_cashback((int)$buyerId);
+
         $orderModel = new OrderModel();
         $rfqModel = new RfqModel();
         $companyModel = new CompanyModel();
@@ -684,6 +687,7 @@ class CustomerController extends BaseController
     public function cashback()
     {
         $buyerId = $this->getBuyerCompanyId();
+        sync_buyer_pending_cashback((int)$buyerId);
         $companyModel = new CompanyModel();
         $company = $buyerId ? $companyModel->find($buyerId) : null;
 
@@ -729,6 +733,7 @@ class CustomerController extends BaseController
     public function requestWithdrawal()
     {
         $buyerId = $this->getBuyerCompanyId();
+        sync_buyer_pending_cashback((int)$buyerId);
         $companyModel = new CompanyModel();
         $company = $companyModel->find($buyerId);
 
@@ -823,6 +828,7 @@ class CustomerController extends BaseController
     public function companyProfile()
     {
         $buyerId = $this->getBuyerCompanyId();
+        sync_buyer_pending_cashback((int)$buyerId);
         $companyModel = new CompanyModel();
         $company = $companyModel->find($buyerId);
 

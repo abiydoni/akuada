@@ -127,6 +127,11 @@ class AdminController extends BaseController
         $orderModel->update($orderId, $data);
         sync_orders_with_system_settings();
 
+        // Langsung cairkan cashback ke saldo buyer jika pembayaran diset lunas (paid)
+        if ($paymentStatus === 'paid') {
+            process_buyer_order_cashback($orderId);
+        }
+
         $statusLabels = [
             'po_issued'       => 'Penerbitan PO',
             'po_approved'     => 'PO Dikonfirmasi Vendor',
@@ -1812,9 +1817,13 @@ class AdminController extends BaseController
                 'Pelunasan tagihan sebesar ' . format_rupiah($order['total_amount']) . ' via ' . $paymentBank . ' (Ref: ' . $paymentRef . ') telah diverifikasi lunas & plafon TOP buyer dipulihkan.',
                 session('user_name') ?? 'Superadmin AkuAda'
             );
+
+            // Langsung cairkan reward cashback ke saldo buyer begitu pembayaran diverifikasi lunas
+            $cbAmount = process_buyer_order_cashback($orderId);
+            $cbMsg = ($cbAmount && $cbAmount > 0) ? ' & Cashback ' . format_rupiah($cbAmount) . ' langsung dikreditkan ke saldo buyer!' : '';
         }
 
-        session()->setFlashdata('success', 'Pelunasan hutang dari Buyer berhasil dikonfirmasi & plafon kredit TOP buyer telah dipulihkan!');
+        session()->setFlashdata('success', 'Pelunasan hutang dari Buyer berhasil dikonfirmasi & plafon kredit TOP buyer telah dipulihkan!' . ($cbMsg ?? ''));
         return redirect()->to('/admin/debts');
     }
 

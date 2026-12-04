@@ -78,7 +78,7 @@
                 </div>
             </div>
             <div class="space-y-1.5">
-                <div class="text-xl font-black text-purple-900 font-mono tracking-tight break-words">
+                <div class="text-xl font-black text-purple-900 font-mono tracking-tight break-words js-buyer-cashback-balance" data-cashback-balance="<?= (float)($company['cashback_balance'] ?? 0) ?>">
                     <?= format_rupiah($company['cashback_balance'] ?? 0) ?>
                 </div>
                 <div class="flex items-center justify-between text-[11px] text-slate-500 font-medium">
