@@ -74,7 +74,7 @@
             </div>
             <div>
                 <strong class="text-base text-slate-900 block font-black"><?= esc(get_company_masked_name($order['customer_company_id'] ?? 0, 'buyer')) ?></strong>
-                <p class="text-slate-500 text-[11px] mt-0.5">Identitas perusahaan pembeli dilindungi sistem (Two-Way Blind AkuAda)</p>
+                <p class="text-slate-500 text-[11px] mt-0.5">Kontak langsung &amp; PIC pembeli dilindungi sistem (komunikasi melalui Live Chat AkuAda)</p>
             </div>
             <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-1">
                 <span class="text-slate-500 font-bold text-[10px] uppercase block tracking-wider">Alamat Lengkap Pengiriman:</span>
@@ -926,7 +926,7 @@
                 <span class="material-symbols-outlined text-[22px]">forum</span>
             </div>
             <div>
-                <strong class="text-slate-900 font-bold text-xs block">Saluran Diskusi Langsung Pesanan dengan Pembeli B2B (Tersamar)</strong>
+                <strong class="text-slate-900 font-bold text-xs block">Saluran Diskusi Langsung Pesanan dengan Pembeli B2B</strong>
                 <p class="text-slate-500 text-[11px] mt-0.5">
                     Koordinasikan detail spesifikasi barang, varian, desain custom, dan jadwal kirim langsung dengan <strong><?= esc(get_company_masked_name($order['customer_company_id'] ?? 0, 'buyer')) ?></strong> (filter anti-bypass aktif).
                 </p>

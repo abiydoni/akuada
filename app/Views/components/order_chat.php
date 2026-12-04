@@ -67,7 +67,7 @@ $chatId = 'chat_box_' . $orderId;
             </button>
         </form>
         <div class="flex items-center justify-between text-[10px] text-slate-400 px-1 pt-1.5 gap-2">
-            <span>🛡️ Chat langsung <?= $role === 'customer' ? 'dengan Penjual (Identitas Dilindungi)' : ($role === 'vendor' ? 'dengan Pembeli B2B (Tersamar)' : 'Buyer &harr; Vendor') ?> &bull; Filter anti-kontak/link aktif.</span>
+            <span>🛡️ Chat langsung <?= $role === 'customer' ? 'dengan Mitra Supplier' : ($role === 'vendor' ? 'dengan Corporate Buyer' : 'Buyer &harr; Vendor') ?> &bull; Kontak langsung &amp; tautan eksternal dilindungi sistem anti-bypass.</span>
             <span class="hidden sm:inline flex-shrink-0">Tekan <kbd class="px-1 py-0.5 bg-slate-100 rounded border border-slate-200 font-mono text-[9px]">Enter</kbd> untuk kirim</span>
         </div>
     </div>

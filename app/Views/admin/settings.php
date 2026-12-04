@@ -563,7 +563,7 @@
                         <p class="text-[11px] text-slate-500">Mencegah kebocoran nomor HP/WA, email, rekening pribadi, nama perusahaan/PIC asli, serta nama website atau marketplace serupa.</p>
                     </div>
                 </div>
-                <span class="px-2.5 py-0.5 rounded-full bg-rose-100 text-rose-800 text-[10px] font-bold">Two-Way Blind Guard</span>
+                <span class="px-2.5 py-0.5 rounded-full bg-rose-100 text-rose-800 text-[10px] font-bold">Anti-Bypass Contact Guard</span>
             </div>
 
             <div class="grid grid-cols-1 md:grid-cols-2 gap-4">

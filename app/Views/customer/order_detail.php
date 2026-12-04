@@ -1287,7 +1287,7 @@
                     <span class="material-symbols-outlined text-[22px]">forum</span>
                 </div>
                 <div>
-                    <strong class="text-slate-900 font-bold text-xs block">Ruang Diskusi Langsung Pesanan dengan Penjual (Identitas Dilindungi)</strong>
+                    <strong class="text-slate-900 font-bold text-xs block">Ruang Diskusi Langsung Pesanan dengan Mitra Supplier</strong>
                     <p class="text-slate-500 text-[11px] mt-0.5">
                         Koordinasikan spesifikasi barang, warna/bahan, desain custom, atau jadwal pengiriman langsung dengan <strong><?= esc(get_company_masked_name($order['vendor_company_id'] ?? 0, 'vendor')) ?></strong> di Live Chat AkuAda (terpantau sistem anti-bypass).
                     </p>

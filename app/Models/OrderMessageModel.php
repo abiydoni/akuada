@@ -284,13 +284,13 @@ class OrderMessageModel extends Model
                         $hasAccess = true;
                         $counterpartyName = get_company_masked_name($vId, 'vendor');
                         $counterpartyRole = 'vendor';
-                        $counterpartyBadge = 'Penjual (Identitas Dilindungi)';
+                        $counterpartyBadge = 'Mitra Supplier Terverifikasi';
                         $title = 'Diskusi PO #' . $poNumber;
                     } elseif ($role === 'vendor' && $companyId && $vId === $companyId) {
                         $hasAccess = true;
                         $counterpartyName = get_company_masked_name($bId, 'buyer');
                         $counterpartyRole = 'buyer';
-                        $counterpartyBadge = 'Pembeli B2B (Tersamar)';
+                        $counterpartyBadge = 'Corporate Buyer Terverifikasi';
                         $title = 'Diskusi PO #' . $poNumber;
                     } elseif ($role === 'admin') {
                         $hasAccess = true;
@@ -386,11 +386,11 @@ class OrderMessageModel extends Model
                 if ($role === 'customer') {
                     $cName = get_company_masked_name((int)$ord['vendor_company_id'], 'vendor');
                     $cRole = 'vendor';
-                    $cBadge = 'Penjual (Identitas Dilindungi)';
+                    $cBadge = 'Mitra Supplier Terverifikasi';
                 } else {
                     $cName = get_company_masked_name((int)$ord['customer_company_id'], 'buyer');
                     $cRole = 'buyer';
-                    $cBadge = 'Pembeli B2B (Tersamar)';
+                    $cBadge = 'Corporate Buyer Terverifikasi';
                 }
 
                 $conversations[] = [

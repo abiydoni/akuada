@@ -36,9 +36,9 @@ if (!$activeThread && !empty($threads)) {
                 <?= $currentUserRole === 'admin' ? 'Monitoring Live Chat Transaksi (Read-Only)' : 'Live Chat Langsung Pembelian B2B' ?>
             </h1>
             <?php if ($currentUserRole === 'customer'): ?>
-                <p class="text-xs text-slate-500">Komunikasi langsung dengan Mitra Supplier terkait produk &amp; pesanan PO (identitas dilindungi sistem anti-bypass). Untuk bantuan atau komplain ke AkuAda, gunakan <strong>Pusat Bantuan &amp; Tiket</strong>.</p>
+                <p class="text-xs text-slate-500">Komunikasi langsung dengan Mitra Supplier terkait produk &amp; pesanan PO (kontak pribadi &amp; link eksternal dilindungi filter anti-bypass). Untuk bantuan atau komplain ke AkuAda, gunakan <strong>Pusat Bantuan &amp; Tiket</strong>.</p>
             <?php elseif ($currentUserRole === 'vendor'): ?>
-                <p class="text-xs text-slate-500">Jawab langsung pertanyaan produk &amp; koordinasi pesanan PO bersama Pembeli B2B (identitas tersamar 2 arah). Untuk bantuan pencairan/akun ke AkuAda, gunakan <strong>Pusat Bantuan &amp; Tiket</strong>.</p>
+                <p class="text-xs text-slate-500">Jawab langsung pertanyaan produk &amp; koordinasi pesanan PO bersama Corporate Buyer (kontak pribadi &amp; link eksternal dilindungi filter anti-bypass). Untuk bantuan pencairan/akun ke AkuAda, gunakan <strong>Pusat Bantuan &amp; Tiket</strong>.</p>
             <?php else: ?>
                 <p class="text-xs text-slate-500">AkuAda hanya memonitoring percakapan transaksi Buyer &harr; Vendor secara pasif (read-only) &amp; mengawasi pelanggaran anti-bypass. Komunikasi resmi dengan pengguna dilakukan melalui <strong>Tiket Bantuan &amp; Resolusi</strong>.</p>
             <?php endif; ?>

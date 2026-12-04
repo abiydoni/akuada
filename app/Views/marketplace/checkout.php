@@ -417,7 +417,7 @@ $creditShortfall    = max(0, $grandTotal - $availableCredit);
                     <div class="p-3.5 rounded-xl bg-purple-50/70 border border-purple-200 text-xs text-purple-950 flex items-start gap-2.5">
                         <span class="material-symbols-outlined text-purple-600 text-[20px] mt-0.5 flex-shrink-0">verified_user</span>
                         <div class="space-y-0.5 leading-relaxed">
-                            <strong class="font-bold block">Koordinasi Desain Custom Langsung dengan Mitra Supplier (Two-Way Blind):</strong>
+                            <strong class="font-bold block">Koordinasi Desain Custom Langsung dengan Mitra Supplier:</strong>
                             <p class="text-[11px] text-purple-800">
                                 Jika barang yang dipesan membutuhkan cetak logo, seragam custom, kemasan khusus, atau blueprint teknis, unggah file dan detailnya di bawah ini. Spesifikasi langsung diterima oleh Mitra Supplier untuk menyiapkan <strong>Mockup Pra-Produksi</strong> agar bisa langsung Anda ACC sebelum produksi massal.
                             </p>

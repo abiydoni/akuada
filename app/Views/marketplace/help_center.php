@@ -303,7 +303,7 @@
         <div class="divide-y divide-slate-100 text-xs">
             <div class="py-3.5 space-y-1">
                 <strong class="text-slate-900 block">1. Bagaimana cara bertanya tentang stok, warna, bahan, atau desain custom suatu barang?</strong>
-                <p class="text-slate-600 leading-relaxed">Buka halaman detail produk lalu klik tombol <strong>Chat Penjual</strong>, atau buka menu <strong>Live Chat</strong> pada halaman PO Anda untuk berkomunikasi langsung dengan Mitra Supplier (identitas kedua pihak dilindungi sistem anti-bypass).</p>
+                <p class="text-slate-600 leading-relaxed">Buka halaman detail produk lalu klik tombol <strong>Chat Penjual</strong>, atau buka menu <strong>Live Chat</strong> pada halaman PO Anda untuk berkomunikasi langsung dengan Mitra Supplier (kontak pribadi &amp; tautan eksternal dilindungi sistem anti-bypass).</p>
             </div>
             <div class="py-3.5 space-y-1">
                 <strong class="text-slate-900 block">2. Mengapa saya tidak bisa chat langsung ke Admin AkuAda di Live Chat?</strong>
@@ -315,7 +315,7 @@
             </div>
             <div class="py-3.5 space-y-1">
                 <strong class="text-slate-900 block">4. Mengapa pesan saya diblokir saat mengirim nomor HP/WA atau link di Live Chat?</strong>
-                <p class="text-slate-600 leading-relaxed">Demi keamanan dana escrow, garansi barang, dan legalitas faktur pajak, sistem otomatis memblokir pembagian nomor telepon/WA, email, rekening pribadi, nama perusahaan/toko asli, maupun tautan ke situs luar di dalam Live Chat.</p>
+                <p class="text-slate-600 leading-relaxed">Demi keamanan dana escrow, garansi barang, dan legalitas faktur pajak, sistem otomatis memblokir pembagian nomor telepon/WA, email, rekening pribadi, nama PIC pribadi, maupun tautan ke situs luar di dalam Live Chat.</p>
             </div>
         </div>
     </div>

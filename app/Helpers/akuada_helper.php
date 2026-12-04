@@ -1004,9 +1004,10 @@ if (!function_exists('get_expedition_tracking_url')) {
 }
 
 /* =====================================================================
- * IDENTITY SHIELD (TWO-WAY BLIND MASKING) HELPERS
- * Menutup identitas asli Vendor ke Buyer dan identitas asli Buyer ke Vendor.
- * Superadmin AkuAda tetap melihat seluruh identitas asli.
+ * CONTACT & PIC PRIVACY SHIELD HELPERS
+ * Nama PT/Perusahaan ditampilkan untuk kepercayaan B2B, sedangkan kontak langsung
+ * (No. HP/WA, Email, Nama PIC pribadi, Rekening, NPWP) tetap ditutup total.
+ * Superadmin AkuAda tetap melihat seluruh detail lengkap.
  * ===================================================================== */
 
 if (!function_exists('is_admin_session')) {
@@ -1019,43 +1020,53 @@ if (!function_exists('is_admin_session')) {
 
 if (!function_exists('mask_vendor_name')) {
     /**
-     * Nama publik tersamar untuk Vendor yang dilihat oleh Buyer & pengunjung web.
+     * Nama tampilan publik untuk Vendor (fallback bila nama PT kosong).
      */
-    function mask_vendor_name($vendorCompanyId, ?string $customAlias = null): string
+    function mask_vendor_name($vendorCompanyId, ?string $displayName = null): string
     {
-        $alias = trim((string)$customAlias);
-        if ($alias !== '') {
-            return $alias;
+        $name = trim((string)$displayName);
+        if ($name !== '') {
+            return $name;
         }
         $id = (int)$vendorCompanyId;
         if ($id <= 0) {
             return 'Mitra Supplier Terverifikasi AkuAda';
         }
-        return 'Mitra Supplier #VND-' . str_pad((string)$id, 3, '0', STR_PAD_LEFT);
+        return 'Mitra Supplier #' . str_pad((string)$id, 3, '0', STR_PAD_LEFT);
     }
 }
 
 if (!function_exists('mask_buyer_name')) {
     /**
-     * Nama publik tersamar untuk Corporate Buyer yang dilihat oleh Vendor.
+     * Nama tampilan publik untuk Corporate Buyer (fallback bila nama PT kosong).
      */
-    function mask_buyer_name($buyerCompanyId, ?string $customAlias = null): string
+    function mask_buyer_name($buyerCompanyId, ?string $displayName = null): string
     {
-        $alias = trim((string)$customAlias);
-        if ($alias !== '') {
-            return $alias;
+        $name = trim((string)$displayName);
+        if ($name !== '') {
+            return $name;
         }
         $id = (int)$buyerCompanyId;
         if ($id <= 0) {
             return 'Corporate Buyer Terverifikasi';
         }
-        return 'Corporate Buyer #BYR-' . str_pad((string)$id, 3, '0', STR_PAD_LEFT);
+        return 'Corporate Buyer #' . str_pad((string)$id, 3, '0', STR_PAD_LEFT);
     }
 }
 
 if (!function_exists('mask_vendor_initials')) {
     function mask_vendor_initials($vendorCompanyId): string
     {
+        $name = get_company_masked_name($vendorCompanyId, 'vendor');
+        $core = trim(preg_replace('/^(?:pt|cv|ud|pd|fa|tbk|koperasi|yayasan)\.?\s+/i', '', $name));
+        $words = preg_split('/\s+/', $core) ?: [];
+        if (count($words) >= 2) {
+            return strtoupper(substr($words[0], 0, 1) . substr($words[1], 0, 1));
+        }
+        $clean = preg_replace('/[^A-Za-z0-9]/', '', $core);
+        if (strlen($clean) >= 2) {
+            return strtoupper(substr($clean, 0, 2));
+        }
         $id = (int)$vendorCompanyId;
         return 'V' . str_pad((string)max(1, $id), 2, '0', STR_PAD_LEFT);
     }
@@ -1064,54 +1075,56 @@ if (!function_exists('mask_vendor_initials')) {
 if (!function_exists('mask_vendor_pic')) {
     function mask_vendor_pic($vendorCompanyId): string
     {
-        $id = (int)$vendorCompanyId;
-        return 'Tim Fulfillment #VND-' . str_pad((string)max(1, $id), 3, '0', STR_PAD_LEFT);
+        return 'Tim Fulfillment Supplier (Kontak via Live Chat)';
     }
 }
 
 if (!function_exists('mask_buyer_pic')) {
     function mask_buyer_pic($buyerCompanyId): string
     {
-        $id = (int)$buyerCompanyId;
-        return 'PIC Procurement #BYR-' . str_pad((string)max(1, $id), 3, '0', STR_PAD_LEFT);
+        return 'PIC Procurement Pembeli (Kontak via Live Chat)';
     }
 }
 
 if (!function_exists('get_company_masked_name')) {
     /**
-     * Ambil alias tersamar perusahaan dari cache DB (mendukung custom public_alias bila diatur Admin).
+     * Ambil nama perusahaan (Nama PT/CV) dari cache DB.
+     * Nama PT ditampilkan untuk kepercayaan B2B, sementara kontak & PIC tetap disembunyikan.
+     * Jika Admin secara khusus mengisi `public_alias`, alias tersebut diprioritaskan.
      */
     function get_company_masked_name($companyId, string $type = 'vendor'): string
     {
-        static $aliasCache = [];
+        static $nameCache = [];
         $id = (int)$companyId;
         if ($id <= 0) {
             return $type === 'vendor' ? mask_vendor_name(0) : mask_buyer_name(0);
         }
 
         $cacheKey = $type . '_' . $id;
-        if (isset($aliasCache[$cacheKey])) {
-            return $aliasCache[$cacheKey];
+        if (isset($nameCache[$cacheKey])) {
+            return $nameCache[$cacheKey];
         }
 
-        $customAlias = null;
+        $displayName = null;
         try {
             $db = \Config\Database::connect();
-            if ($db->fieldExists('public_alias', 'companies')) {
-                $row = $db->table('companies')->select('public_alias')->where('id', $id)->get()->getRowArray();
-                if ($row && !empty(trim((string)($row['public_alias'] ?? '')))) {
-                    $customAlias = trim((string)$row['public_alias']);
-                }
+            $hasAlias = $db->fieldExists('public_alias', 'companies');
+            $select = $hasAlias ? 'company_name, public_alias' : 'company_name';
+            $row = $db->table('companies')->select($select)->where('id', $id)->get()->getRowArray();
+            if ($row) {
+                $customAlias = trim((string)($row['public_alias'] ?? ''));
+                $realName = trim((string)($row['company_name'] ?? ''));
+                $displayName = ($customAlias !== '') ? $customAlias : ($realName !== '' ? $realName : null);
             }
         } catch (\Throwable $e) {
-            // Fallback to generated alias
+            // Fallback to default label
         }
 
-        $aliasCache[$cacheKey] = ($type === 'vendor')
-            ? mask_vendor_name($id, $customAlias)
-            : mask_buyer_name($id, $customAlias);
+        $nameCache[$cacheKey] = ($type === 'vendor')
+            ? mask_vendor_name($id, $displayName)
+            : mask_buyer_name($id, $displayName);
 
-        return $aliasCache[$cacheKey];
+        return $nameCache[$cacheKey];
     }
 }
 

@@ -53,7 +53,7 @@ class ChatSecurityFilter
         // 6. Deteksi Nama Web/Marketplace Serupa, Sosmed, @username & Custom Blacklist Admin
         self::checkForbiddenKeywordsAndSocial($message, $lower, $violations, $matched);
 
-        // 7. Deteksi Kebocoran Identitas Asli Perusahaan / PIC dari Database (Two-Way Blind)
+        // 7. Deteksi Kebocoran Kontak Pribadi / Nama PIC / NPWP / Rekening Terdaftar dari Database
         self::checkCompanyIdentityLeak($message, $lower, $context, $violations, $matched);
 
         $violations = array_values(array_unique($violations));
@@ -67,7 +67,7 @@ class ChatSecurityFilter
                 'competitor_web'   => 'Nama Web / Marketplace Serupa / Kata Terlarang',
                 'social_media'     => 'Media Sosial / Handle @username',
                 'bank_account'     => 'Nomor Rekening / Transaksi di Luar Platform',
-                'company_identity' => 'Identitas Asli Perusahaan / Nama PIC',
+                'company_identity' => 'Nama PIC Pribadi / Kontak Terdaftar / NPWP',
             ];
 
             $readable = [];
@@ -79,7 +79,7 @@ class ChatSecurityFilter
                 'allowed'    => false,
                 'violations' => $violations,
                 'matched'    => $matched,
-                'reason'     => 'Pesan diblokir sistem keamanan AkuAda karena terdeteksi mengandung: ' . implode(', ', $readable) . '. Demi keamanan escrow & perlindungan transaksi B2B, seluruh komunikasi wajib tetap di dalam Live Chat AkuAda tanpa membagikan kontak pribadi, nama perusahaan/toko asli, atau tautan eksternal.',
+                'reason'     => 'Pesan diblokir sistem keamanan AkuAda karena terdeteksi mengandung: ' . implode(', ', $readable) . '. Demi keamanan escrow & perlindungan transaksi B2B, seluruh komunikasi wajib tetap di dalam Live Chat AkuAda tanpa membagikan nomor HP/WA, email, nama PIC pribadi, rekening, atau tautan eksternal.',
             ];
         }
 
@@ -309,16 +309,10 @@ class ChatSecurityFilter
             $digitsOnlyMsg = preg_replace('/\D/', '', $raw);
 
             foreach ($companies as $comp) {
-                // 1. Cek Nama Perusahaan Asli (hapus awalan PT/CV/UD)
-                $rawName = trim((string)($comp['company_name'] ?? ''));
-                $coreName = preg_replace('/^(?:pt|cv|ud|pd|fa|tbk|koperasi|yayasan)\.?\s+/i', '', $rawName);
-                $coreNameNorm = trim(preg_replace('/[^a-z0-9]+/', ' ', mb_strtolower($coreName)));
-                if (mb_strlen($coreNameNorm) >= 4 && str_contains(' ' . $normalizedMsg . ' ', ' ' . $coreNameNorm . ' ')) {
-                    $violations[] = 'company_identity';
-                    $matched[] = $coreName;
-                }
+                // Nama PT/Perusahaan diizinkan tampil agar komunikasi PO/BAST jelas,
+                // namun Nama PIC pribadi, Nomor HP, NPWP, Rekening, dan Email tetap diblokir ketat.
 
-                // 2. Cek Nama PIC Asli (minimal 5 karakter agar tidak false-positive kata umum)
+                // 1. Cek Nama PIC Asli (minimal 5 karakter agar tidak false-positive kata umum)
                 $picName = trim((string)($comp['pic_name'] ?? ''));
                 $picNorm = trim(preg_replace('/[^a-z0-9]+/', ' ', mb_strtolower($picName)));
                 if (mb_strlen($picNorm) >= 5 && str_contains(' ' . $normalizedMsg . ' ', ' ' . $picNorm . ' ')) {
@@ -326,7 +320,7 @@ class ChatSecurityFilter
                     $matched[] = $picName;
                 }
 
-                // 3. Cek Nomor HP / NPWP / Rekening terdaftar perusahaan
+                // 2. Cek Nomor HP / NPWP / Rekening terdaftar perusahaan
                 foreach (['phone', 'pic_phone', 'npwp', 'bank_account_number'] as $field) {
                     $valDigits = preg_replace('/\D/', '', (string)($comp[$field] ?? ''));
                     if (strlen($valDigits) >= 8 && str_contains($digitsOnlyMsg, $valDigits)) {
@@ -335,7 +329,7 @@ class ChatSecurityFilter
                     }
                 }
 
-                // 4. Cek Email terdaftar
+                // 3. Cek Email terdaftar
                 foreach (['email', 'pic_email'] as $field) {
                     $em = mb_strtolower(trim((string)($comp[$field] ?? '')));
                     if ($em !== '' && str_contains($lower, $em)) {
