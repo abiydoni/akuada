@@ -43,12 +43,12 @@
                     </span>
                 </div>
 
-                <?php if (($rfq['design_status'] ?? 'none') === 'forwarded_to_vendor'): ?>
+                <?php if (!empty($rfq['design_specs']) || !empty($rfq['design_file_buyer']) || !empty($rfq['design_file_vendor'])): ?>
                     <div class="p-3.5 rounded-xl bg-purple-50 border border-purple-200 space-y-1.5">
                         <div class="flex items-center justify-between">
                             <strong class="text-purple-950 font-bold flex items-center gap-1.5">
                                 <span class="material-symbols-outlined text-purple-600 text-[16px]">palette</span>
-                                Lampiran & Spesifikasi Desain Resmi dari AkuAda:
+                                Lampiran &amp; Spesifikasi Desain Custom Pembeli:
                             </strong>
                             <?php $vFile = !empty($rfq['design_file_vendor']) ? $rfq['design_file_vendor'] : ($rfq['design_file_buyer'] ?? null); ?>
                             <?php if (!empty($vFile)): ?>
@@ -60,11 +60,6 @@
                         <?php if (!empty($rfq['design_specs'])): ?>
                             <p class="text-slate-700 bg-white p-2.5 rounded-lg border border-purple-100"><?= nl2br(esc($rfq['design_specs'])) ?></p>
                         <?php endif; ?>
-                    </div>
-                <?php elseif (($rfq['design_status'] ?? 'none') === 'submitted_to_admin'): ?>
-                    <div class="p-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 flex items-center gap-2">
-                        <span class="material-symbols-outlined text-amber-600 text-[18px]">hourglass_top</span>
-                        <span>Permintaan ini memiliki lampiran desain custom yang sedang dikurasi oleh Tim AkuAda sebelum diteruskan kepada Anda.</span>
                     </div>
                 <?php endif; ?>
 

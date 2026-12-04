@@ -86,7 +86,7 @@ class RfqController extends BaseController
                 $designFileBuyer = 'uploads/designs/' . $newFileName;
             }
         }
-        $designStatus = (!empty($designSpecs) || !empty($designFileBuyer)) ? 'submitted_to_admin' : 'none';
+        $designStatus = (!empty($designSpecs) || !empty($designFileBuyer)) ? 'forwarded_to_vendor' : 'none';
         
         $itemNames = $this->request->getPost('item_name') ?? [];
         $qtys = $this->request->getPost('qty') ?? [];
@@ -115,6 +115,7 @@ class RfqController extends BaseController
             'status'               => 'submitted',
             'total_estimate'       => $totalEstimate,
             'design_file_buyer'    => $designFileBuyer,
+            'design_file_vendor'   => $designFileBuyer,
             'design_specs'         => $designSpecs ?: null,
             'design_status'        => $designStatus,
             'created_at'           => $now,

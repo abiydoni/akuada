@@ -73,21 +73,15 @@
                         <div class="flex flex-wrap items-center justify-between gap-2">
                             <strong class="font-bold text-purple-950 flex items-center gap-1.5">
                                 <span class="material-symbols-outlined text-purple-600 text-[18px]">palette</span>
-                                Spesifikasi Desain & Lampiran Custom
+                                Spesifikasi Desain &amp; Lampiran Custom
                             </strong>
-                            <?php if (($rfq['design_status'] ?? '') === 'forwarded_to_vendor'): ?>
-                                <span class="px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-bold">✓ Telah Diteruskan AkuAda ke Vendor</span>
-                            <?php else: ?>
-                                <span class="px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[10px] font-bold">⏳ Sedang Diverifikasi Tim AkuAda</span>
-                            <?php endif; ?>
+                            <span class="px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-bold">✓ Diterima Langsung Mitra Supplier</span>
                         </div>
                         <?php if (!empty($rfq['design_specs'])): ?>
                             <p class="text-slate-700 bg-white p-3 rounded-xl border border-purple-100 leading-relaxed"><?= nl2br(esc($rfq['design_specs'])) ?></p>
                         <?php endif; ?>
                         <?php
-                            $currentRole = session('user_role') ?: (session('role') ?: 'customer');
-                            $canSeeBuyerFile = in_array($currentRole, ['admin', 'customer']);
-                            $fileToShow = $canSeeBuyerFile ? ($rfq['design_file_buyer'] ?? null) : (($rfq['design_status'] ?? '') === 'forwarded_to_vendor' ? ($rfq['design_file_vendor'] ?: $rfq['design_file_buyer']) : null);
+                            $fileToShow = !empty($rfq['design_file_vendor']) ? $rfq['design_file_vendor'] : ($rfq['design_file_buyer'] ?? null);
                         ?>
                         <?php if (!empty($fileToShow)): ?>
                             <div class="pt-1">

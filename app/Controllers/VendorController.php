@@ -85,6 +85,14 @@ class VendorController extends BaseController
             throw \CodeIgniter\Exceptions\PageNotFoundException::forPageNotFound('Pesanan tidak ditemukan');
         }
 
+        // Pastikan Vendor hanya bisa membuka PO miliknya sendiri
+        $vendorId = $this->getVendorCompanyId();
+        $sessionRole = session('user_role') ?: session('role');
+        if ($sessionRole === 'vendor' && $vendorId && (int)$order['vendor_company_id'] !== (int)$vendorId) {
+            session()->setFlashdata('error', 'Anda tidak memiliki hak akses untuk membuka pesanan PO ini.');
+            return redirect()->to(base_url('vendor/orders'));
+        }
+
         // Saring status_logs agar informasi internal buyer (misal plafon over-limit) tidak tampak ke Vendor
         if (!empty($order['status_logs'])) {
             $logModel = new \App\Models\OrderStatusLogModel();
@@ -173,6 +181,13 @@ class VendorController extends BaseController
         if (!$order) {
             session()->setFlashdata('error', 'Pesanan tidak ditemukan.');
             return redirect()->back();
+        }
+
+        $vendorId = $this->getVendorCompanyId();
+        $sessionRole = session('user_role') ?: session('role');
+        if ($sessionRole === 'vendor' && $vendorId && (int)$order['vendor_company_id'] !== (int)$vendorId) {
+            session()->setFlashdata('error', 'Anda tidak memiliki hak akses untuk memperbarui pesanan PO ini.');
+            return redirect()->to(base_url('vendor/orders'));
         }
 
         if (in_array($order['order_status'], ['completed', 'bast_signed'])) {
@@ -1459,8 +1474,9 @@ class VendorController extends BaseController
 
         $orderModel->update($orderId, [
             'mockup_file_vendor' => $mockupFileVendor,
-            'mockup_notes'       => $mockupNotes ?: 'Mockup pra-produksi siap ditinjau oleh Tim AkuAda untuk diteruskan ke Buyer.',
-            'design_status'      => 'mockup_uploaded',
+            'mockup_file_buyer'  => $mockupFileVendor,
+            'mockup_notes'       => $mockupNotes ?: 'Mockup pra-produksi siap ditinjau dan disetujui (ACC) oleh Buyer.',
+            'design_status'      => 'mockup_sent_to_buyer',
             'updated_at'         => date('Y-m-d H:i:s'),
         ]);
 
@@ -1468,8 +1484,8 @@ class VendorController extends BaseController
         $logModel->logStatus(
             $orderId,
             $order['order_status'],
-            'Upload Mockup Pra-Produksi oleh Vendor ke AkuAda',
-            'Vendor telah mengunggah hasil preview/mockup desain ke Tim AkuAda untuk diverifikasi sebelum diteruskan ke pihak Buyer.',
+            'Upload Mockup Pra-Produksi oleh Vendor ke Buyer',
+            'Mitra Supplier telah mengunggah preview/mockup desain pra-produksi langsung kepada Corporate Buyer untuk ditinjau & di-ACC.',
             session('user_name') ?? 'Mitra Vendor'
         );
 
@@ -1490,7 +1506,7 @@ class VendorController extends BaseController
             'Mockup PO #' . $order['po_number']
         );
 
-        session()->setFlashdata('success', 'File Mockup Pra-Produksi berhasil dikirim ke Tim AkuAda untuk diteruskan ke Buyer!');
+        session()->setFlashdata('success', 'File Mockup Pra-Produksi berhasil dikirim langsung ke Corporate Buyer untuk persetujuan (ACC)!');
         return redirect()->back();
     }
 }

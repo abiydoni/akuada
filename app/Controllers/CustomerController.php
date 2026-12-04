@@ -576,6 +576,9 @@ class CustomerController extends BaseController
         $buyerCashbackRate = get_buyer_cashback_rate($buyerId);
         $estimatedCashback = round(($totalAmount * $buyerCashbackRate) / 100, 2);
 
+        $rfqHasDesign = !empty($rfq['design_specs']) || !empty($rfq['design_file_buyer']) || !empty($rfq['design_file_vendor']);
+        $rfqDesignFile = $rfq['design_file_vendor'] ?: ($rfq['design_file_buyer'] ?? null);
+
         $orderId = (int)$orderModel->insert([
             'order_number'           => $orderNumber,
             'po_number'              => $poNumber,
@@ -603,6 +606,11 @@ class CustomerController extends BaseController
             'due_date'               => $dueDate,
             'vendor_payout_status'   => 'unpaid',
             'vendor_payout_due_date' => date('Y-m-d', strtotime('+7 days')),
+            'design_file_buyer'      => $rfq['design_file_buyer'] ?? null,
+            'design_file_vendor'     => $rfqDesignFile,
+            'design_specs'           => $rfq['design_specs'] ?? null,
+            'design_notes_vendor'    => $rfq['design_specs'] ?? null,
+            'design_status'          => $rfqHasDesign ? 'forwarded_to_vendor' : 'none',
             'created_at'             => $now,
             'updated_at'             => $now,
         ]);
@@ -1152,19 +1160,22 @@ class CustomerController extends BaseController
             return redirect()->back();
         }
 
+        $finalSpecs = $designSpecs ?: ($order['design_specs'] ?? '');
         $orderModel->update($orderId, [
-            'design_file_buyer' => $designFileBuyer,
-            'design_specs'      => $designSpecs ?: ($order['design_specs'] ?? ''),
-            'design_status'     => 'submitted_to_admin',
-            'updated_at'        => date('Y-m-d H:i:s'),
+            'design_file_buyer'   => $designFileBuyer,
+            'design_file_vendor'  => $designFileBuyer,
+            'design_specs'        => $finalSpecs,
+            'design_notes_vendor' => $finalSpecs,
+            'design_status'       => 'forwarded_to_vendor',
+            'updated_at'          => date('Y-m-d H:i:s'),
         ]);
 
         $logModel = new \App\Models\OrderStatusLogModel();
         $logModel->logStatus(
             $orderId,
             $order['order_status'],
-            'Pengiriman Detail & File Desain oleh Buyer ke AkuAda',
-            'Buyer telah mengirimkan/memperbarui file desain & spesifikasi custom untuk dikurasi oleh Tim AkuAda sebelum diteruskan ke vendor.',
+            'Pengiriman Detail & File Desain oleh Buyer ke Vendor',
+            'Buyer telah mengirimkan/memperbarui file desain & spesifikasi custom langsung kepada Mitra Supplier untuk pembuatan mockup pra-produksi.',
             session('user_name') ?? 'PIC Procurement Buyer'
         );
 
@@ -1185,7 +1196,7 @@ class CustomerController extends BaseController
             'Desain Custom PO #' . $order['po_number']
         );
 
-        session()->setFlashdata('success', 'Detail spesifikasi & file desain berhasil dikirim ke Tim AkuAda! Tim kami akan segera memverifikasi dan meneruskannya ke bagian produksi.');
+        session()->setFlashdata('success', 'Detail spesifikasi & file desain berhasil dikirim langsung ke Mitra Supplier untuk dibuatkan mockup pra-produksi!');
         return redirect()->back();
     }
 
@@ -1237,7 +1248,7 @@ class CustomerController extends BaseController
                 'ACC Desain PO #' . $order['po_number']
             );
 
-            session()->setFlashdata('success', 'Desain Mockup berhasil di-ACC! Tim AkuAda akan langsung menginstruksikan produksi massal.');
+            session()->setFlashdata('success', 'Desain Mockup berhasil di-ACC! Mitra Supplier kini dapat langsung melanjutkan produksi massal.');
         } else {
             $orderModel->update($orderId, [
                 'design_status' => 'revision_requested',
@@ -1249,7 +1260,7 @@ class CustomerController extends BaseController
                 $orderId,
                 $order['order_status'],
                 'Permintaan Revisi Mockup Desain oleh Buyer',
-                'Buyer mengajukan catatan revisi atas mockup pra-produksi kepada Tim AkuAda: ' . ($feedbackNotes ?: '-'),
+                'Buyer mengajukan catatan revisi atas mockup pra-produksi kepada Mitra Supplier: ' . ($feedbackNotes ?: '-'),
                 session('user_name') ?? 'PIC Procurement Buyer'
             );
 
@@ -1268,7 +1279,7 @@ class CustomerController extends BaseController
                 'Revisi Desain PO #' . $order['po_number']
             );
 
-            session()->setFlashdata('success', 'Permintaan revisi desain telah dikirimkan ke Tim AkuAda!');
+            session()->setFlashdata('success', 'Permintaan revisi desain telah dikirimkan langsung ke Mitra Supplier!');
         }
 
         return redirect()->back();

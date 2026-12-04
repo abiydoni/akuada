@@ -64,7 +64,7 @@
                     <h2 class="text-sm font-bold text-slate-800">Lampiran Desain / Blueprint & Spesifikasi Barang Custom (Opsional)</h2>
                 </div>
                 <span class="px-2.5 py-0.5 rounded-full bg-purple-100 text-purple-800 text-[10px] font-bold flex items-center gap-1">
-                    <span class="material-symbols-outlined text-[13px]">shield_lock</span> Diverifikasi Tim AkuAda Sebelum ke Vendor
+                    <span class="material-symbols-outlined text-[13px]">shield_lock</span> Langsung ke Mitra Supplier (Dimonitor AkuAda)
                 </span>
             </div>
 
@@ -73,7 +73,7 @@
                     <label class="block font-bold text-slate-700 mb-1">Upload File Desain / Gambar Teknis / Logo:</label>
                     <input type="file" name="design_file" accept=".pdf,.png,.jpg,.jpeg,.webp,.zip,.rar,.ai,.cdr,.psd,.svg"
                            class="w-full px-3.5 py-2 rounded-xl border border-slate-300 bg-slate-50 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-bold file:bg-purple-600 file:text-white hover:file:bg-purple-700 cursor-pointer">
-                    <p class="text-[10px] text-slate-400 mt-1">Format: PDF, PNG, JPG, ZIP, AI, CDR (Maks. 10MB). File akan dicek Admin AkuAda terlebih dahulu sebelum diteruskan ke vendor.</p>
+                    <p class="text-[10px] text-slate-400 mt-1">Format: PDF, PNG, JPG, ZIP, AI, CDR (Maks. 10MB). File langsung diterima Mitra Supplier untuk menyusun penawaran harga.</p>
                 </div>
                 <div>
                     <label class="block font-bold text-slate-700 mb-1">Rincian Spesifikasi Desain (Dimensi, Warna, Material):</label>

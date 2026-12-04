@@ -662,7 +662,7 @@ class CartController extends BaseController
                 $designFileBuyer = 'uploads/designs/' . $newFileName;
             }
         }
-        $designStatus = (!empty($designSpecs) || !empty($designFileBuyer)) ? 'submitted_to_admin' : 'none';
+        $designStatus = (!empty($designSpecs) || !empty($designFileBuyer)) ? 'forwarded_to_vendor' : 'none';
 
         // Group cart by vendor if multiple, or take vendor of first item
         $firstItem = reset($cart);
@@ -867,7 +867,9 @@ class CartController extends BaseController
             'vendor_payout_status'   => 'unpaid',
             'vendor_payout_due_date' => date('Y-m-d', strtotime('+' . max(1, (int)get_system_setting('vendor_payout_days', 7)) . ' days')),
             'design_file_buyer'      => $designFileBuyer,
+            'design_file_vendor'     => $designFileBuyer,
             'design_specs'           => $designSpecs ?: null,
+            'design_notes_vendor'    => $designSpecs ?: null,
             'design_status'          => $designStatus,
             'created_at'           => $now,
             'updated_at'           => $now,
@@ -904,11 +906,11 @@ class CartController extends BaseController
             $orderId,
             'po_issued',
             'Penerbitan Purchase Order (PO)',
-            'PO resmi #' . $poNumber . ' berhasil diterbitkan oleh pembeli dengan metode pembayaran ' . strtoupper($paymentMethod) . '.' . ($designStatus === 'submitted_to_admin' ? ' Lampiran desain & spesifikasi custom telah dikirim ke Tim AkuAda untuk kurasi.' : ''),
+            'PO resmi #' . $poNumber . ' berhasil diterbitkan oleh pembeli dengan metode pembayaran ' . strtoupper($paymentMethod) . '.' . ($designStatus === 'forwarded_to_vendor' ? ' Lampiran desain & spesifikasi custom telah diteruskan langsung ke Mitra Supplier.' : ''),
             session('user_name') ?? 'Procurement Officer'
         );
 
-        if ($designStatus === 'submitted_to_admin' && $buyerCompanyId) {
+        if ($designStatus === 'forwarded_to_vendor' && $buyerCompanyId) {
             $msgModel = new \App\Models\OrderMessageModel();
             $msgModel->addMessage(
                 (int)$orderId,

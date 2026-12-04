@@ -410,16 +410,16 @@ $creditShortfall    = max(0, $grandTotal - $availableCredit);
                             <h2 class="text-sm font-bold text-slate-800">4. Detail Desain & Spesifikasi Custom Barang (Opsional)</h2>
                         </div>
                         <span class="px-2.5 py-0.5 rounded-full bg-purple-100 text-purple-800 text-[10px] font-bold flex items-center gap-1">
-                            <span class="material-symbols-outlined text-[13px]">shield_lock</span> Dikurasi & Dijembatani Tim AkuAda
+                            <span class="material-symbols-outlined text-[13px]">shield_lock</span> Langsung ke Mitra Supplier (Dimonitor AkuAda)
                         </span>
                     </div>
 
                     <div class="p-3.5 rounded-xl bg-purple-50/70 border border-purple-200 text-xs text-purple-950 flex items-start gap-2.5">
                         <span class="material-symbols-outlined text-purple-600 text-[20px] mt-0.5 flex-shrink-0">verified_user</span>
                         <div class="space-y-0.5 leading-relaxed">
-                            <strong class="font-bold block">Perlindungan Kerahasiaan Desain Buyer (Satu Pintu via AkuAda):</strong>
+                            <strong class="font-bold block">Koordinasi Desain Custom Langsung dengan Mitra Supplier (Two-Way Blind):</strong>
                             <p class="text-[11px] text-purple-800">
-                                Jika barang yang dipesan membutuhkan cetak logo, seragam custom, kemasan khusus, atau blueprint teknis, unggah file dan detailnya di bawah ini. Tim AkuAda akan memeriksa dan meneruskan spesifikasi ke Vendor serta mengirimkan <strong>Mockup Pra-Produksi</strong> ke halaman pesanan Anda untuk di-ACC sebelum diproduksi massal.
+                                Jika barang yang dipesan membutuhkan cetak logo, seragam custom, kemasan khusus, atau blueprint teknis, unggah file dan detailnya di bawah ini. Spesifikasi langsung diterima oleh Mitra Supplier untuk menyiapkan <strong>Mockup Pra-Produksi</strong> agar bisa langsung Anda ACC sebelum produksi massal.
                             </p>
                         </div>
                     </div>
