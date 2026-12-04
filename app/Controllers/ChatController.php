@@ -241,16 +241,19 @@ class ChatController extends BaseController
 
             $maskedSender = OrderMessageModel::maskSenderForViewer($m, $currentRole);
             $msgOrderId = !empty($m['order_id']) ? (int)$m['order_id'] : null;
+            $safeHtmlMsg = preg_replace('/\*\*(.+?)\*\*/s', '<strong>$1</strong>', nl2br(esc($m['message'])));
+            $poBaseRole = in_array($currentRole, ['admin', 'vendor', 'customer'], true) ? $currentRole : 'customer';
 
             $formatted[] = [
                 'id'                  => (int)$m['id'],
                 'order_id'            => $msgOrderId,
                 'po_number'           => $msgOrderId ? ($poMap[$msgOrderId] ?? null) : null,
+                'po_url'              => $msgOrderId ? base_url($poBaseRole . '/orders/' . $msgOrderId) : null,
                 'sender_user_id'      => (int)$m['sender_user_id'],
                 'sender_name'         => $maskedSender['sender_name'],
                 'sender_role'         => $m['sender_role'],
                 'sender_company_name' => $maskedSender['sender_company_name'],
-                'message'             => nl2br(esc($m['message'])),
+                'message'             => $safeHtmlMsg,
                 'raw_message'         => $m['message'],
                 'attachment_path'     => !empty($m['attachment_path']) ? base_url($m['attachment_path']) : null,
                 'is_me'               => $isMe,
@@ -333,6 +336,21 @@ class ChatController extends BaseController
         // Normalisasi ke kunci tunggal direct_b{B}_v{V} agar 1 pasangan Buyer <-> Vendor selalu 1 kontak
         $messageModelForKey = new OrderMessageModel();
         $key = $messageModelForKey->resolveUnifiedKey($key, $orderId);
+
+        // Jika user menyematkan PO tertentu di isi chat (tombol "Sematkan PO"), validasi kepemilikannya
+        if (!$orderId && !empty($rawOrderId) && is_numeric($rawOrderId)) {
+            $pinnedOrd = (new OrderModel())->find((int)$rawOrderId);
+            if ($pinnedOrd) {
+                $parsedPair = OrderMessageModel::parseDirectKey($key);
+                if (
+                    $parsedPair && isset($parsedPair['buyer_id'], $parsedPair['vendor_id']) &&
+                    (int)$pinnedOrd['customer_company_id'] === (int)$parsedPair['buyer_id'] &&
+                    (int)$pinnedOrd['vendor_company_id'] === (int)$parsedPair['vendor_id']
+                ) {
+                    $orderId = (int)$pinnedOrd['id'];
+                }
+            }
+        }
 
         // Tentukan penerima otomatis berdasarkan conversation_key
         $receiverCompanyId = $this->request->getPost('receiver_company_id') ? (int)$this->request->getPost('receiver_company_id') : null;

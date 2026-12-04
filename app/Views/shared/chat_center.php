@@ -6,7 +6,12 @@
 $currentUserRole = session('role') ?? 'customer';
 $currentUserId   = (int)session('user_id');
 $currentCompany  = session('company_name') ?? 'Perusahaan';
-$activeKey       = $_GET['key'] ?? (!empty($_GET['order_id']) ? ('order_' . (int)$_GET['order_id']) : ($threads[0]['key'] ?? ''));
+$rawGetKey       = (string)($_GET['key'] ?? '');
+$initialPinnedOrderId = !empty($_GET['order_id']) ? (int)$_GET['order_id'] : 0;
+if (!$initialPinnedOrderId && str_starts_with($rawGetKey, 'order_')) {
+    $initialPinnedOrderId = (int)str_replace('order_', '', $rawGetKey);
+}
+$activeKey       = $rawGetKey !== '' ? $rawGetKey : ($initialPinnedOrderId > 0 ? ('order_' . $initialPinnedOrderId) : ($threads[0]['key'] ?? ''));
 if (!empty($activeKey) && str_starts_with((string)$activeKey, 'order_')) {
     $activeKey = (new \App\Models\OrderMessageModel())->resolveUnifiedKey((string)$activeKey);
 }
@@ -69,14 +74,13 @@ if (!$activeThread && !empty($threads)) {
             <div class="p-4 border-b border-slate-100 space-y-3 bg-slate-50/60">
                 <div class="relative">
                     <span class="material-symbols-outlined absolute left-3 top-2.5 text-slate-400 text-[18px]">search</span>
-                    <input type="text" id="chatSearchInput" onkeyup="filterConversationList()" placeholder="Cari kontak, vendor, atau no. PO..." class="w-full pl-9 pr-3 py-2 text-xs rounded-xl border border-slate-200 focus:border-purple-600 focus:ring-2 focus:ring-purple-100 bg-white">
+                    <input type="text" id="chatSearchInput" onkeyup="filterConversationList()" placeholder="Cari kontak perusahaan / supplier..." class="w-full pl-9 pr-3 py-2 text-xs rounded-xl border border-slate-200 focus:border-purple-600 focus:ring-2 focus:ring-purple-100 bg-white">
                 </div>
 
                 <!-- Filter Tabs -->
                 <div class="flex items-center gap-1 overflow-x-auto text-[11px] pb-1 scrollbar-none">
                     <button type="button" onclick="filterCategory('all', this)" class="cat-pill active px-2.5 py-1 rounded-lg font-bold bg-purple-700 text-white whitespace-nowrap">Semua</button>
-                    <button type="button" onclick="filterCategory('po_chat', this)" class="cat-pill px-2.5 py-1 rounded-lg font-semibold bg-white text-slate-600 border border-slate-200 hover:bg-slate-100 whitespace-nowrap">Diskusi PO</button>
-                    <button type="button" onclick="filterCategory('product_chat', this)" class="cat-pill px-2.5 py-1 rounded-lg font-semibold bg-white text-slate-600 border border-slate-200 hover:bg-slate-100 whitespace-nowrap">Tanya Produk</button>
+                    <button type="button" onclick="filterCategory('unread', this)" class="cat-pill px-2.5 py-1 rounded-lg font-semibold bg-white text-slate-600 border border-slate-200 hover:bg-slate-100 whitespace-nowrap">Belum Dibaca</button>
                 </div>
             </div>
 
@@ -98,7 +102,7 @@ if (!$activeThread && !empty($threads)) {
                     <?php foreach ($threads as $t): 
                         $isSelected = ($t['key'] === $activeKey);
                         $roleKey = ($t['counterparty_role'] === 'customer' || $t['counterparty_role'] === 'buyer') ? 'buyer' : $t['counterparty_role'];
-                        $cat = !empty($t['po_number']) ? 'po_chat' : 'product_chat';
+                        $cat = (!empty($t['unread_count']) && (int)$t['unread_count'] > 0) ? 'unread' : 'read';
 
                         // Avatar initials & color
                         $initial = strtoupper(substr($t['counterparty_name'], 0, 1));
@@ -114,7 +118,10 @@ if (!$activeThread && !empty($threads)) {
                         <div onclick="selectConversation('<?= esc($t['key']) ?>')" 
                              data-key="<?= esc($t['key']) ?>"
                              data-category="<?= $cat ?>"
-                             data-search="<?= strtolower(esc($t['counterparty_name'] . ' ' . $t['title'] . ' ' . ($t['po_number'] ?? '') . ' ' . ($t['order_number'] ?? ''))) ?>"
+                             data-name="<?= esc($t['counterparty_name']) ?>"
+                             data-badge="<?= esc($t['counterparty_badge']) ?>"
+                             data-title="<?= esc($t['title']) ?>"
+                             data-search="<?= strtolower(esc($t['counterparty_name'] . ' ' . $t['title'])) ?>"
                              class="thread-card p-3 rounded-2xl cursor-pointer transition flex items-start gap-3 <?= $isSelected ? 'bg-purple-50/90 border-2 border-purple-400 shadow-2xs' : 'hover:bg-slate-50 border border-transparent' ?>">
                             
                             <!-- Avatar -->
@@ -138,11 +145,6 @@ if (!$activeThread && !empty($threads)) {
                                     <span class="px-1.5 py-0.2 rounded text-[9px] font-bold <?= $avatarBg ?>">
                                         <?= esc($t['counterparty_badge']) ?>
                                     </span>
-                                    <?php if (!empty($t['po_number'])): ?>
-                                        <span class="px-1.5 py-0.2 rounded text-[9px] font-mono font-bold bg-slate-100 text-slate-700">
-                                            <?= esc($t['po_number']) ?>
-                                        </span>
-                                    <?php endif; ?>
                                 </div>
 
                                 <p class="text-[11px] text-slate-500 truncate mt-1">
@@ -189,7 +191,7 @@ if (!$activeThread && !empty($threads)) {
                 <!-- Active Conversation Header -->
                 <div class="p-4 sm:p-5 border-b border-slate-100 bg-white flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 flex-shrink-0">
                     <div class="flex items-center gap-3">
-                        <div class="w-11 h-11 rounded-2xl bg-purple-100 text-purple-800 font-black text-base flex items-center justify-center shadow-xs">
+                        <div id="headerCounterpartyAvatar" class="w-11 h-11 rounded-2xl bg-purple-100 text-purple-800 font-black text-base flex items-center justify-center shadow-xs">
                             <?= strtoupper(substr($activeThread['counterparty_name'], 0, 1)) ?>
                         </div>
                         <div>
@@ -201,21 +203,12 @@ if (!$activeThread && !empty($threads)) {
                             </div>
                             <p class="text-xs text-slate-500 mt-0.5 flex items-center gap-1.5" id="headerThreadTitle">
                                 <span class="w-2 h-2 rounded-full bg-emerald-500 inline-block"></span>
-                                <span><?= esc($activeThread['title']) ?></span>
+                                <span id="headerThreadTitleText"><?= esc($activeThread['title']) ?></span>
                             </p>
                         </div>
                     </div>
 
                     <div class="flex items-center gap-2 w-full sm:w-auto justify-end">
-                        <?php if (!empty($activeThread['order_id'])): ?>
-                            <?php
-                                $poLink = base_url($currentUserRole . '/orders/' . $activeThread['order_id']);
-                            ?>
-                            <a href="<?= $poLink ?>" target="_blank" class="px-3 py-1.5 rounded-xl bg-purple-50 hover:bg-purple-100 text-purple-800 font-bold text-xs border border-purple-200 transition flex items-center gap-1.5 shadow-2xs">
-                                <span class="material-symbols-outlined text-[16px]">receipt_long</span>
-                                <span>Buka Dokumen PO #<?= esc($activeThread['po_number'] ?? $activeThread['order_number']) ?> ↗</span>
-                            </a>
-                        <?php endif; ?>
                         <button type="button" id="chatSoundBtn" onclick="toggleChatSound()" title="Aktif/Mute Suara Notifikasi" class="px-2.5 py-1.5 rounded-xl border border-slate-200 text-slate-700 hover:bg-slate-50 transition flex items-center gap-1.5 text-xs font-semibold">
                             <span class="material-symbols-outlined text-[17px] text-purple-600" id="chatSoundIcon">volume_up</span>
                             <span id="chatSoundLabel" class="hidden sm:inline text-[11px]">Suara ON</span>
@@ -266,21 +259,41 @@ if (!$activeThread && !empty($threads)) {
                     </div>
 
                     <!-- Message Input Footer -->
-                    <div class="p-4 bg-white border-t border-slate-200 flex-shrink-0">
+                    <div class="p-4 bg-white border-t border-slate-200 flex-shrink-0 relative">
+                        <!-- Popover Sematkan PO (Opsional — untuk menanyakan/komplain PO spesifik di isi chat) -->
+                        <div id="poPickerPopover" class="hidden absolute bottom-full left-4 mb-2 w-80 max-w-[calc(100%-2rem)] bg-white rounded-2xl border border-purple-200 shadow-2xl p-3 z-30 space-y-2 text-xs">
+                            <div class="flex items-center justify-between pb-2 border-b border-slate-100">
+                                <strong class="text-slate-900 font-extrabold flex items-center gap-1.5">
+                                    <span class="material-symbols-outlined text-purple-600 text-[16px]">receipt_long</span>
+                                    Sematkan PO ke Pesan Ini
+                                </strong>
+                                <button type="button" onclick="togglePoPicker(false)" class="text-slate-400 hover:text-slate-700 font-bold">✕</button>
+                            </div>
+                            <div id="poPickerList" class="max-h-48 overflow-y-auto space-y-1.5"></div>
+                        </div>
+
                         <form id="chatSendForm" onsubmit="handleSendMessage(event)" enctype="multipart/form-data" class="flex items-end gap-2">
                             <?= csrf_field() ?>
                             <input type="hidden" id="activeConvKeyInput" name="conversation_key" value="<?= esc($activeKey) ?>">
-                            <input type="hidden" id="activeOrderIdInput" name="order_id" value="<?= esc($activeThread['order_id'] ?? '') ?>">
+                            <input type="hidden" id="activeOrderIdInput" name="order_id" value="">
                             <input type="file" id="chatAttachmentInput" name="attachment" accept=".pdf,.png,.jpg,.jpeg,.webp,.zip,.rar,.ai,.cdr,.psd,.svg" class="hidden" onchange="onChatAttachmentSelected(this)">
 
-                            <button type="button" onclick="document.getElementById('chatAttachmentInput').click()" title="Lampirkan File Desain / Dokumen" class="p-3 rounded-2xl bg-purple-50 hover:bg-purple-100 text-purple-700 border border-purple-200 transition flex items-center justify-center flex-shrink-0">
+                            <button type="button" onclick="document.getElementById('chatAttachmentInput').click()" title="Lampirkan File Desain / Dokumen" class="p-3 rounded-2xl bg-purple-50 hover:bg-purple-100 text-purple-700 border border-purple-200 transition flex items-center justify-center flex-shrink-0 cursor-pointer">
                                 <span class="material-symbols-outlined text-[18px]">attach_file</span>
                             </button>
 
+                            <button type="button" id="pinPoTriggerBtn" onclick="togglePoPicker()" title="Sematkan Nomor PO (Opsional — saat membahas/komplain PO tertentu)" class="p-3 rounded-2xl bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 transition flex items-center justify-center flex-shrink-0 cursor-pointer">
+                                <span class="material-symbols-outlined text-[18px]">receipt_long</span>
+                            </button>
+
                             <div class="flex-1 relative">
+                                <div id="chatPinnedPoBadge" class="hidden mb-1.5 px-3 py-1 rounded-xl bg-blue-50 border border-blue-200 text-[11px] text-blue-900 font-bold items-center justify-between">
+                                    <span id="chatPinnedPoLabel" class="truncate flex items-center gap-1"></span>
+                                    <button type="button" onclick="clearPinnedPo()" class="text-rose-600 hover:text-rose-800 ml-2 font-extrabold cursor-pointer">✕</button>
+                                </div>
                                 <div id="chatAttachmentBadge" class="hidden mb-1.5 px-3 py-1 rounded-xl bg-purple-50 border border-purple-200 text-[11px] text-purple-900 font-bold items-center justify-between">
                                     <span id="chatAttachmentName" class="truncate"></span>
-                                    <button type="button" onclick="clearChatAttachment()" class="text-rose-600 hover:text-rose-800 ml-2 font-extrabold">✕</button>
+                                    <button type="button" onclick="clearChatAttachment()" class="text-rose-600 hover:text-rose-800 ml-2 font-extrabold cursor-pointer">✕</button>
                                 </div>
                                 <textarea id="chatMessageInput" 
                                           name="message" 
@@ -289,13 +302,13 @@ if (!$activeThread && !empty($threads)) {
                                           class="w-full px-4 py-2.5 text-xs rounded-2xl border border-slate-300 focus:border-purple-600 focus:ring-4 focus:ring-purple-100 bg-slate-50 focus:bg-white resize-none transition leading-relaxed"></textarea>
                             </div>
 
-                            <button type="submit" id="chatSendButton" class="px-5 py-3 rounded-2xl bg-gradient-to-r from-purple-700 to-indigo-700 hover:from-purple-800 hover:to-indigo-800 text-white font-bold text-xs transition shadow-md shadow-purple-600/20 flex items-center gap-1.5 flex-shrink-0">
+                            <button type="submit" id="chatSendButton" class="px-5 py-3 rounded-2xl bg-gradient-to-r from-purple-700 to-indigo-700 hover:from-purple-800 hover:to-indigo-800 text-white font-bold text-xs transition shadow-md shadow-purple-600/20 flex items-center gap-1.5 flex-shrink-0 cursor-pointer">
                                 <span>Kirim</span>
                                 <span class="material-symbols-outlined text-[16px]">send</span>
                             </button>
                         </form>
                         <div class="flex items-center justify-between mt-1.5 text-[10px] text-slate-500 px-1 gap-2">
-                            <span class="flex items-center gap-1"><span class="material-symbols-outlined text-[13px] text-amber-600">shield_lock</span> Filter Anti-Bypass Aktif: Dilarang membagikan No. HP/WA, email, nama PT/toko asli, rekening pribadi, atau link/nama web eksternal.</span>
+                            <span class="flex items-center gap-1"><span class="material-symbols-outlined text-[13px] text-amber-600">shield_lock</span> Filter Anti-Bypass Aktif: Dilarang membagikan No. HP/WA, email, nama PIC pribadi, rekening pribadi, atau link/nama web eksternal. Klik ikon <strong class="text-blue-700">PO</strong> jika ingin menyematkan PO tertentu.</span>
                             <span id="chatSendingIndicator" class="text-purple-600 font-bold hidden flex-shrink-0">Mengirim...</span>
                         </div>
                     </div>
@@ -305,98 +318,31 @@ if (!$activeThread && !empty($threads)) {
     </div>
 </div>
 
-<!-- Modal: Mulai Chat Baru -->
-<div id="newChatModal" class="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm hidden items-center justify-center p-4">
-    <div class="bg-white rounded-3xl max-w-lg w-full p-6 sm:p-8 space-y-5 shadow-2xl border border-purple-200 animate-in fade-in zoom-in duration-150">
-        <div class="flex items-center justify-between pb-3 border-b border-slate-100">
-            <div class="flex items-center gap-2.5">
-                <div class="w-10 h-10 rounded-xl bg-purple-100 text-purple-700 flex items-center justify-center font-bold">
-                    <span class="material-symbols-outlined text-[20px]">add_comment</span>
-                </div>
-                <div>
-                    <h3 class="text-base font-extrabold text-slate-900"><?= $currentUserRole === 'admin' ? 'Mulai Percakapan / Chat Baru' : 'Mulai Chat dengan Tim AkuAda' ?></h3>
-                    <p class="text-xs text-slate-500"><?= $currentUserRole === 'admin' ? 'Kirim pesan langsung ke Buyer atau Vendor' : 'Konsultasi dan koordinasi langsung dengan Tim Official AkuAda' ?></p>
-                </div>
-            </div>
-            <button type="button" onclick="closeNewChatModal()" class="text-slate-400 hover:text-slate-600 p-1 rounded-lg">
-                <span class="material-symbols-outlined text-[20px]">close</span>
-            </button>
-        </div>
-
-        <form id="startNewChatForm" onsubmit="handleStartNewChat(event)" class="space-y-4">
-            <?= csrf_field() ?>
-
-            <!-- Pilih Tujuan Chat -->
-            <div>
-                <label class="block font-bold text-slate-700 text-xs mb-1">Tujuan / Pihak yang Ingin Dihubungi:</label>
-                <?php if ($currentUserRole === 'customer' || $currentUserRole === 'vendor'): ?>
-                    <select id="modalRecipientSelect" name="recipient_target" onchange="onRecipientChanged()" required class="w-full px-3.5 py-2.5 rounded-xl border border-purple-300 bg-purple-50/70 focus:border-purple-600 text-xs font-bold text-purple-900">
-                        <option value="admin:0:Official Support AkuAda" selected>⭐ Official Support & Tim Platform AkuAda</option>
-                    </select>
-                    <p class="text-[10px] text-slate-500 mt-1"><?= $currentUserRole === 'vendor' ? 'Khusus akun Mitra Vendor, seluruh komunikasi dan koordinasi terpusat langsung ke Tim AkuAda.' : 'Khusus akun Corporate Buyer, seluruh koordinasi terpusat dan didampingi langsung oleh CS & Tim Pengadaan AkuAda.' ?></p>
-                <?php else: ?>
-                    <select id="modalRecipientSelect" name="recipient_target" onchange="onRecipientChanged()" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:border-purple-600 text-xs bg-white font-semibold">
-                        <option value="">-- Pilih Mitra atau Bantuan CS --</option>
-                        
-                        <!-- CS Support Platform -->
-                        <option value="admin:0:Official Support AkuAda">⭐ Official Support & CS Platform AkuAda</option>
-                        
-                        <optgroup label="Daftar Perusahaan">
-                            <?php foreach (($companies ?? []) as $c): ?>
-                                <option value="<?= $c['type'] ?>:<?= $c['id'] ?>:<?= esc($c['company_name']) ?>">
-                                    <?= $c['type'] === 'vendor' ? '🏢' : '🏨' ?> <?= esc($c['company_name']) ?> (<?= ucfirst($c['type']) ?>)
-                                </option>
-                            <?php endforeach; ?>
-                        </optgroup>
-                    </select>
-                <?php endif; ?>
-            </div>
-
-            <!-- Tautkan ke Pesanan PO (Opsional) -->
-            <div>
-                <label class="block font-bold text-slate-700 text-xs mb-1">Tautkan ke Purchase Order (PO) Spesifik (Opsional):</label>
-                <select id="modalOrderSelect" name="order_id" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 focus:border-purple-600 text-xs bg-white">
-                    <option value="">-- Tidak Ditautkan / Diskusi Umum --</option>
-                    <?php foreach (($orders ?? []) as $ord): ?>
-                        <option value="<?= $ord['id'] ?>">
-                            PO: <?= esc($ord['po_number'] ?? $ord['order_number']) ?> (<?= esc($ord['order_status']) ?> - Rp <?= number_format($ord['total_amount'], 0, ',', '.') ?>)
-                        </option>
-                    <?php endforeach; ?>
-                </select>
-                <p class="text-[10px] text-slate-400 mt-1">Jika dipilih, percakapan akan memiliki tag PO resmi sehingga riwayat transaksi terhubung.</p>
-            </div>
-
-            <!-- Subjek Percakapan -->
-            <div>
-                <label class="block font-bold text-slate-700 text-xs mb-1">Subjek / Topik Obrolan:</label>
-                <input type="text" id="modalSubjectInput" name="subject" placeholder="Contoh: Tanya Ketersediaan Stok Minyak Goreng / Diskon Volume" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 focus:border-purple-600 text-xs">
-            </div>
-
-            <!-- Pesan Pembuka -->
-            <div>
-                <label class="block font-bold text-slate-700 text-xs mb-1">Pesan Pertama Anda:</label>
-                <textarea id="modalMessageInput" name="message" rows="3" required placeholder="Tuliskan pesan pertanyaan atau penawaran Anda..." class="w-full px-3.5 py-2 rounded-xl border border-slate-300 focus:border-purple-600 text-xs"></textarea>
-            </div>
-
-            <div class="flex items-center justify-end gap-2 pt-2 border-t border-slate-100">
-                <button type="button" onclick="closeNewChatModal()" class="px-4 py-2 rounded-xl border border-slate-300 text-slate-700 hover:bg-slate-50 font-bold text-xs">
-                    Batal
-                </button>
-                <button type="submit" class="px-5 py-2.5 rounded-xl bg-purple-700 hover:bg-purple-800 text-white font-bold text-xs transition flex items-center gap-1.5 shadow-md">
-                    <span class="material-symbols-outlined text-[16px]">send</span>
-                    <span>Kirim & Buka Chat</span>
-                </button>
-            </div>
-        </form>
-    </div>
-</div>
-
+<?php
+    $threadOrdersMap = [];
+    foreach (($threads ?? []) as $thItem) {
+        $threadOrdersMap[$thItem['key']] = $thItem['orders_list'] ?? [];
+    }
+?>
 <script>
     let activeConversationKey = '<?= esc($activeKey) ?>';
     let pollInterval = null;
+    const threadOrdersMap = <?= json_encode($threadOrdersMap, JSON_UNESCAPED_UNICODE) ?>;
+    const initialPinnedOrderId = <?= (int)$initialPinnedOrderId ?>;
 
     document.addEventListener('DOMContentLoaded', function() {
         updateChatSoundUI();
+        renderPoPickerList();
+
+        // Jika dibuka langsung dari tombol "Chat Penjual" di halaman detail PO tertentu, sematkan PO tersebut otomatis di kotak input (bisa dihapus dengan X)
+        if (initialPinnedOrderId > 0) {
+            const list = threadOrdersMap[activeConversationKey] || [];
+            const match = list.find(o => Number(o.id) === Number(initialPinnedOrderId));
+            if (match) {
+                pinPoToMessage(match.id, match.po_number);
+            }
+        }
+
         if (activeConversationKey) {
             loadMessages();
             // Start polling every 3.5 seconds
@@ -426,22 +372,100 @@ if (!$activeThread && !empty($threads)) {
         url.searchParams.set('key', key);
         window.history.pushState({}, '', url);
 
-        // Update active card styling
+        // Update active card styling & header info
         document.querySelectorAll('.thread-card').forEach(card => {
             if (card.getAttribute('data-key') === key) {
                 card.classList.add('bg-purple-50/90', 'border-2', 'border-purple-400', 'shadow-2xs');
                 card.classList.remove('border-transparent');
+                const cName = card.getAttribute('data-name') || '';
+                const cBadge = card.getAttribute('data-badge') || '';
+                const cTitle = card.getAttribute('data-title') || '';
+                if (document.getElementById('headerCounterpartyName')) document.getElementById('headerCounterpartyName').textContent = cName;
+                if (document.getElementById('headerCounterpartyBadge')) document.getElementById('headerCounterpartyBadge').textContent = cBadge;
+                if (document.getElementById('headerThreadTitleText')) document.getElementById('headerThreadTitleText').textContent = cTitle;
+                if (document.getElementById('headerCounterpartyAvatar') && cName) document.getElementById('headerCounterpartyAvatar').textContent = cName.charAt(0).toUpperCase();
+                if (document.getElementById('chatMessageInput') && cName) document.getElementById('chatMessageInput').placeholder = 'Tulis pesan atau kirim detail desain ke ' + cName + '...';
             } else {
                 card.classList.remove('bg-purple-50/90', 'border-2', 'border-purple-400', 'shadow-2xs');
                 card.classList.add('border-transparent');
             }
         });
 
-        // Update inputs
+        // Update inputs & reset pinned PO for new contact
         const keyInput = document.getElementById('activeConvKeyInput');
         if (keyInput) keyInput.value = key;
+        clearPinnedPo();
+        togglePoPicker(false);
+        renderPoPickerList();
 
         loadMessages(true);
+    }
+
+    function renderPoPickerList() {
+        const listEl = document.getElementById('poPickerList');
+        const triggerBtn = document.getElementById('pinPoTriggerBtn');
+        if (!listEl) return;
+
+        const orders = threadOrdersMap[activeConversationKey] || [];
+        if (triggerBtn) {
+            triggerBtn.classList.toggle('opacity-40', orders.length === 0);
+        }
+
+        if (orders.length === 0) {
+            listEl.innerHTML = '<p class="text-[11px] text-slate-400 italic py-2 text-center">Belum ada transaksi PO dengan kontak ini.</p>';
+            return;
+        }
+
+        let html = '';
+        orders.forEach(o => {
+            const totalFmt = new Intl.NumberFormat('id-ID').format(o.total_amount || 0);
+            html += `
+                <button type="button" onclick="pinPoToMessage(${o.id}, '${String(o.po_number).replace(/'/g, "\\'")}')" class="w-full text-left p-2.5 rounded-xl border border-slate-200 hover:border-blue-400 hover:bg-blue-50/60 transition flex items-center justify-between gap-2 cursor-pointer">
+                    <div class="min-w-0">
+                        <div class="font-mono font-bold text-blue-800 text-[11px] truncate">${o.po_number}</div>
+                        <div class="text-[10px] text-slate-500">Rp ${totalFmt} &bull; ${String(o.order_status || '').replace(/_/g, ' ')}</div>
+                    </div>
+                    <span class="px-2 py-0.5 rounded-lg bg-blue-600 text-white text-[10px] font-bold flex-shrink-0">Pilih</span>
+                </button>
+            `;
+        });
+        listEl.innerHTML = html;
+    }
+
+    function togglePoPicker(forceState = null) {
+        const pop = document.getElementById('poPickerPopover');
+        if (!pop) return;
+        const willShow = (forceState !== null) ? forceState : pop.classList.contains('hidden');
+        if (willShow) {
+            renderPoPickerList();
+            pop.classList.remove('hidden');
+        } else {
+            pop.classList.add('hidden');
+        }
+    }
+
+    function pinPoToMessage(orderId, poNumber) {
+        const orderInput = document.getElementById('activeOrderIdInput');
+        const badge = document.getElementById('chatPinnedPoBadge');
+        const label = document.getElementById('chatPinnedPoLabel');
+        if (orderInput) orderInput.value = orderId;
+        if (label) label.innerHTML = '<span class="material-symbols-outlined text-[14px]">receipt_long</span> PO Disematkan: <span class="font-mono">' + poNumber + '</span>';
+        if (badge) {
+            badge.classList.remove('hidden');
+            badge.classList.add('flex');
+        }
+        togglePoPicker(false);
+        document.getElementById('chatMessageInput')?.focus();
+    }
+
+    function clearPinnedPo() {
+        const orderInput = document.getElementById('activeOrderIdInput');
+        const badge = document.getElementById('chatPinnedPoBadge');
+        if (orderInput) orderInput.value = '';
+        if (badge) {
+            badge.classList.add('hidden');
+            badge.classList.remove('flex');
+        }
     }
 
     function loadMessages(showLoading = false) {
@@ -511,8 +535,8 @@ if (!$activeThread && !empty($threads)) {
 
             const attachHtmlMe = m.attachment_path ? `<div class="mt-2 pt-2 border-t border-white/20"><a href="${m.attachment_path}" target="_blank" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white/20 hover:bg-white/30 text-white font-bold text-[11px]"><span class="material-symbols-outlined text-[14px]">attach_file</span> Buka File Desain / Lampiran ↗</a></div>` : '';
             const attachHtmlOther = m.attachment_path ? `<div class="mt-2 pt-2 border-t border-slate-100"><a href="${m.attachment_path}" target="_blank" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-purple-50 hover:bg-purple-100 text-purple-800 border border-purple-200 font-bold text-[11px]"><span class="material-symbols-outlined text-[14px]">attach_file</span> Buka File Desain / Lampiran ↗</a></div>` : '';
-            const poBadgeMe = m.po_number ? `<div class="mb-1.5 inline-flex items-center gap-1 px-2 py-0.5 rounded bg-white/15 text-[10px] font-mono font-bold text-purple-100"><span class="material-symbols-outlined text-[12px]">receipt_long</span> ${m.po_number}</div>` : '';
-            const poBadgeOther = m.po_number ? `<div class="mb-1.5 inline-flex items-center gap-1 px-2 py-0.5 rounded bg-blue-50 border border-blue-200 text-[10px] font-mono font-bold text-blue-800"><span class="material-symbols-outlined text-[12px]">receipt_long</span> ${m.po_number}</div>` : '';
+            const poBadgeMe = m.po_number ? `<a href="${m.po_url || '#'}" target="_blank" class="mb-1.5 inline-flex items-center gap-1 px-2 py-0.5 rounded bg-white/15 hover:bg-white/25 text-[10px] font-mono font-bold text-purple-100 transition"><span class="material-symbols-outlined text-[12px]">receipt_long</span> ${m.po_number} ↗</a>` : '';
+            const poBadgeOther = m.po_number ? `<a href="${m.po_url || '#'}" target="_blank" class="mb-1.5 inline-flex items-center gap-1 px-2 py-0.5 rounded bg-blue-50 hover:bg-blue-100 border border-blue-200 text-[10px] font-mono font-bold text-blue-800 transition"><span class="material-symbols-outlined text-[12px]">receipt_long</span> ${m.po_number} ↗</a>` : '';
             const showCompLabel = (m.sender_company_name && m.sender_company_name !== m.sender_name);
 
             if (isMe) {
@@ -650,6 +674,7 @@ if (!$activeThread && !empty($threads)) {
             if (data.status === 'success') {
                 input.value = '';
                 clearChatAttachment();
+                clearPinnedPo();
                 loadMessages(false);
                 setTimeout(scrollMessagesToBottom, 150);
             } else if (data.status === 'blocked') {

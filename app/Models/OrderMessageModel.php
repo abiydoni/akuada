@@ -364,30 +364,37 @@ class OrderMessageModel extends Model
             $counterpartyBadge = '';
             $title = $lastMsg['subject'] ?: 'Diskusi Pembelian B2B';
 
-            // Cari PO terbaru antara pasangan Buyer & Vendor ini (jika sudah pernah transaksi)
-            $latestOrder = $db->table('orders')
-                ->select('id, order_number, po_number')
+            // Ambil daftar PO antara pasangan Buyer & Vendor ini (hanya untuk opsi "Sematkan PO" di isi chat)
+            $pairOrders = $db->table('orders')
+                ->select('id, order_number, po_number, order_status, total_amount, created_at')
                 ->where('customer_company_id', $bId)
                 ->where('vendor_company_id', $vId)
                 ->orderBy('id', 'DESC')
-                ->get(1)->getRowArray();
+                ->limit(15)
+                ->get()->getResultArray();
 
-            $orderId = $latestOrder ? (int)$latestOrder['id'] : ($lastMsg['order_id'] ? (int)$lastMsg['order_id'] : null);
-            $orderNumber = $latestOrder['order_number'] ?? null;
-            $poNumber = $latestOrder ? ($latestOrder['po_number'] ?: $latestOrder['order_number']) : null;
+            $ordersList = [];
+            foreach ($pairOrders as $poRow) {
+                $ordersList[] = [
+                    'id'           => (int)$poRow['id'],
+                    'po_number'    => $poRow['po_number'] ?: $poRow['order_number'],
+                    'order_status' => $poRow['order_status'] ?? 'po_issued',
+                    'total_amount' => (float)($poRow['total_amount'] ?? 0),
+                ];
+            }
 
             if ($role === 'customer' && $companyId && $bId === $companyId) {
                 $hasAccess = true;
                 $counterpartyName = get_company_masked_name($vId, 'vendor');
                 $counterpartyRole = 'vendor';
                 $counterpartyBadge = 'Mitra Supplier Terverifikasi';
-                $title = $poNumber ? ('Diskusi & PO #' . $poNumber) : ($lastMsg['subject'] ?: ('Chat Penjual — ' . $counterpartyName));
+                $title = 'Chat Langsung dengan Mitra Supplier';
             } elseif ($role === 'vendor' && $companyId && $vId === $companyId) {
                 $hasAccess = true;
                 $counterpartyName = get_company_masked_name($bId, 'buyer');
                 $counterpartyRole = 'buyer';
                 $counterpartyBadge = 'Corporate Buyer Terverifikasi';
-                $title = $poNumber ? ('Diskusi & PO #' . $poNumber) : ($lastMsg['subject'] ?: ('Chat Pembeli — ' . $counterpartyName));
+                $title = 'Chat Langsung dengan Corporate Buyer';
             } elseif ($role === 'admin') {
                 $hasAccess = true;
                 $bComp = $db->table('companies')->select('company_name')->where('id', $bId)->get()->getRowArray();
@@ -395,9 +402,9 @@ class OrderMessageModel extends Model
                 $bReal = $bComp['company_name'] ?? ('Buyer #' . $bId);
                 $vReal = $vComp['company_name'] ?? ('Vendor #' . $vId);
                 $counterpartyName = $bReal . ' ↔ ' . $vReal;
-                $counterpartyRole = $poNumber ? 'order_direct' : 'direct_watch';
-                $counterpartyBadge = $poNumber ? ('Monitor • ' . $poNumber) : 'Monitor Chat Pra-Order';
-                $title = $poNumber ? ('Monitoring ' . $poNumber) : ($lastMsg['subject'] ?: 'Monitoring Chat Buyer ↔ Vendor');
+                $counterpartyRole = 'direct_watch';
+                $counterpartyBadge = 'Monitor Live Chat';
+                $title = 'Monitoring Percakapan Buyer ↔ Vendor';
             }
 
             if ($hasAccess) {
@@ -410,9 +417,10 @@ class OrderMessageModel extends Model
 
                 $conversations[] = [
                     'key'                => $key,
-                    'order_id'           => $orderId,
-                    'order_number'       => $orderNumber,
-                    'po_number'          => $poNumber,
+                    'order_id'           => null,
+                    'order_number'       => null,
+                    'po_number'          => null,
+                    'orders_list'        => $ordersList,
                     'title'              => $title,
                     'counterparty_name'  => $counterpartyName,
                     'counterparty_role'  => $counterpartyRole,
@@ -448,27 +456,47 @@ class OrderMessageModel extends Model
                 if (isset($knownKeys[$unifiedKey])) {
                     continue;
                 }
-                $poNo = $ord['po_number'] ?: $ord['order_number'];
+
+                $pairOrders = $db->table('orders')
+                    ->select('id, order_number, po_number, order_status, total_amount')
+                    ->where('customer_company_id', $bId)
+                    ->where('vendor_company_id', $vId)
+                    ->orderBy('id', 'DESC')
+                    ->limit(15)
+                    ->get()->getResultArray();
+                $ordersList = [];
+                foreach ($pairOrders as $poRow) {
+                    $ordersList[] = [
+                        'id'           => (int)$poRow['id'],
+                        'po_number'    => $poRow['po_number'] ?: $poRow['order_number'],
+                        'order_status' => $poRow['order_status'] ?? 'po_issued',
+                        'total_amount' => (float)($poRow['total_amount'] ?? 0),
+                    ];
+                }
+
                 if ($role === 'customer') {
                     $cName = get_company_masked_name($vId, 'vendor');
                     $cRole = 'vendor';
                     $cBadge = 'Mitra Supplier Terverifikasi';
+                    $cTitle = 'Chat Langsung dengan Mitra Supplier';
                 } else {
                     $cName = get_company_masked_name($bId, 'buyer');
                     $cRole = 'buyer';
                     $cBadge = 'Corporate Buyer Terverifikasi';
+                    $cTitle = 'Chat Langsung dengan Corporate Buyer';
                 }
 
                 $conversations[] = [
                     'key'                => $unifiedKey,
-                    'order_id'           => (int)$ord['id'],
-                    'order_number'       => $ord['order_number'],
-                    'po_number'          => $poNo,
-                    'title'              => 'Diskusi & PO #' . $poNo,
+                    'order_id'           => null,
+                    'order_number'       => null,
+                    'po_number'          => null,
+                    'orders_list'        => $ordersList,
+                    'title'              => $cTitle,
                     'counterparty_name'  => $cName,
                     'counterparty_role'  => $cRole,
                     'counterparty_badge' => $cBadge,
-                    'last_message'       => 'Mulai diskusi langsung terkait spesifikasi, desain, atau jadwal kirim PO #' . $poNo . '.',
+                    'last_message'       => 'Mulai obrolan langsung terkait produk, spesifikasi, atau pesanan.',
                     'last_sender'        => 'Sistem',
                     'last_sender_role'   => 'admin',
                     'last_message_at'    => $ord['created_at'],
