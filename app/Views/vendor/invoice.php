@@ -78,7 +78,7 @@
                 <strong class="text-sm font-black text-slate-900 block"><?= esc(get_system_setting('inv_issuer_name', 'AKUADA')) ?> (E-Procurement Aggregator)</strong>
                 <p class="text-slate-600"><?= esc(get_system_setting('inv_issuer_address_1', 'Sahid Sudirman Center Lt. 28, Jl. Jend. Sudirman Kav. 86')) ?>, <?= esc(get_system_setting('inv_issuer_address_2', 'Jakarta Pusat')) ?></p>
                 <p class="text-slate-600 font-mono">NPWP: <?= esc(get_system_setting('inv_issuer_npwp', '01.999.888.7-011.000')) ?> | NIB: <?= esc(get_system_setting('inv_issuer_nib', '9120008899112')) ?></p>
-                <p class="text-slate-500 pt-1">Untuk Pengadaan Buyer: <strong><?= esc($order['buyer_name']) ?></strong></p>
+                <p class="text-slate-500 pt-1">Untuk Pengadaan Buyer: <strong><?= esc(is_admin_session() ? ($order['buyer_name'] ?? '-') : get_company_masked_name($order['customer_company_id'] ?? 0, 'buyer')) ?></strong></p>
             </div>
             <div class="space-y-1 md:border-l md:border-slate-200 md:pl-6">
                 <span class="text-[10px] font-extrabold uppercase tracking-widest text-slate-400 block">REKENING PENCAIRAN DANA VENDOR:</span>

@@ -32,20 +32,28 @@ if (!$activeThread && !empty($threads)) {
                 <span>•</span>
                 <span class="text-slate-500"><?= esc($currentCompany) ?></span>
             </div>
-            <h1 class="text-lg sm:text-xl font-black text-slate-900 tracking-tight">Pusat Pesan & Live Chat Terpadu</h1>
+            <h1 class="text-lg sm:text-xl font-black text-slate-900 tracking-tight">
+                <?= $currentUserRole === 'admin' ? 'Monitoring Live Chat Transaksi (Read-Only)' : 'Live Chat Langsung Pembelian B2B' ?>
+            </h1>
             <?php if ($currentUserRole === 'customer'): ?>
-                <p class="text-xs text-slate-500">Pusat bantuan & komunikasi resmi pengadaan dengan CS dan Tim AkuAda.</p>
+                <p class="text-xs text-slate-500">Komunikasi langsung dengan Mitra Supplier terkait produk &amp; pesanan PO (identitas dilindungi sistem anti-bypass). Untuk bantuan atau komplain ke AkuAda, gunakan <strong>Pusat Bantuan &amp; Tiket</strong>.</p>
             <?php elseif ($currentUserRole === 'vendor'): ?>
-                <p class="text-xs text-slate-500">Pusat bantuan & komunikasi resmi kemitraan supplier dengan Tim AkuAda.</p>
+                <p class="text-xs text-slate-500">Jawab langsung pertanyaan produk &amp; koordinasi pesanan PO bersama Pembeli B2B (identitas tersamar 2 arah). Untuk bantuan pencairan/akun ke AkuAda, gunakan <strong>Pusat Bantuan &amp; Tiket</strong>.</p>
             <?php else: ?>
-                <p class="text-xs text-slate-500">Saluran komunikasi personal 1-on-1 dengan Corporate Buyer, Mitra Vendor, dan Pengunjung Marketplace.</p>
+                <p class="text-xs text-slate-500">AkuAda hanya memonitoring percakapan transaksi Buyer &harr; Vendor secara pasif (read-only) &amp; mengawasi pelanggaran anti-bypass. Komunikasi resmi dengan pengguna dilakukan melalui <strong>Tiket Bantuan &amp; Resolusi</strong>.</p>
             <?php endif; ?>
         </div>
         <div class="flex items-center gap-2 w-full sm:w-auto">
-            <button type="button" onclick="openNewChatModal()" class="w-full sm:w-auto px-4 py-2.5 rounded-xl bg-gradient-to-r from-purple-700 to-indigo-700 hover:from-purple-800 hover:to-indigo-800 text-white font-bold text-xs transition shadow-md shadow-purple-600/20 flex items-center justify-center gap-1.5 flex-shrink-0">
-                <span class="material-symbols-outlined text-[18px]">add_comment</span>
-                <span>+ Mulai Chat Baru</span>
-            </button>
+            <?php
+                $helpCenterRoute = $currentUserRole === 'admin'
+                    ? base_url('admin/support-tickets')
+                    : ($currentUserRole === 'vendor' ? base_url('vendor/help-center') : base_url('customer/help-center'));
+                $helpCenterLabel = $currentUserRole === 'admin' ? 'Kelola Tiket Bantuan' : 'Pusat Bantuan & Tiket AkuAda';
+            ?>
+            <a href="<?= $helpCenterRoute ?>" class="w-full sm:w-auto px-4 py-2.5 rounded-xl bg-gradient-to-r from-purple-700 to-indigo-700 hover:from-purple-800 hover:to-indigo-800 text-white font-bold text-xs transition shadow-md shadow-purple-600/20 flex items-center justify-center gap-1.5 flex-shrink-0">
+                <span class="material-symbols-outlined text-[18px]">support_agent</span>
+                <span><?= $helpCenterLabel ?></span>
+            </a>
         </div>
     </div>
 
@@ -63,30 +71,31 @@ if (!$activeThread && !empty($threads)) {
 
                 <!-- Filter Tabs -->
                 <div class="flex items-center gap-1 overflow-x-auto text-[11px] pb-1 scrollbar-none">
-                    <button type="button" onclick="filterCategory('all', this)" class="cat-pill active px-2.5 py-1 rounded-lg font-bold bg-purple-700 text-white">Semua</button>
-                    <?php if ($currentUserRole === 'admin'): ?>
-                        <button type="button" onclick="filterCategory('buyer', this)" class="cat-pill px-2.5 py-1 rounded-lg font-semibold bg-white text-slate-600 border border-slate-200 hover:bg-slate-100">Corporate Buyer</button>
-                        <button type="button" onclick="filterCategory('vendor', this)" class="cat-pill px-2.5 py-1 rounded-lg font-semibold bg-white text-slate-600 border border-slate-200 hover:bg-slate-100">Mitra Vendor</button>
-                        <button type="button" onclick="filterCategory('guest', this)" class="cat-pill px-2.5 py-1 rounded-lg font-semibold bg-white text-slate-600 border border-slate-200 hover:bg-slate-100">Tamu Web</button>
-                    <?php else: ?>
-                        <button type="button" onclick="filterCategory('support', this)" class="cat-pill px-2.5 py-1 rounded-lg font-semibold bg-white text-slate-600 border border-slate-200 hover:bg-slate-100">CS & Tim AkuAda</button>
-                    <?php endif; ?>
+                    <button type="button" onclick="filterCategory('all', this)" class="cat-pill active px-2.5 py-1 rounded-lg font-bold bg-purple-700 text-white whitespace-nowrap">Semua</button>
+                    <button type="button" onclick="filterCategory('po_chat', this)" class="cat-pill px-2.5 py-1 rounded-lg font-semibold bg-white text-slate-600 border border-slate-200 hover:bg-slate-100 whitespace-nowrap">Diskusi PO</button>
+                    <button type="button" onclick="filterCategory('product_chat', this)" class="cat-pill px-2.5 py-1 rounded-lg font-semibold bg-white text-slate-600 border border-slate-200 hover:bg-slate-100 whitespace-nowrap">Tanya Produk</button>
                 </div>
             </div>
 
             <!-- Conversation Items List -->
             <div id="conversationItemsList" class="flex-1 overflow-y-auto divide-y divide-slate-100 p-2 space-y-1">
                 <?php if (empty($threads)): ?>
-                    <div class="p-8 text-center space-y-2">
+                    <div class="p-8 text-center space-y-2.5">
                         <span class="material-symbols-outlined text-[32px] text-slate-300">chat_bubble_outline</span>
-                        <p class="text-xs text-slate-500">Belum ada percakapan aktif.</p>
-                        <button type="button" onclick="openNewChatModal()" class="text-purple-700 font-bold text-xs hover:underline">+ Mulai Chat Sekarang</button>
+                        <?php if ($currentUserRole === 'customer'): ?>
+                            <p class="text-xs text-slate-500 leading-relaxed">Belum ada percakapan dengan Penjual. Buka halaman produk lalu klik <strong>Chat Penjual</strong>, atau buat pesanan PO untuk mulai berdiskusi langsung.</p>
+                            <a href="<?= base_url('products') ?>" class="inline-block text-purple-700 font-bold text-xs hover:underline">Jelajahi Katalog Produk &rarr;</a>
+                        <?php elseif ($currentUserRole === 'vendor'): ?>
+                            <p class="text-xs text-slate-500 leading-relaxed">Belum ada pertanyaan produk atau diskusi PO dari Pembeli B2B.</p>
+                        <?php else: ?>
+                            <p class="text-xs text-slate-500 leading-relaxed">Belum ada percakapan Buyer &harr; Vendor yang tercatat untuk dimonitoring.</p>
+                        <?php endif; ?>
                     </div>
                 <?php else: ?>
                     <?php foreach ($threads as $t): 
                         $isSelected = ($t['key'] === $activeKey);
                         $roleKey = ($t['counterparty_role'] === 'customer' || $t['counterparty_role'] === 'buyer') ? 'buyer' : $t['counterparty_role'];
-                        $cat = ($roleKey === 'admin') ? 'support' : $roleKey;
+                        $cat = str_starts_with((string)$t['key'], 'order_') ? 'po_chat' : 'product_chat';
 
                         // Avatar initials & color
                         $initial = strtoupper(substr($t['counterparty_name'], 0, 1));
@@ -95,10 +104,8 @@ if (!$activeThread && !empty($threads)) {
                             $avatarBg = 'bg-blue-100 text-blue-800';
                         } elseif ($roleKey === 'buyer') {
                             $avatarBg = 'bg-pink-100 text-pink-800';
-                        } elseif ($roleKey === 'guest') {
-                            $avatarBg = 'bg-emerald-100 text-emerald-800';
-                        } elseif ($roleKey === 'admin') {
-                            $avatarBg = 'bg-purple-100 text-purple-900';
+                        } elseif ($roleKey === 'order_direct' || $roleKey === 'direct_watch') {
+                            $avatarBg = 'bg-amber-100 text-amber-800';
                         }
                     ?>
                         <div onclick="selectConversation('<?= esc($t['key']) ?>')" 
@@ -225,57 +232,71 @@ if (!$activeThread && !empty($threads)) {
                     <div id="messagesList" class="space-y-4"></div>
                 </div>
 
-                <!-- Quick Action Chips for Fast Replies -->
-                <div class="px-4 py-2 bg-white border-t border-slate-100 flex items-center gap-1.5 overflow-x-auto text-[11px] scrollbar-none flex-shrink-0">
-                    <span class="text-slate-400 font-bold text-[10px] mr-1 flex-shrink-0">Cepat:</span>
-                    <?php if ($currentUserRole === 'customer'): ?>
-                        <button type="button" onclick="insertQuickReply('Halo, mohon konfirmasi kesiapan barang dan jadwal pengiriman.')" class="px-2.5 py-1 rounded-full bg-slate-100 hover:bg-purple-50 hover:text-purple-700 text-slate-600 border border-slate-200 transition whitespace-nowrap">Kapan kirim?</button>
-                        <button type="button" onclick="insertQuickReply('Apakah surat jalan dan e-Faktur Pajak PPN sudah dapat diunduh?')" class="px-2.5 py-1 rounded-full bg-slate-100 hover:bg-purple-50 hover:text-purple-700 text-slate-600 border border-slate-200 transition whitespace-nowrap">Tanya Surat Jalan & Faktur</button>
-                        <button type="button" onclick="insertQuickReply('Terima kasih, pesanan telah kami terima dalam kondisi baik.')" class="px-2.5 py-1 rounded-full bg-slate-100 hover:bg-purple-50 hover:text-purple-700 text-slate-600 border border-slate-200 transition whitespace-nowrap">Barang diterima baik</button>
-                    <?php elseif ($currentUserRole === 'vendor'): ?>
-                        <button type="button" onclick="insertQuickReply('Halo Tim AkuAda, pesanan saat ini sedang dalam penyiapan di gudang kami.')" class="px-2.5 py-1 rounded-full bg-slate-100 hover:bg-blue-50 hover:text-blue-700 text-slate-600 border border-slate-200 transition whitespace-nowrap">Penyiapan gudang</button>
-                        <button type="button" onclick="insertQuickReply('Halo Tim AkuAda, pesanan telah selesai dikirim dengan armada/ekspedisi.')" class="px-2.5 py-1 rounded-full bg-slate-100 hover:bg-blue-50 hover:text-blue-700 text-slate-600 border border-slate-200 transition whitespace-nowrap">Status kirim</button>
-                        <button type="button" onclick="insertQuickReply('Halo Tim AkuAda, mohon info terkait status pencairan settlement dana tagihan kami.')" class="px-2.5 py-1 rounded-full bg-slate-100 hover:bg-blue-50 hover:text-blue-700 text-slate-600 border border-slate-200 transition whitespace-nowrap">Tanya settlement</button>
-                    <?php else: ?>
-                        <button type="button" onclick="insertQuickReply('Halo, ada yang bisa tim Superadmin AkuAda bantu untuk transaksi ini?')" class="px-2.5 py-1 rounded-full bg-slate-100 hover:bg-purple-50 hover:text-purple-700 text-slate-600 border border-slate-200 transition whitespace-nowrap">Ada kendala transaksi?</button>
-                        <button type="button" onclick="insertQuickReply('Pembayaran telah diverifikasi resmi oleh Finance AkuAda. Plafon kredit telah disesuaikan.')" class="px-2.5 py-1 rounded-full bg-slate-100 hover:bg-purple-50 hover:text-purple-700 text-slate-600 border border-slate-200 transition whitespace-nowrap">Verifikasi Finance</button>
-                    <?php endif; ?>
-                </div>
-
-                <!-- Message Input Footer -->
-                <div class="p-4 bg-white border-t border-slate-200 flex-shrink-0">
-                    <form id="chatSendForm" onsubmit="handleSendMessage(event)" enctype="multipart/form-data" class="flex items-end gap-2">
-                        <?= csrf_field() ?>
-                        <input type="hidden" id="activeConvKeyInput" name="conversation_key" value="<?= esc($activeKey) ?>">
-                        <input type="hidden" id="activeOrderIdInput" name="order_id" value="<?= esc($activeThread['order_id'] ?? '') ?>">
-                        <input type="file" id="chatAttachmentInput" name="attachment" accept=".pdf,.png,.jpg,.jpeg,.webp,.zip,.rar,.ai,.cdr,.psd,.svg" class="hidden" onchange="onChatAttachmentSelected(this)">
-
-                        <button type="button" onclick="document.getElementById('chatAttachmentInput').click()" title="Lampirkan File Desain / Dokumen" class="p-3 rounded-2xl bg-purple-50 hover:bg-purple-100 text-purple-700 border border-purple-200 transition flex items-center justify-center flex-shrink-0">
-                            <span class="material-symbols-outlined text-[18px]">attach_file</span>
-                        </button>
-
-                        <div class="flex-1 relative">
-                            <div id="chatAttachmentBadge" class="hidden mb-1.5 px-3 py-1 rounded-xl bg-purple-50 border border-purple-200 text-[11px] text-purple-900 font-bold items-center justify-between">
-                                <span id="chatAttachmentName" class="truncate"></span>
-                                <button type="button" onclick="clearChatAttachment()" class="text-rose-600 hover:text-rose-800 ml-2 font-extrabold">✕</button>
+                <?php if ($currentUserRole === 'admin'): ?>
+                    <!-- Admin Read-Only Monitoring Footer -->
+                    <div class="p-4 bg-amber-50/80 border-t border-amber-200 flex-shrink-0 flex flex-wrap items-center justify-between gap-3 text-xs">
+                        <div class="flex items-center gap-2 text-amber-950">
+                            <span class="material-symbols-outlined text-amber-600 text-[20px]">visibility</span>
+                            <div>
+                                <strong class="block font-extrabold">Mode Monitoring Transaksi (Read-Only)</strong>
+                                <span class="text-[11px] text-amber-800">Admin AkuAda hanya memantau percakapan Buyer &harr; Vendor di sini. Komunikasi resmi dengan pengguna dilakukan melalui <strong>Tiket Bantuan &amp; Resolusi</strong>.</span>
                             </div>
-                            <textarea id="chatMessageInput" 
-                                      name="message" 
-                                      rows="2" 
-                                      placeholder="Tulis pesan atau kirim detail desain ke <?= esc($activeThread['counterparty_name']) ?>..." 
-                                      class="w-full px-4 py-2.5 text-xs rounded-2xl border border-slate-300 focus:border-purple-600 focus:ring-4 focus:ring-purple-100 bg-slate-50 focus:bg-white resize-none transition leading-relaxed"></textarea>
                         </div>
-
-                        <button type="submit" id="chatSendButton" class="px-5 py-3 rounded-2xl bg-gradient-to-r from-purple-700 to-indigo-700 hover:from-purple-800 hover:to-indigo-800 text-white font-bold text-xs transition shadow-md shadow-purple-600/20 flex items-center gap-1.5 flex-shrink-0">
-                            <span>Kirim</span>
-                            <span class="material-symbols-outlined text-[16px]">send</span>
-                        </button>
-                    </form>
-                    <div class="flex items-center justify-between mt-1.5 text-[10px] text-slate-400 px-1">
-                        <span>🔒 Komunikasi tercatat aman untuk perlindungan transaksi B2B AkuAda.</span>
-                        <span id="chatSendingIndicator" class="text-purple-600 font-bold hidden">Mengirim...</span>
+                        <a href="<?= base_url('admin/support-tickets') ?>" class="px-3.5 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white font-bold text-[11px] inline-flex items-center gap-1 shadow-xs transition flex-shrink-0">
+                            <span class="material-symbols-outlined text-[15px]">support_agent</span>
+                            <span>Buka Tiket Bantuan</span>
+                        </a>
                     </div>
-                </div>
+                <?php else: ?>
+                    <!-- Quick Action Chips for Fast Replies -->
+                    <div class="px-4 py-2 bg-white border-t border-slate-100 flex items-center gap-1.5 overflow-x-auto text-[11px] scrollbar-none flex-shrink-0">
+                        <span class="text-slate-400 font-bold text-[10px] mr-1 flex-shrink-0">Cepat:</span>
+                        <?php if ($currentUserRole === 'customer'): ?>
+                            <button type="button" onclick="insertQuickReply('Halo, apakah stok produk dan pilihan variannya tersedia?')" class="px-2.5 py-1 rounded-full bg-slate-100 hover:bg-purple-50 hover:text-purple-700 text-slate-600 border border-slate-200 transition whitespace-nowrap">Tanya stok &amp; varian</button>
+                            <button type="button" onclick="insertQuickReply('Halo, mohon konfirmasi kesiapan barang dan estimasi jadwal pengiriman.')" class="px-2.5 py-1 rounded-full bg-slate-100 hover:bg-purple-50 hover:text-purple-700 text-slate-600 border border-slate-200 transition whitespace-nowrap">Kapan kirim?</button>
+                            <button type="button" onclick="insertQuickReply('Terima kasih, pesanan telah kami terima dalam kondisi baik dan sesuai spesifikasi.')" class="px-2.5 py-1 rounded-full bg-slate-100 hover:bg-purple-50 hover:text-purple-700 text-slate-600 border border-slate-200 transition whitespace-nowrap">Barang diterima baik</button>
+                        <?php else: ?>
+                            <button type="button" onclick="insertQuickReply('Halo, stok dan varian yang ditanyakan tersedia. Silakan langsung checkout melalui katalog AkuAda.')" class="px-2.5 py-1 rounded-full bg-slate-100 hover:bg-blue-50 hover:text-blue-700 text-slate-600 border border-slate-200 transition whitespace-nowrap">Stok tersedia</button>
+                            <button type="button" onclick="insertQuickReply('Pesanan PO saat ini sedang dalam penyiapan dan QC di gudang kami.')" class="px-2.5 py-1 rounded-full bg-slate-100 hover:bg-blue-50 hover:text-blue-700 text-slate-600 border border-slate-200 transition whitespace-nowrap">Penyiapan gudang</button>
+                            <button type="button" onclick="insertQuickReply('Pesanan telah diserahkan ke pengiriman, mohon pantau status &amp; nomor resi di detail PO.')" class="px-2.5 py-1 rounded-full bg-slate-100 hover:bg-blue-50 hover:text-blue-700 text-slate-600 border border-slate-200 transition whitespace-nowrap">Status kirim</button>
+                        <?php endif; ?>
+                    </div>
+
+                    <!-- Message Input Footer -->
+                    <div class="p-4 bg-white border-t border-slate-200 flex-shrink-0">
+                        <form id="chatSendForm" onsubmit="handleSendMessage(event)" enctype="multipart/form-data" class="flex items-end gap-2">
+                            <?= csrf_field() ?>
+                            <input type="hidden" id="activeConvKeyInput" name="conversation_key" value="<?= esc($activeKey) ?>">
+                            <input type="hidden" id="activeOrderIdInput" name="order_id" value="<?= esc($activeThread['order_id'] ?? '') ?>">
+                            <input type="file" id="chatAttachmentInput" name="attachment" accept=".pdf,.png,.jpg,.jpeg,.webp,.zip,.rar,.ai,.cdr,.psd,.svg" class="hidden" onchange="onChatAttachmentSelected(this)">
+
+                            <button type="button" onclick="document.getElementById('chatAttachmentInput').click()" title="Lampirkan File Desain / Dokumen" class="p-3 rounded-2xl bg-purple-50 hover:bg-purple-100 text-purple-700 border border-purple-200 transition flex items-center justify-center flex-shrink-0">
+                                <span class="material-symbols-outlined text-[18px]">attach_file</span>
+                            </button>
+
+                            <div class="flex-1 relative">
+                                <div id="chatAttachmentBadge" class="hidden mb-1.5 px-3 py-1 rounded-xl bg-purple-50 border border-purple-200 text-[11px] text-purple-900 font-bold items-center justify-between">
+                                    <span id="chatAttachmentName" class="truncate"></span>
+                                    <button type="button" onclick="clearChatAttachment()" class="text-rose-600 hover:text-rose-800 ml-2 font-extrabold">✕</button>
+                                </div>
+                                <textarea id="chatMessageInput" 
+                                          name="message" 
+                                          rows="2" 
+                                          placeholder="Tulis pesan atau kirim detail desain ke <?= esc($activeThread['counterparty_name']) ?>..." 
+                                          class="w-full px-4 py-2.5 text-xs rounded-2xl border border-slate-300 focus:border-purple-600 focus:ring-4 focus:ring-purple-100 bg-slate-50 focus:bg-white resize-none transition leading-relaxed"></textarea>
+                            </div>
+
+                            <button type="submit" id="chatSendButton" class="px-5 py-3 rounded-2xl bg-gradient-to-r from-purple-700 to-indigo-700 hover:from-purple-800 hover:to-indigo-800 text-white font-bold text-xs transition shadow-md shadow-purple-600/20 flex items-center gap-1.5 flex-shrink-0">
+                                <span>Kirim</span>
+                                <span class="material-symbols-outlined text-[16px]">send</span>
+                            </button>
+                        </form>
+                        <div class="flex items-center justify-between mt-1.5 text-[10px] text-slate-500 px-1 gap-2">
+                            <span class="flex items-center gap-1"><span class="material-symbols-outlined text-[13px] text-amber-600">shield_lock</span> Filter Anti-Bypass Aktif: Dilarang membagikan No. HP/WA, email, nama PT/toko asli, rekening pribadi, atau link/nama web eksternal.</span>
+                            <span id="chatSendingIndicator" class="text-purple-600 font-bold hidden flex-shrink-0">Mengirim...</span>
+                        </div>
+                    </div>
+                <?php endif; ?>
             <?php endif; ?>
         </div>
     </div>
@@ -615,6 +636,12 @@ if (!$activeThread && !empty($threads)) {
                 clearChatAttachment();
                 loadMessages(false);
                 setTimeout(scrollMessagesToBottom, 150);
+            } else if (data.status === 'blocked') {
+                if (window.AkuAdaAlert) {
+                    AkuAdaAlert.warning('Pesan Diblokir Sistem Keamanan', data.message || 'Pesan mengandung kontak atau tautan yang dilarang.');
+                } else {
+                    alert(data.message || 'Pesan diblokir sistem keamanan.');
+                }
             } else {
                 if (window.AkuAdaAlert) {
                     AkuAdaAlert.toast('error', data.message || 'Gagal mengirim pesan.');
@@ -669,97 +696,6 @@ if (!$activeThread && !empty($threads)) {
                 card.style.display = 'flex';
             } else {
                 card.style.display = 'none';
-            }
-        });
-    }
-
-    // Modal Mulai Chat Baru
-    function openNewChatModal() {
-        const modal = document.getElementById('newChatModal');
-        if (modal) {
-            modal.classList.remove('hidden');
-            modal.classList.add('flex');
-        }
-    }
-
-    function closeNewChatModal() {
-        const modal = document.getElementById('newChatModal');
-        if (modal) {
-            modal.classList.add('hidden');
-            modal.classList.remove('flex');
-        }
-    }
-
-    function onRecipientChanged() {
-        // Option to filter POs if needed
-    }
-
-    function handleStartNewChat(e) {
-        e.preventDefault();
-        const recipientVal = document.getElementById('modalRecipientSelect').value;
-        const orderId = document.getElementById('modalOrderSelect').value;
-        const subject = document.getElementById('modalSubjectInput').value.trim();
-        const message = document.getElementById('modalMessageInput').value.trim();
-
-        if (!recipientVal || !message) {
-            if (window.AkuAdaAlert) {
-                AkuAdaAlert.toast('warning', 'Silakan pilih pihak tujuan dan masukkan pesan pertama.');
-            } else {
-                alert('Silakan pilih pihak tujuan dan masukkan pesan pertama.');
-            }
-            return;
-        }
-
-        const parts = recipientVal.split(':');
-        const targetRole = parts[0];
-        const targetCompanyId = parseInt(parts[1]) || 0;
-
-        let convKey = '';
-        if ('<?= $currentUserRole ?>' === 'admin') {
-            if (targetCompanyId) {
-                convKey = 'admin_comp_' + targetCompanyId;
-            } else {
-                convKey = 'admin_comp_<?= (int)session('company_id') ?>';
-            }
-        } else {
-            // Customer dan Vendor selalu menggunakan saluran personal 1-on-1 dengan AkuAda
-            convKey = 'admin_comp_<?= (int)session('company_id') ?>';
-        }
-
-        const formData = new FormData();
-        formData.append('conversation_key', convKey);
-        if (orderId) formData.append('order_id', orderId);
-        formData.append('receiver_role', targetRole);
-        if (targetCompanyId) formData.append('receiver_company_id', targetCompanyId);
-        if (subject) formData.append('subject', subject);
-        formData.append('message', message);
-        formData.append('<?= csrf_token() ?>', '<?= csrf_hash() ?>');
-
-        fetch('<?= base_url('chat/send') ?>', {
-            method: 'POST',
-            body: formData,
-            headers: { 'X-Requested-With': 'XMLHttpRequest' }
-        })
-        .then(res => res.json())
-        .then(data => {
-            if (data.status === 'success') {
-                closeNewChatModal();
-                // Redirect or reload with new key
-                window.location.href = '<?= current_url() ?>?key=' + encodeURIComponent(convKey);
-            } else {
-                if (window.AkuAdaAlert) {
-                    AkuAdaAlert.toast('error', data.message || 'Gagal memulai chat.');
-                } else {
-                    alert(data.message || 'Gagal memulai chat.');
-                }
-            }
-        })
-        .catch(err => {
-            console.error('Start chat error:', err);
-            if (window.AkuAdaAlert) {
-                AkuAdaAlert.toast('error', 'Terjadi kesalahan saat memulai chat.');
-            } else {
-                alert('Terjadi kesalahan saat memulai chat.');
             }
         });
     }

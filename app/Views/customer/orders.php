@@ -71,7 +71,7 @@
 
                             <!-- Vendor (Full text, no cut-off) -->
                             <td class="px-4 py-3.5 align-top">
-                                <div class="font-bold text-slate-900 leading-snug break-words"><?= esc($o['vendor_name']) ?></div>
+                                <div class="font-bold text-slate-900 leading-snug break-words"><?= esc(get_company_masked_name($o['vendor_company_id'] ?? 0, 'vendor')) ?></div>
                                 <div class="text-[11px] text-slate-400 mt-0.5">Mitra Resmi AkuAda</div>
                             </td>
 

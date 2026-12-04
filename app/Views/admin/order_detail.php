@@ -30,13 +30,13 @@
                 <span class="material-symbols-outlined text-[18px] text-teal-700">receipt</span>
                 <span>e-Faktur PPN</span>
             </a>
-            <a href="<?= base_url('admin/chat?key=admin_comp_' . $order['customer_company_id']) ?>" class="px-3 py-2 rounded-xl bg-pink-700 hover:bg-pink-800 text-white font-bold text-xs transition flex items-center gap-1.5 shadow-sm">
-                <span class="material-symbols-outlined text-[16px]">domain</span>
-                <span>Chat Buyer</span>
+            <a href="<?= base_url('admin/chat?key=order_' . $order['id']) ?>" class="px-3 py-2 rounded-xl bg-indigo-700 hover:bg-indigo-800 text-white font-bold text-xs transition flex items-center gap-1.5 shadow-sm">
+                <span class="material-symbols-outlined text-[16px]">visibility</span>
+                <span>Monitoring Chat PO</span>
             </a>
-            <a href="<?= base_url('admin/chat?key=admin_comp_' . $order['vendor_company_id']) ?>" class="px-3 py-2 rounded-xl bg-indigo-700 hover:bg-indigo-800 text-white font-bold text-xs transition flex items-center gap-1.5 shadow-sm">
-                <span class="material-symbols-outlined text-[16px]">storefront</span>
-                <span>Chat Vendor</span>
+            <a href="<?= base_url('admin/support-tickets?search=' . urlencode($order['po_number'])) ?>" class="px-3 py-2 rounded-xl bg-purple-700 hover:bg-purple-800 text-white font-bold text-xs transition flex items-center gap-1.5 shadow-sm">
+                <span class="material-symbols-outlined text-[16px]">support_agent</span>
+                <span>Tiket Bantuan</span>
             </a>
         </div>
     </div>
@@ -786,23 +786,23 @@
         <div class="p-5 rounded-2xl bg-gradient-to-r from-purple-50 via-indigo-50 to-white border border-purple-200 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 shadow-sm">
             <div class="flex items-center gap-3">
                 <div class="w-10 h-10 rounded-xl bg-purple-700 text-white flex items-center justify-center flex-shrink-0 shadow-sm">
-                    <span class="material-symbols-outlined text-[22px]">forum</span>
+                    <span class="material-symbols-outlined text-[22px]">visibility</span>
                 </div>
                 <div>
-                    <strong class="text-slate-900 font-bold text-xs block">Saluran Komunikasi Personal Transaksi Ini</strong>
+                    <strong class="text-slate-900 font-bold text-xs block">Monitoring Chat Transaksi &amp; Tiket Resolusi</strong>
                     <p class="text-slate-500 text-[11px] mt-0.5">
-                        Hubungi <strong><?= esc($order['buyer_name']) ?></strong> (Buyer) atau <strong><?= esc($order['vendor_name']) ?></strong> (Vendor) secara personal 1-on-1 tanpa ruang obrolan gabungan.
+                        Pantau percakapan langsung antara <strong><?= esc($order['buyer_name']) ?></strong> (Buyer) &amp; <strong><?= esc($order['vendor_name']) ?></strong> (Vendor) secara read-only, atau kelola eskalasi di Tiket Bantuan.
                     </p>
                 </div>
             </div>
             <div class="flex items-center gap-2 flex-wrap flex-shrink-0">
-                <a href="<?= base_url('admin/chat?key=admin_comp_' . $order['customer_company_id']) ?>" class="px-4 py-2 rounded-xl bg-pink-700 hover:bg-pink-800 text-white font-bold text-xs transition flex items-center gap-1.5 shadow-sm">
-                    <span class="material-symbols-outlined text-[16px]">domain</span>
-                    <span>Chat Buyer ↗</span>
+                <a href="<?= base_url('admin/chat?key=order_' . $order['id']) ?>" class="px-4 py-2 rounded-xl bg-indigo-700 hover:bg-indigo-800 text-white font-bold text-xs transition flex items-center gap-1.5 shadow-sm">
+                    <span class="material-symbols-outlined text-[16px]">visibility</span>
+                    <span>Monitoring Chat PO ↗</span>
                 </a>
-                <a href="<?= base_url('admin/chat?key=admin_comp_' . $order['vendor_company_id']) ?>" class="px-4 py-2 rounded-xl bg-indigo-700 hover:bg-indigo-800 text-white font-bold text-xs transition flex items-center gap-1.5 shadow-sm">
-                    <span class="material-symbols-outlined text-[16px]">storefront</span>
-                    <span>Chat Vendor ↗</span>
+                <a href="<?= base_url('admin/support-tickets?search=' . urlencode($order['po_number'])) ?>" class="px-4 py-2 rounded-xl bg-purple-700 hover:bg-purple-800 text-white font-bold text-xs transition flex items-center gap-1.5 shadow-sm">
+                    <span class="material-symbols-outlined text-[16px]">support_agent</span>
+                    <span>Tiket Bantuan PO ↗</span>
                 </a>
             </div>
         </div>

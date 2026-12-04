@@ -12,6 +12,10 @@ $routes->get('products', 'ProductController::index');
 $routes->get('product/(:segment)', 'ProductController::detail/$1');
 $routes->post('product/sample/(:num)', 'ProductController::requestSample/$1');
 $routes->get('page/(:segment)', 'PageController::show/$1');
+$routes->get('help-center', 'SupportTicketController::publicHelpCenter');
+$routes->post('help-center/submit', 'SupportTicketController::publicSubmit');
+$routes->get('help-center/track', 'SupportTicketController::publicTrack');
+$routes->post('help-center/track/reply', 'SupportTicketController::publicReply');
 
 // 2. B2B Cart & Checkout
 $routes->get('cart', 'CartController::index');
@@ -105,6 +109,10 @@ $routes->group('admin', ['filter' => 'auth'], function ($routes) {
     $routes->get('orders/bast/(:num)', 'AdminController::bast/$1');
     $routes->get('orders/tax-invoice/(:num)', 'AdminController::taxInvoice/$1');
     $routes->get('chat', 'AdminController::chatCenter');
+    $routes->get('support-tickets', 'SupportTicketController::adminIndex');
+    $routes->get('support-tickets/(:num)', 'SupportTicketController::adminDetail/$1');
+    $routes->post('support-tickets/(:num)/reply', 'SupportTicketController::adminReply/$1');
+    $routes->post('support-tickets/(:num)/status', 'SupportTicketController::adminUpdateStatus/$1');
     $routes->get('buyer-withdrawals', 'AdminController::buyerWithdrawals');
     $routes->post('buyer-withdrawals/process', 'AdminController::processBuyerWithdrawal');
 
@@ -161,6 +169,11 @@ $routes->group('vendor', ['filter' => 'auth'], function ($routes) {
     $routes->post('orders/review-reply', 'VendorController::replyReview');
     $routes->post('orders/return-respond', 'VendorController::respondReturn');
     $routes->get('chat', 'VendorController::chatCenter');
+    $routes->get('help-center', 'SupportTicketController::vendorIndex');
+    $routes->post('help-center/store', 'SupportTicketController::vendorStore');
+    $routes->get('help-center/(:num)', 'SupportTicketController::vendorDetail/$1');
+    $routes->post('help-center/(:num)/reply', 'SupportTicketController::vendorReply/$1');
+    $routes->post('help-center/(:num)/close', 'SupportTicketController::vendorClose/$1');
     $routes->get('products', 'VendorController::products');
     $routes->get('products/template-csv', 'VendorController::downloadTemplateCsv');
     $routes->post('products/import-csv', 'VendorController::importCsv');
@@ -197,6 +210,11 @@ $routes->group('customer', ['filter' => 'auth'], function ($routes) {
     $routes->post('orders/upload-design', 'CustomerController::uploadOrderDesign');
     $routes->post('orders/respond-mockup', 'CustomerController::respondDesignMockup');
     $routes->get('chat', 'CustomerController::chatCenter');
+    $routes->get('help-center', 'SupportTicketController::customerIndex');
+    $routes->post('help-center/store', 'SupportTicketController::customerStore');
+    $routes->get('help-center/(:num)', 'SupportTicketController::customerDetail/$1');
+    $routes->post('help-center/(:num)/reply', 'SupportTicketController::customerReply/$1');
+    $routes->post('help-center/(:num)/close', 'SupportTicketController::customerClose/$1');
     $routes->get('rfqs', 'CustomerController::rfqs');
     $routes->get('rfqs/accept/(:num)', 'CustomerController::acceptQuote/$1');
     $routes->get('tax-invoices', 'CustomerController::taxInvoices');
@@ -215,6 +233,7 @@ $routes->group('customer', ['filter' => 'auth'], function ($routes) {
 
 // 8. Live Chat & Messaging API
 $routes->get('chat', 'ChatController::index');
+$routes->get('chat/start-product/(:num)', 'ChatController::startProductChat/$1');
 $routes->get('chat/conversations', 'ChatController::getConversations');
 $routes->get('chat/messages/(:segment)', 'ChatController::getMessages/$1');
 $routes->post('chat/send', 'ChatController::sendMessage');

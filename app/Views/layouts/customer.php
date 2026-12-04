@@ -27,7 +27,11 @@ $appName         = get_system_setting('app_name', 'AkuAda');
             </div>
 
             <div class="flex items-center gap-4">
-                <a href="<?= base_url('customer/chat') ?>" class="portal-top-chat text-xs text-pink-200 hover:text-white flex items-center gap-1.5 bg-pink-950/80 hover:bg-pink-900 px-3 py-1.5 rounded-lg border border-pink-800 font-bold transition shadow-xs relative"><span class="material-symbols-outlined text-[16px] text-pink-400">forum</span><span>Chat Bantuan AkuAda</span><span id="globalChatUnreadBadge" class="hidden px-1.5 py-0.2 rounded-full bg-rose-500 text-white text-[9px] font-black animate-pulse">0</span></a> <a href="<?= base_url('/') ?>" class="text-xs text-slate-300 hover:text-white flex items-center gap-1 bg-slate-800 px-3 py-1.5 rounded-lg border border-slate-700">
+                <a href="<?= base_url('customer/chat') ?>" class="portal-top-chat text-xs text-pink-200 hover:text-white flex items-center gap-1.5 bg-pink-950/80 hover:bg-pink-900 px-3 py-1.5 rounded-lg border border-pink-800 font-bold transition shadow-xs relative"><span class="material-symbols-outlined text-[16px] text-pink-400">forum</span><span>Chat Penjual</span><span id="globalChatUnreadBadge" class="hidden px-1.5 py-0.2 rounded-full bg-rose-500 text-white text-[9px] font-black animate-pulse">0</span></a>
+                <a href="<?= base_url('customer/help-center') ?>" class="text-xs text-purple-200 hover:text-white flex items-center gap-1 bg-purple-950/80 hover:bg-purple-900 px-3 py-1.5 rounded-lg border border-purple-800 font-bold transition">
+                    <span class="material-symbols-outlined text-[15px] text-purple-300">support_agent</span> Pusat Bantuan
+                </a>
+                <a href="<?= base_url('/') ?>" class="text-xs text-slate-300 hover:text-white flex items-center gap-1 bg-slate-800 px-3 py-1.5 rounded-lg border border-slate-700">
                     <span class="material-symbols-outlined text-[15px]">storefront</span> Katalog Marketplace
                 </a>
                 
@@ -126,12 +130,19 @@ $appName         = get_system_setting('app_name', 'AkuAda');
                         <a href="<?= base_url('customer/chat') ?>" class="flex items-center justify-between px-3 py-2 rounded-xl text-xs font-bold <?= str_contains(current_url(), 'customer/chat') ? 'bg-pink-600 text-white shadow-sm' : 'text-slate-800 bg-pink-50/70 border border-pink-200/80 hover:bg-pink-100/80 text-pink-950' ?>">
                             <div class="flex items-center gap-2">
                                 <span class="material-symbols-outlined text-[19px] text-pink-700">forum</span>
-                                <span>Pusat Chat & Bantuan AkuAda</span>
+                                <span>Live Chat Penjual</span>
                             </div>
                             <div class="flex items-center gap-1">
                                 <span id="sidebarChatUnreadBadge" class="chat-unread-badge hidden px-1.5 py-0.2 rounded-full bg-rose-600 text-white text-[9px] font-black tracking-wider animate-pulse">0</span>
                                 <span class="px-1.5 py-0.2 rounded-md bg-pink-600 text-white text-[9px] font-black tracking-wider">LIVE</span>
                             </div>
+                        </a>
+                        <a href="<?= base_url('customer/help-center') ?>" class="flex items-center justify-between px-3 py-2 rounded-xl text-xs font-semibold <?= str_contains(current_url(), 'customer/help-center') ? 'bg-purple-600 text-white shadow-sm' : 'text-slate-700 hover:bg-purple-50 hover:text-purple-800' ?>">
+                            <div class="flex items-center gap-2.5">
+                                <span class="material-symbols-outlined text-[18px]">support_agent</span>
+                                <span>Pusat Bantuan &amp; Tiket</span>
+                            </div>
+                            <span class="px-1.5 py-0.2 rounded-full text-[9px] font-bold <?= str_contains(current_url(), 'customer/help-center') ? 'bg-purple-800 text-white' : 'bg-purple-100 text-purple-700' ?>">CARE</span>
                         </a>
                         <a href="<?= base_url('customer/orders') ?>" class="flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-semibold <?= str_contains(current_url(), 'customer/orders') ? 'bg-pink-600 text-white shadow-sm' : 'text-slate-700 hover:bg-slate-100' ?>">
                             <span class="material-symbols-outlined text-[18px]">receipt_long</span> Purchase Order (PO) & BAST

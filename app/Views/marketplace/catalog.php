@@ -166,7 +166,7 @@
                                     </div>
 
                                     <div class="text-[10px] text-slate-500 pt-1.5 border-t border-slate-100 flex items-center justify-between gap-1">
-                                        <span class="truncate font-medium text-slate-700"><?= esc($product['vendor_name']) ?></span>
+                                        <span class="truncate font-medium text-slate-700"><?= esc(get_company_masked_name($product['vendor_company_id'] ?? 0, 'vendor')) ?></span>
                                         <span class="text-pink-600 font-semibold flex-shrink-0">Grosir</span>
                                     </div>
                                 </div>

@@ -65,8 +65,8 @@
                                 </div>
                             </td>
                             <td class="px-4 py-3.5 align-top">
-                                <div class="font-bold text-slate-900 leading-snug break-words"><?= esc($o['buyer_name']) ?></div>
-                                <div class="text-[11px] text-slate-500 font-mono mt-0.5">NPWP: <?= esc($o['buyer_npwp'] ?? '-') ?></div>
+                                <div class="font-bold text-slate-900 leading-snug break-words"><?= esc(get_company_masked_name($o['customer_company_id'] ?? 0, 'buyer')) ?></div>
+                                <div class="text-[11px] text-slate-500 mt-0.5">Pembeli Terverifikasi AkuAda</div>
                                 <div class="mt-1"><?= badge_payment_method($o['payment_method']) ?></div>
                             </td>
                             <td class="px-4 py-3.5 align-top text-right font-mono">

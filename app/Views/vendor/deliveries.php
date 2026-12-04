@@ -134,7 +134,8 @@
                             $waDriverPhone = $cleanDriverPhone;
                         }
 
-                        $waDriverMsg = "Halo " . ($del['driver_name'] ?: 'Driver') . ", berikut link update pengiriman untuk PO *" . ($del['po_number'] ?? $del['order_number']) . "* tujuan *" . $del['buyer_name'] . "*:\n\n" 
+                        $maskedBuyerDeliv = get_company_masked_name($del['customer_company_id'] ?? 0, 'buyer');
+                        $waDriverMsg = "Halo " . ($del['driver_name'] ?: 'Driver') . ", berikut link update pengiriman untuk PO *" . ($del['po_number'] ?? $del['order_number']) . "* tujuan *" . $maskedBuyerDeliv . "*:\n\n" 
                                      . $driverLink . "\n\n"
                                      . "Silakan klik link di atas saat berangkat (OTW), saat tiba di lokasi, dan upload foto serah terima barang.";
                     ?>
@@ -161,7 +162,7 @@
 
                                 <div class="text-xs font-bold text-slate-900 flex items-center gap-1">
                                     <span class="material-symbols-outlined text-[16px] text-slate-400">domain</span>
-                                    <span><?= esc($del['buyer_name']) ?></span>
+                                    <span><?= esc($maskedBuyerDeliv) ?></span>
                                 </div>
 
                                 <p class="text-xs text-slate-600 leading-relaxed">
@@ -171,7 +172,7 @@
                                 </p>
 
                                 <div class="flex flex-wrap items-center gap-3 text-[11px] text-slate-500 pt-1">
-                                    <span>PIC Buyer: <strong><?= esc($del['buyer_pic'] ?? '-') ?></strong> (<?= esc($del['buyer_pic_phone'] ?? '-') ?>)</span>
+                                    <span>PIC Penerima: <strong><?= esc(mask_buyer_pic($del['customer_company_id'] ?? 0)) ?></strong> (Koordinasi via Live Chat PO)</span>
                                     <span>• Surat Jalan BAST: <strong><?= esc($del['bast_number'] ?? '-') ?></strong></span>
                                 </div>
                             </div>

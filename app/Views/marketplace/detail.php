@@ -48,26 +48,36 @@
                 </div>
             </div>
 
-            <!-- Vendor Verification Box -->
-            <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm space-y-3">
+            <!-- Vendor Verification Box (Identitas Tersamar + Chat Penjual Langsung) -->
+            <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm space-y-3.5">
                 <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">Pemasok Resmi Terverifikasi</span>
                 <div class="flex items-center gap-3">
-                    <div class="w-12 h-12 rounded-xl bg-gradient-to-tr from-purple-700 to-blue-600 text-white flex items-center justify-center font-extrabold text-lg shadow-sm">
-                        <?= substr($product['vendor_name'], 3, 2) ?>
+                    <div class="w-12 h-12 rounded-xl bg-gradient-to-tr from-purple-700 to-blue-600 text-white flex items-center justify-center font-extrabold text-base shadow-sm flex-shrink-0">
+                        <?= esc(mask_vendor_initials($product['vendor_company_id'] ?? 0)) ?>
                     </div>
-                    <div>
+                    <div class="min-w-0">
                         <div class="flex items-center gap-1.5">
-                            <h4 class="font-bold text-slate-900 text-sm"><?= esc($product['vendor_name']) ?></h4>
-                            <span class="material-symbols-outlined text-blue-600 text-[18px]">verified</span>
+                            <h4 class="font-bold text-slate-900 text-sm truncate"><?= esc(get_company_masked_name($product['vendor_company_id'] ?? 0, 'vendor')) ?></h4>
+                            <span class="material-symbols-outlined text-blue-600 text-[18px] flex-shrink-0" title="Terverifikasi AkuAda">verified</span>
                         </div>
                         <div class="flex items-center gap-1.5 my-0.5">
                             <span class="material-symbols-outlined material-symbols-fill text-[15px] text-amber-400">star</span>
                             <span class="text-xs font-black text-slate-800"><?= number_format((float)($vendorRating['average'] ?? 5.0), 1) ?></span>
                             <span class="text-[10px] text-slate-400 font-medium">(<?= (int)($vendorRating['total'] ?? 0) ?> ulasan)</span>
                         </div>
-                        <p class="text-[11px] text-slate-500">Legalitas: <strong><?= esc($product['vendor_legal_type'] ?? 'PT') ?></strong> | NPWP: <?= esc($product['vendor_npwp'] ?? 'Aktif') ?></p>
-                        <p class="text-[11px] text-slate-500">Lokasi: <?= esc($product['vendor_city'] ?? 'Jakarta Timur') ?></p>
+                        <p class="text-[11px] text-slate-500">Legalitas: <strong>Terverifikasi NIB &amp; NPWP</strong></p>
+                        <p class="text-[11px] text-slate-500">Asal Pengiriman: <?= esc($product['vendor_city'] ?? 'Indonesia') ?></p>
                     </div>
+                </div>
+                <div class="pt-2 border-t border-slate-100 space-y-1.5">
+                    <a href="<?= base_url('chat/start-product/' . (int)$product['id']) ?>"
+                       class="w-full py-2.5 px-3.5 rounded-xl bg-purple-50 hover:bg-purple-100 text-purple-800 border border-purple-200 font-bold text-xs flex items-center justify-center gap-2 transition">
+                        <span class="material-symbols-outlined text-[18px] text-purple-700">forum</span>
+                        <span>Chat Penjual (Tanya Produk / Varian)</span>
+                    </a>
+                    <p class="text-[10px] text-slate-400 text-center">
+                        🛡️ Identitas &amp; transaksi dilindungi penuh di dalam Live Chat AkuAda
+                    </p>
                 </div>
             </div>
         </div>

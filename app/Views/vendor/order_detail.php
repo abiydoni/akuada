@@ -38,9 +38,9 @@
                 <span class="material-symbols-outlined text-[18px] text-blue-700">contract</span>
                 <span>BAST & Surat Jalan</span>
             </a>
-            <a href="<?= base_url('vendor/chat?key=admin_comp_' . $order['vendor_company_id']) ?>" class="px-3.5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-extrabold text-xs transition flex items-center gap-1.5 shadow-md shadow-blue-600/20">
+            <a href="<?= base_url('vendor/chat?key=order_' . (int)$order['id']) ?>" class="px-3.5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-extrabold text-xs transition flex items-center gap-1.5 shadow-md shadow-blue-600/20">
                 <span class="material-symbols-outlined text-[18px]">forum</span>
-                <span>Chat dengan AkuAda</span>
+                <span>Chat Pembeli PO</span>
             </a>
             <div>
                 <?= badge_order_status($order['order_status']) ?>
@@ -73,8 +73,8 @@
                 </span>
             </div>
             <div>
-                <strong class="text-base text-slate-900 block font-black"><?= esc($order['buyer_name']) ?></strong>
-                <p class="text-slate-500 font-mono text-[11px] mt-0.5">NPWP: <strong><?= esc($order['buyer_npwp'] ?? '-') ?></strong></p>
+                <strong class="text-base text-slate-900 block font-black"><?= esc(get_company_masked_name($order['customer_company_id'] ?? 0, 'buyer')) ?></strong>
+                <p class="text-slate-500 text-[11px] mt-0.5">Identitas perusahaan pembeli dilindungi sistem (Two-Way Blind AkuAda)</p>
             </div>
             <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-1">
                 <span class="text-slate-500 font-bold text-[10px] uppercase block tracking-wider">Alamat Lengkap Pengiriman:</span>
@@ -85,11 +85,14 @@
             <div class="flex flex-wrap items-center justify-between gap-2 pt-1 text-slate-600">
                 <div>
                     <span class="text-slate-400 block text-[10px]">PIC Lapangan Penerima:</span>
-                    <strong class="text-slate-900"><?= esc($order['buyer_pic'] ?? '-') ?></strong>
+                    <strong class="text-slate-900"><?= esc(mask_buyer_pic($order['customer_company_id'] ?? 0)) ?></strong>
                 </div>
                 <div>
-                    <span class="text-slate-400 block text-[10px]">No. Telepon / WA:</span>
-                    <strong class="font-mono text-blue-700"><?= esc($order['buyer_phone'] ?? '-') ?></strong>
+                    <span class="text-slate-400 block text-[10px]">Saluran Koordinasi:</span>
+                    <a href="<?= base_url('vendor/chat?key=order_' . (int)$order['id']) ?>" class="font-bold text-purple-700 hover:underline inline-flex items-center gap-1">
+                        <span class="material-symbols-outlined text-[14px]">forum</span>
+                        Live Chat PO AkuAda
+                    </a>
                 </div>
             </div>
             <?php if (!empty($order['customer_notes'])): ?>
@@ -341,7 +344,7 @@
                 $driverLink = !empty($token) ? base_url('delivery/' . $token) : '';
                 $cleanDriverPhone = preg_replace('/[^0-9]/', '', (string)($order['driver_phone'] ?? ''));
                 $waDriverPhone = str_starts_with($cleanDriverPhone, '0') ? ('62' . substr($cleanDriverPhone, 1)) : $cleanDriverPhone;
-                $waDriverMsg = "Halo " . ($order['driver_name'] ?: 'Driver') . ", berikut link update pengiriman untuk PO *" . ($order['po_number'] ?? $order['order_number']) . "* tujuan *" . ($order['buyer_name'] ?? '') . "*:\n\n" . $driverLink . "\n\nSilakan klik link di atas saat berangkat (OTW), saat tiba di lokasi, dan upload foto serah terima barang.";
+                $waDriverMsg = "Halo " . ($order['driver_name'] ?: 'Driver') . ", berikut link update pengiriman untuk PO *" . ($order['po_number'] ?? $order['order_number']) . "* tujuan *" . get_company_masked_name($order['customer_company_id'] ?? 0, 'buyer') . "*:\n\n" . $driverLink . "\n\nSilakan klik link di atas saat berangkat (OTW), saat tiba di lokasi, dan upload foto serah terima barang.";
             ?>
             <?php if ($isExpedition): ?>
                 <!-- Card Khusus: Pengiriman Ekspedisi / Kargo (Resi) -->
@@ -708,7 +711,7 @@
                     </div>
                     <div>
                         <h3 class="text-sm font-bold text-slate-900">Penilaian & Ulasan dari Pembeli (Buyer)</h3>
-                        <p class="text-[11px] text-slate-500">Diberikan oleh <strong><?= esc($review['buyer_name']) ?></strong> (<?= esc($order['buyer_name']) ?>)</p>
+                        <p class="text-[11px] text-slate-500">Diberikan oleh <strong><?= esc(get_company_masked_name($order['customer_company_id'] ?? 0, 'buyer')) ?></strong></p>
                     </div>
                 </div>
                 <span class="text-[11px] text-slate-400 font-mono"><?= date('d M Y, H:i', strtotime($review['created_at'])) . ' WIB' ?></span>
@@ -899,15 +902,15 @@
                 <span class="material-symbols-outlined text-[22px]">forum</span>
             </div>
             <div>
-                <strong class="text-slate-900 font-bold text-xs block">Saluran Koordinasi & Live Chat dengan Tim AkuAda</strong>
+                <strong class="text-slate-900 font-bold text-xs block">Saluran Diskusi Langsung Pesanan dengan Pembeli B2B (Tersamar)</strong>
                 <p class="text-slate-500 text-[11px] mt-0.5">
-                    Hubungi Tim AkuAda untuk koordinasi penyiapan pesanan, informasi serah terima barang (BAST), atau konfirmasi penagihan invoice vendor.
+                    Koordinasikan detail spesifikasi barang, varian, desain custom, dan jadwal kirim langsung dengan <strong><?= esc(get_company_masked_name($order['customer_company_id'] ?? 0, 'buyer')) ?></strong> (filter anti-bypass aktif).
                 </p>
             </div>
         </div>
-        <a href="<?= base_url('vendor/chat?key=admin_comp_' . $order['vendor_company_id']) ?>" class="px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs transition flex items-center gap-2 shadow-md shadow-blue-600/20 flex-shrink-0">
+        <a href="<?= base_url('vendor/chat?key=order_' . (int)$order['id']) ?>" class="px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs transition flex items-center gap-2 shadow-md shadow-blue-600/20 flex-shrink-0">
             <span class="material-symbols-outlined text-[18px]">chat</span>
-            <span>Buka Percakapan dengan AkuAda ↗</span>
+            <span>Buka Chat Pembeli PO ↗</span>
         </a>
     </div>
 </div>

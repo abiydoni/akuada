@@ -449,7 +449,7 @@ $creditShortfall    = max(0, $grandTotal - $availableCredit);
                         <div class="flex items-center gap-2 text-[11px] bg-purple-50 border border-purple-100 rounded-xl px-2.5 py-1.5 text-purple-900">
                             <span class="material-symbols-outlined text-[15px] text-purple-600 flex-shrink-0">storefront</span>
                             <div class="min-w-0">
-                                <strong class="block truncate"><?= esc((!empty($checkoutVendor['legal_type']) ? $checkoutVendor['legal_type'] . ' ' : '') . $checkoutVendor['company_name']) ?></strong>
+                                <strong class="block truncate"><?= esc(is_admin_session() ? ((!empty($checkoutVendor['legal_type']) ? $checkoutVendor['legal_type'] . ' ' : '') . $checkoutVendor['company_name']) : get_company_masked_name($checkoutVendor['id'] ?? 0, 'vendor')) ?></strong>
                                 <span class="text-[10px] text-purple-700">Pengiriman dari <?= esc($checkoutVendor['city'] ?? 'Indonesia') ?></span>
                             </div>
                         </div>

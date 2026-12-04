@@ -8,6 +8,7 @@
     $fee = $settings['fee'] ?? [];
     $inv = $settings['invoice'] ?? [];
     $des = $settings['design'] ?? [];
+    $chatSec = $settings['chat_security'] ?? [];
 
     $val = function(array $grp, string $key, string $default = '') {
         return $grp[$key]['setting_value'] ?? get_system_setting($key, $default);
@@ -50,6 +51,11 @@
                 class="settings-tab-btn px-3.5 py-2.5 rounded-xl text-xs font-bold transition flex items-center gap-2 text-slate-600 hover:bg-slate-100">
             <span class="material-symbols-outlined text-[18px]">description</span>
             <span>5. Invoice, Bank & TTD</span>
+        </button>
+        <button type="button" onclick="switchSettingsTab('tab-chat-security')" id="btn-tab-chat-security"
+                class="settings-tab-btn px-3.5 py-2.5 rounded-xl text-xs font-bold transition flex items-center gap-2 text-slate-600 hover:bg-slate-100">
+            <span class="material-symbols-outlined text-[18px]">shield_lock</span>
+            <span>6. Anti-Bypass Chat</span>
         </button>
     </div>
 
@@ -545,6 +551,45 @@
             </div>
         </div>
 
+        <!-- =========================================================
+             TAB 6: KEAMANAN CHAT, ANTI-BYPASS & KATA/WEB TERLARANG
+             ========================================================= -->
+        <div id="panel-tab-chat-security" class="settings-tab-panel hidden bg-white rounded-2xl p-6 border border-slate-200/80 shadow-sm space-y-5 text-xs">
+            <div class="flex items-center justify-between pb-3 border-b border-slate-100">
+                <div class="flex items-center gap-2">
+                    <span class="material-symbols-outlined text-rose-600">shield_lock</span>
+                    <div>
+                        <h2 class="text-sm font-bold text-slate-800">6. Proteksi Chat Langsung Buyer &harr; Vendor &amp; Filter Anti-Bypass</h2>
+                        <p class="text-[11px] text-slate-500">Mencegah kebocoran nomor HP/WA, email, rekening pribadi, nama perusahaan/PIC asli, serta nama website atau marketplace serupa.</p>
+                    </div>
+                </div>
+                <span class="px-2.5 py-0.5 rounded-full bg-rose-100 text-rose-800 text-[10px] font-bold">Two-Way Blind Guard</span>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div>
+                    <label class="block font-bold text-slate-700 mb-1">Status Filter Anti-Bypass Chat:</label>
+                    <?php $antiBypassOn = (string)$val($chatSec, 'chat_anti_bypass_enabled', '1'); ?>
+                    <select name="chat_anti_bypass_enabled" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white font-bold text-slate-800">
+                        <option value="1" <?= $antiBypassOn === '1' ? 'selected' : '' ?>>AKTIF — Blokir otomatis pesan yang mengandung kontak/link/nama web terlarang &amp; catat log</option>
+                        <option value="0" <?= $antiBypassOn === '0' ? 'selected' : '' ?>>NONAKTIF (Tidak disarankan)</option>
+                    </select>
+                </div>
+                <div class="p-3.5 rounded-xl bg-purple-50 border border-purple-200 text-[11px] text-purple-900 space-y-1">
+                    <strong class="font-bold block">Proteksi Otomatis yang Selalu Berjalan Saat Aktif:</strong>
+                    <p class="leading-relaxed">&bull; Deteksi nomor HP/WA (+62, 08xx, spasi/strip, leetspeak, ejaan angka)<br>&bull; Deteksi email, URL/domain eksternal, @username, nomor rekening bank<br>&bull; Deteksi nama PT/CV &amp; nama PIC asli dari database perusahaan</p>
+                </div>
+            </div>
+
+            <div>
+                <label class="block font-bold text-slate-700 mb-1">Daftar Nama Web / Marketplace Serupa, Sosmed &amp; Kata Terlarang (Pisahkan dengan koma):</label>
+                <textarea name="chat_forbidden_keywords" rows="5" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:border-purple-600 font-mono text-xs leading-relaxed"><?= esc($val($chatSec, 'chat_forbidden_keywords', get_default_chat_forbidden_keywords())) ?></textarea>
+                <p class="text-[11px] text-slate-500 mt-1">
+                    Tambahkan nama marketplace kompetitor, web serupa, aplikasi chat, atau kata kunci lain kapan saja (contoh: <code>tokopedia, shopee, ralali, indotrading, mbiz, instagram, tiktok, telegram</code>).
+                </p>
+            </div>
+        </div>
+
         <!-- Sticky / Bottom Save Action Bar -->
         <div class="bg-white rounded-2xl p-4 border border-slate-200/80 shadow-sm flex flex-wrap items-center justify-between gap-3">
             <div class="flex items-center gap-2 text-xs text-slate-500">
@@ -592,7 +637,7 @@ document.addEventListener('DOMContentLoaded', function() {
     const flashTab = '<?= esc(session()->getFlashdata('active_tab') ?? '') ?>';
     let hash = flashTab || window.location.hash.replace('#', '');
     if (hash === 'invoice-settings') hash = 'tab-invoice';
-    const validTabs = ['tab-general', 'tab-tax', 'tab-payment', 'tab-vendor', 'tab-invoice'];
+    const validTabs = ['tab-general', 'tab-tax', 'tab-payment', 'tab-vendor', 'tab-invoice', 'tab-chat-security'];
     if (validTabs.includes(hash)) {
         switchSettingsTab(hash);
     }

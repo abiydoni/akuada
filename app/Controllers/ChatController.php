@@ -4,6 +4,9 @@ namespace App\Controllers;
 
 use App\Models\OrderModel;
 use App\Models\OrderMessageModel;
+use App\Models\ProductModel;
+use App\Models\ChatViolationLogModel;
+use App\Libraries\ChatSecurityFilter;
 use CodeIgniter\Controller;
 
 class ChatController extends Controller
@@ -25,11 +28,66 @@ class ChatController extends Controller
         return redirect()->to('/customer/chat');
     }
 
+    /**
+     * Buka / mulai percakapan langsung Buyer -> Vendor (Identitas Tersamar) dari halaman detail produk
+     */
+    public function startProductChat(int $productId)
+    {
+        $productModel = new ProductModel();
+        $product = $productModel->find($productId);
+        if (!$product) {
+            session()->setFlashdata('error', 'Produk tidak ditemukan.');
+            return redirect()->to('/products');
+        }
+
+        $isLoggedIn = !empty(session('user_id')) || !empty(session('is_logged_in'));
+        $role = session('user_role') ?: (session('role') ?: '');
+        $buyerCompId = (int)session('company_id');
+
+        if (!$isLoggedIn || $role !== 'customer' || $buyerCompId <= 0) {
+            session()->setFlashdata('error', 'Silakan masuk menggunakan akun Corporate Buyer terlebih dahulu untuk langsung chat dengan Mitra Supplier mengenai produk ini.');
+            return redirect()->to('/auth/login');
+        }
+
+        $vendorCompId = (int)($product['vendor_company_id'] ?? 0);
+        if ($vendorCompId <= 0) {
+            session()->setFlashdata('error', 'Mitra supplier untuk produk ini belum tersedia.');
+            return redirect()->back();
+        }
+
+        $convKey = 'direct_b' . $buyerCompId . '_v' . $vendorCompId;
+        $messageModel = new OrderMessageModel();
+        $existing = $messageModel->where('conversation_key', $convKey)->first();
+
+        $productContextMsg = 'Halo, saya ingin menanyakan detail produk "' . $product['name'] . '" (SKU: ' . ($product['sku'] ?? '-') . '). Mohon informasi ketersediaan stok, varian, dan estimasi pengirimannya.';
+        $subject = 'Tanya Produk: ' . $product['name'];
+
+        if (!$existing) {
+            $messageModel->addMessage(
+                null,
+                (int)session('user_id'),
+                session('user_name') ?: 'PIC Procurement',
+                'customer',
+                session('company_name') ?: 'Corporate Buyer',
+                $productContextMsg,
+                null,
+                $convKey,
+                $buyerCompId,
+                $vendorCompId,
+                'vendor',
+                $subject,
+                $productId
+            );
+        }
+
+        return redirect()->to('/customer/chat?key=' . urlencode($convKey) . '&product_id=' . $productId);
+    }
+
     protected function getGuestKey(): string
     {
         $sessId = session_id();
         if (empty($sessId)) {
-            session(); // start session if not started
+            session();
             $sessId = session_id();
         }
         return 'guest_' . substr(md5($sessId ?: 'guest_cookie'), 0, 16);
@@ -44,17 +102,16 @@ class ChatController extends Controller
         $role = session('user_role') ?: (session('role') ?: 'guest');
         $companyId = (int)session('company_id');
 
-        // Admin has full oversight on all communications
+        // Admin hanya memiliki akses monitoring (read-only) untuk chat Buyer <-> Vendor
         if ($role === 'admin') {
             if (str_starts_with($key, 'order_')) {
                 $extractedOrderId = (int)str_replace('order_', '', $key);
+                return true;
             }
-            return true;
-        }
-
-        // Guest access to their own support thread
-        if (str_starts_with($key, 'guest_')) {
-            return ($key === $this->getGuestKey());
+            if (str_starts_with($key, 'direct_')) {
+                return true;
+            }
+            return false;
         }
 
         if (!$isLoggedIn) {
@@ -78,20 +135,26 @@ class ChatController extends Controller
         }
 
         if (str_starts_with($key, 'direct_')) {
-            if ($role === 'customer' || $role === 'vendor') {
-                return false; // Buyer dan Vendor hanya boleh berkomunikasi dengan tim AkuAda
+            $parsed = OrderMessageModel::parseDirectKey($key);
+            if (!$parsed) {
+                return false;
             }
-            $parts = explode('_', $key);
-            $c1 = isset($parts[1]) ? (int)$parts[1] : 0;
-            $c2 = isset($parts[2]) ? (int)$parts[2] : 0;
-            return ($companyId === $c1 || $companyId === $c2);
+            if (isset($parsed['buyer_id'], $parsed['vendor_id'])) {
+                if ($role === 'customer' && $companyId === $parsed['buyer_id']) {
+                    return true;
+                }
+                if ($role === 'vendor' && $companyId === $parsed['vendor_id']) {
+                    return true;
+                }
+                return false;
+            }
+            if (isset($parsed['c1'], $parsed['c2'])) {
+                return ($companyId === $parsed['c1'] || $companyId === $parsed['c2']);
+            }
+            return false;
         }
 
-        if (str_starts_with($key, 'admin_comp_')) {
-            $targetCompId = (int)str_replace('admin_comp_', '', $key);
-            return ($companyId === $targetCompId);
-        }
-
+        // Saluran admin_comp_ & guest_ ditutup di Live Chat — komunikasi ke AkuAda melalui Pusat Bantuan & Tiket Resolusi
         return false;
     }
 
@@ -106,37 +169,11 @@ class ChatController extends Controller
         $messageModel = new OrderMessageModel();
 
         if (!$isLoggedIn) {
-            $guestKey = $this->getGuestKey();
-            $recentMsgs = $messageModel->getMessagesByConversation($guestKey);
-            $lastMsg = !empty($recentMsgs) ? end($recentMsgs) : null;
-            $savedGuestName = session('guest_name') ?? '';
-            $savedGuestCompany = session('guest_company') ?? '';
-
             return $this->response->setJSON([
-                'status'        => 'success',
-                'is_logged_in'  => false,
-                'guest_key'     => $guestKey,
-                'guest_name'    => $savedGuestName,
-                'guest_company' => $savedGuestCompany,
-                'threads'       => [
-                    [
-                        'key'                => $guestKey,
-                        'order_id'           => null,
-                        'order_number'       => null,
-                        'po_number'          => null,
-                        'title'              => 'Live Chat CS AkuAda Platform',
-                        'counterparty_name'  => 'Official Support AkuAda',
-                        'counterparty_role'  => 'admin',
-                        'counterparty_badge' => 'Superadmin CS',
-                        'last_message'       => $lastMsg ? $lastMsg['message'] : 'Halo! Ada yang bisa tim AkuAda bantu untuk kebutuhan pengadaan perusahaan Anda?',
-                        'last_sender'        => $lastMsg ? $lastMsg['sender_name'] : 'AkuAda CS',
-                        'last_sender_role'   => 'admin',
-                        'last_message_at'    => $lastMsg ? $lastMsg['created_at'] : date('Y-m-d H:i:s'),
-                        'time_formatted'     => 'Online',
-                        'date_formatted'     => date('d M Y'),
-                        'unread_count'       => 0,
-                    ]
-                ]
+                'status'          => 'success',
+                'is_logged_in'    => false,
+                'help_center_url' => base_url('help-center'),
+                'threads'         => [],
             ]);
         }
 
@@ -169,31 +206,34 @@ class ChatController extends Controller
         $messageModel = new OrderMessageModel();
         $messages = $messageModel->getMessagesByConversation($key);
 
-        // Fallback if key is order_X and no messages by key yet, check by order_id
         if (empty($messages) && $orderId) {
             $messages = $messageModel->getMessagesByOrder($orderId);
         }
 
-        // Mark incoming messages as read
-        $currentRole = session('role') ?? 'customer';
+        // Mark incoming messages as read (Admin hanya monitoring read-only, tidak menandai pesan buyer/vendor sebagai terbaca)
+        $currentRole = session('user_role') ?: (session('role') ?: 'customer');
         $currentUserId = (int)session('user_id');
-        $messageModel->markAsReadByConversation($key, $currentRole, $currentUserId);
+        if ($currentRole !== 'admin') {
+            $messageModel->markAsReadByConversation($key, $currentRole, $currentUserId);
+        }
 
         $formatted = [];
         foreach ($messages as $m) {
             $isMe = false;
-            if (session('is_logged_in')) {
+            if (session('is_logged_in') || !empty(session('user_id'))) {
                 $isMe = ((int)$m['sender_user_id'] === $currentUserId && $m['sender_role'] === $currentRole);
             } else {
                 $isMe = ($m['sender_role'] === 'guest' || $m['sender_role'] === 'customer');
             }
 
+            $maskedSender = OrderMessageModel::maskSenderForViewer($m, $currentRole);
+
             $formatted[] = [
                 'id'                  => (int)$m['id'],
                 'sender_user_id'      => (int)$m['sender_user_id'],
-                'sender_name'         => $m['sender_name'],
+                'sender_name'         => $maskedSender['sender_name'],
                 'sender_role'         => $m['sender_role'],
-                'sender_company_name' => $m['sender_company_name'] ?? '',
+                'sender_company_name' => $maskedSender['sender_company_name'],
                 'message'             => nl2br(esc($m['message'])),
                 'raw_message'         => $m['message'],
                 'attachment_path'     => !empty($m['attachment_path']) ? base_url($m['attachment_path']) : null,
@@ -215,83 +255,130 @@ class ChatController extends Controller
     }
 
     /**
-     * Send a new message
+     * Send a new message (with strict server-side Anti-Bypass & Identity Leak Protection)
      */
     public function sendMessage()
     {
         $isLoggedIn = !empty(session('user_id')) || !empty(session('is_logged_in'));
-        $rawKey = $this->request->getPost('conversation_key');
+        $rawKey = trim((string)$this->request->getPost('conversation_key'));
         $rawOrderId = $this->request->getPost('order_id');
+        $productId = $this->request->getPost('product_id') ? (int)$this->request->getPost('product_id') : null;
         $message = trim((string)$this->request->getPost('message'));
 
         if (!$isLoggedIn) {
-            $guestKey = $this->getGuestKey();
-            $key = $guestKey;
-            $orderId = null;
-            $userId = null;
-            
-            $inputName = trim((string)$this->request->getPost('guest_name'));
-            $inputCompany = trim((string)$this->request->getPost('guest_company'));
+            return $this->response->setStatusCode(401)->setJSON([
+                'status'  => 'error',
+                'message' => 'Silakan masuk terlebih dahulu untuk chat langsung dengan Penjual, atau buka Pusat Bantuan AkuAda.'
+            ]);
+        }
 
-            if (!empty($inputName)) {
-                session()->set('guest_name', $inputName);
-            }
-            if (!empty($inputCompany)) {
-                session()->set('guest_company', $inputCompany);
-            }
+        $companyId = session('company_id') ? (int)session('company_id') : null;
+        $userRole = session('user_role') ?: (session('role') ?: 'customer');
+        $userId = session('user_id') ? (int)session('user_id') : null;
+        $userName = session('user_name') ?: 'Pengguna';
+        $companyName = session('company_name') ?: 'Perusahaan';
+        $subject = $this->request->getPost('subject') ?: null;
 
-            $userName = trim((string)(session('guest_name') ?: $inputName));
-            $companyName = trim((string)(session('guest_company') ?: $inputCompany));
+        // Admin hanya bersifat monitoring (read-only) di Live Chat; komunikasi resmi dilakukan di Pusat Bantuan / Tiket Resolusi
+        if ($userRole === 'admin') {
+            return $this->response->setStatusCode(403)->setJSON([
+                'status'  => 'error',
+                'message' => 'Mode Monitoring: Admin AkuAda hanya memantau percakapan Buyer & Vendor di Live Chat. Gunakan menu Tiket Bantuan & Resolusi untuk komunikasi resmi dengan pengguna.'
+            ]);
+        }
 
-            if (empty($userName) || empty($companyName)) {
-                return $this->response->setStatusCode(400)->setJSON([
-                    'status'  => 'error',
-                    'message' => 'Mohon lengkapi Nama Anda (PIC) dan Nama Perusahaan / PT terlebih dahulu agar balasan Tim AkuAda dapat terarah.'
-                ]);
-            }
-
-            $userRole = 'guest';
-            $companyId = null;
-            $receiverRole = 'admin';
-            $receiverCompanyId = null;
-            $subject = 'Inquiry: ' . $companyName . ' (' . $userName . ')';
+        // Tentukan conversation_key yang valid (hanya order_* atau direct_*)
+        if (!empty($rawKey)) {
+            $key = $rawKey;
+        } elseif (!empty($rawOrderId) && is_numeric($rawOrderId)) {
+            $key = 'order_' . (int)$rawOrderId;
         } else {
-            $companyId = session('company_id') ? (int)session('company_id') : null;
-            $userRole = session('user_role') ?: (session('role') ?: 'customer');
+            return $this->response->setStatusCode(400)->setJSON([
+                'status'  => 'error',
+                'message' => 'Live Chat khusus untuk diskusi langsung Buyer & Penjual. Untuk menghubungi Tim AkuAda, silakan gunakan menu Pusat Bantuan & Tiket Resolusi.'
+            ]);
+        }
 
-            if ($userRole !== 'admin') {
-                // Seluruh obrolan Buyer dan Vendor adalah personal 1-on-1 dengan AkuAda
-                $key = 'admin_comp_' . $companyId;
-            } elseif (!empty($rawKey)) {
-                $key = $rawKey;
-            } else {
-                return $this->response->setStatusCode(400)->setJSON([
-                    'status'  => 'error',
-                    'message' => 'Tujuan percakapan tidak valid.'
-                ]);
+        if (str_starts_with($key, 'admin_comp_') || str_starts_with($key, 'guest_')) {
+            return $this->response->setStatusCode(403)->setJSON([
+                'status'  => 'error',
+                'message' => 'Tidak dapat chat langsung ke AkuAda di Live Chat. Silakan ajukan pertanyaan atau laporan melalui Pusat Bantuan & Tiket Resolusi AkuAda.'
+            ]);
+        }
+
+        $orderId = null;
+        if (!$this->checkConversationAccess($key, $orderId)) {
+            return $this->response->setStatusCode(403)->setJSON([
+                'status'  => 'error',
+                'message' => 'Akses pengiriman pesan tidak diizinkan.'
+            ]);
+        }
+
+        // Tentukan penerima otomatis berdasarkan conversation_key
+        $receiverCompanyId = $this->request->getPost('receiver_company_id') ? (int)$this->request->getPost('receiver_company_id') : null;
+        $receiverRole = $this->request->getPost('receiver_role') ?: null;
+
+        if (str_starts_with($key, 'order_')) {
+            $ord = (new OrderModel())->find($orderId);
+            if ($ord) {
+                if ($userRole === 'customer') {
+                    $receiverRole = 'vendor';
+                    $receiverCompanyId = (int)$ord['vendor_company_id'];
+                } elseif ($userRole === 'vendor') {
+                    $receiverRole = 'customer';
+                    $receiverCompanyId = (int)$ord['customer_company_id'];
+                }
+                if (empty($subject)) {
+                    $subject = 'Diskusi PO #' . ($ord['po_number'] ?: $ord['order_number']);
+                }
             }
-
-            $orderId = null;
-            if (!$this->checkConversationAccess($key, $orderId)) {
-                return $this->response->setStatusCode(403)->setJSON([
-                    'status'  => 'error',
-                    'message' => 'Akses pengiriman pesan tidak diizinkan.'
-                ]);
+        } elseif (str_starts_with($key, 'direct_')) {
+            $parsed = OrderMessageModel::parseDirectKey($key);
+            if ($parsed && isset($parsed['buyer_id'], $parsed['vendor_id'])) {
+                if ($userRole === 'customer') {
+                    $receiverRole = 'vendor';
+                    $receiverCompanyId = $parsed['vendor_id'];
+                } elseif ($userRole === 'vendor') {
+                    $receiverRole = 'customer';
+                    $receiverCompanyId = $parsed['buyer_id'];
+                }
             }
+        }
 
-            $userId = session('user_id') ? (int)session('user_id') : null;
-            $userName = session('user_name') ?: 'Pengguna';
-            $userRole = session('user_role') ?: (session('role') ?: 'customer');
-            $companyId = session('company_id') ? (int)session('company_id') : null;
-            $companyName = session('company_name') ?: ($userRole === 'admin' ? 'Superadmin Platform AkuAda' : 'Perusahaan');
-            $receiverCompanyId = $this->request->getPost('receiver_company_id') ? (int)$this->request->getPost('receiver_company_id') : null;
-            $receiverRole = $this->request->getPost('receiver_role') ?: null;
-            $subject = $this->request->getPost('subject') ?: null;
+        // === STRICT SERVER-SIDE ANTI-BYPASS & IDENTITY PROTECTION FILTER ===
+        // Berlaku untuk semua chat langsung Buyer <-> Vendor (dan seluruh non-admin kecuali jika admin menonaktifkan)
+        if ($message !== '' && $userRole !== 'admin') {
+            $filterResult = ChatSecurityFilter::inspect($message, [
+                'sender_role'         => $userRole,
+                'sender_company_id'   => $companyId,
+                'receiver_company_id' => $receiverCompanyId,
+            ]);
 
-            if ($userRole === 'customer' || $userRole === 'vendor') {
-                // Khusus buyer dan vendor, lawan chat selalu tim AkuAda CS / Superadmin
-                $receiverRole = 'admin';
-                $receiverCompanyId = null;
+            if (!$filterResult['allowed']) {
+                try {
+                    $violationModel = new ChatViolationLogModel();
+                    $violationModel->logViolation([
+                        'conversation_key'    => $key,
+                        'order_id'            => $orderId,
+                        'sender_user_id'      => $userId,
+                        'sender_company_id'   => $companyId,
+                        'sender_role'         => $userRole,
+                        'sender_name'         => $userName,
+                        'sender_company_name' => $companyName,
+                        'original_message'    => $message,
+                        'violation_types'     => $filterResult['violations'],
+                        'matched_terms'       => $filterResult['matched'],
+                        'action_taken'        => 'blocked',
+                    ]);
+                } catch (\Throwable $e) {
+                    // Tetap blokir pesan meski log gagal ditulis
+                }
+
+                return $this->response->setStatusCode(422)->setJSON([
+                    'status'          => 'blocked',
+                    'message'         => $filterResult['reason'],
+                    'violation_types' => $filterResult['violations'],
+                ]);
             }
         }
 
@@ -300,9 +387,11 @@ class ChatController extends Controller
         if ($file && $file->isValid() && !$file->hasMoved()) {
             $ext = strtolower($file->getClientExtension());
             $allowedExts = ['pdf', 'png', 'jpg', 'jpeg', 'webp', 'zip', 'rar', 'ai', 'cdr', 'psd', 'svg'];
-            if (in_array($ext, $allowedExts)) {
+            if (in_array($ext, $allowedExts, true)) {
                 $uploadDir = FCPATH . 'uploads/designs';
-                if (!is_dir($uploadDir)) mkdir($uploadDir, 0775, true);
+                if (!is_dir($uploadDir)) {
+                    mkdir($uploadDir, 0775, true);
+                }
                 $newFileName = 'chat_file_' . date('YmdHis') . '_' . bin2hex(random_bytes(3)) . '.' . $ext;
                 $file->move($uploadDir, $newFileName);
                 $attachmentPath = 'uploads/designs/' . $newFileName;
@@ -333,7 +422,8 @@ class ChatController extends Controller
             $companyId,
             $receiverCompanyId,
             $receiverRole,
-            $subject
+            $subject,
+            $productId
         );
 
         return $this->response->setJSON([
@@ -356,7 +446,6 @@ class ChatController extends Controller
 
     /**
      * Realtime Polling API for Live Notifications & Sound Alerts
-     * Returns: unread chat count, latest unread message, latest order info
      */
     public function realtimeCheck()
     {
@@ -371,80 +460,45 @@ class ChatController extends Controller
         $totalOrders = 0;
 
         if (!$isLoggedIn) {
-            $guestKey = $this->getGuestKey();
-            $unreadCount = $db->table('order_messages')
-                ->where('conversation_key', $guestKey)
-                ->where('sender_role !=', 'guest')
-                ->where('is_read', 0)
-                ->countAllResults();
-
-            if ($unreadCount > 0) {
-                $msgRow = $db->table('order_messages')
-                    ->where('conversation_key', $guestKey)
-                    ->where('sender_role !=', 'guest')
-                    ->where('is_read', 0)
-                    ->orderBy('id', 'DESC')
-                    ->get(1)->getRowArray();
-                if ($msgRow) {
-                    $latestMessage = [
-                        'id'               => (int)$msgRow['id'],
-                        'sender_name'      => $msgRow['sender_name'],
-                        'sender_role'      => $msgRow['sender_role'],
-                        'message'          => $msgRow['message'],
-                        'conversation_key' => $guestKey,
-                        'created_at'       => $msgRow['created_at'],
-                        'time_formatted'   => date('H:i', strtotime($msgRow['created_at'])),
-                    ];
-                }
-            }
+            // Tamu tidak menggunakan Live Chat; komunikasi resmi lewat Pusat Bantuan
+            $unreadCount = 0;
         } else {
-            // Logged in: Admin, Vendor, or Customer
             $messageModel = new OrderMessageModel();
             $threads = $messageModel->getConversationsList($role, $companyId);
-            
-            // Total unread from accessible threads
-            foreach ($threads as $t) {
-                $unreadCount += (int)($t['unread_count'] ?? 0);
-            }
 
-            // Find latest unread message for notification alert
-            if ($unreadCount > 0) {
-                $builder = $db->table('order_messages');
-                $builder->where('sender_role !=', $role)->where('is_read', 0);
-
-                if ($role === 'vendor' && $companyId) {
-                    $keys = array_column($threads, 'key');
-                    if (!empty($keys)) {
-                        $builder->whereIn('conversation_key', $keys);
-                    } else {
-                        $builder->where('conversation_key', 'admin_comp_' . $companyId);
-                    }
-                } elseif ($role === 'customer' && $companyId) {
-                    $keys = array_column($threads, 'key');
-                    if (!empty($keys)) {
-                        $builder->whereIn('conversation_key', $keys);
-                    } else {
-                        $builder->where('conversation_key', 'admin_comp_' . $companyId);
-                    }
+            // Admin bersifat Monitoring (Read-Only), tidak memiliki unread chat langsung
+            if ($role !== 'admin') {
+                foreach ($threads as $t) {
+                    $unreadCount += (int)($t['unread_count'] ?? 0);
                 }
 
-                $msgRow = $builder->orderBy('id', 'DESC')->get(1)->getRowArray();
-                if ($msgRow) {
-                    $latestMessage = [
-                        'id'                  => (int)$msgRow['id'],
-                        'sender_name'         => $msgRow['sender_name'],
-                        'sender_role'         => $msgRow['sender_role'],
-                        'sender_company_name' => $msgRow['sender_company_name'] ?? '',
-                        'message'             => $msgRow['message'],
-                        'conversation_key'    => $msgRow['conversation_key'] ?? ('order_' . $msgRow['order_id']),
-                        'order_id'            => $msgRow['order_id'],
-                        'created_at'          => $msgRow['created_at'],
-                        'time_formatted'      => date('H:i', strtotime($msgRow['created_at'])),
-                    ];
+                if ($unreadCount > 0) {
+                    $keys = array_column($threads, 'key');
+                    if (!empty($keys)) {
+                        $builder = $db->table('order_messages');
+                        $builder->where('sender_role !=', $role)
+                            ->where('is_read', 0)
+                            ->whereIn('conversation_key', $keys);
+
+                        $msgRow = $builder->orderBy('id', 'DESC')->get(1)->getRowArray();
+                        if ($msgRow) {
+                            $maskedSender = OrderMessageModel::maskSenderForViewer($msgRow, $role);
+                            $latestMessage = [
+                                'id'                  => (int)$msgRow['id'],
+                                'sender_name'         => $maskedSender['sender_name'],
+                                'sender_role'         => $msgRow['sender_role'],
+                                'sender_company_name' => $maskedSender['sender_company_name'],
+                                'message'             => $msgRow['message'],
+                                'conversation_key'    => $msgRow['conversation_key'] ?? ('order_' . $msgRow['order_id']),
+                                'order_id'            => $msgRow['order_id'],
+                                'created_at'          => $msgRow['created_at'],
+                                'time_formatted'      => date('H:i', strtotime($msgRow['created_at'])),
+                            ];
+                        }
+                    }
                 }
             }
 
-            // Realtime Order check
             $orderBuilder = $db->table('orders o')
                 ->select('o.*, cb.company_name as buyer_name, cv.company_name as vendor_name')
                 ->join('companies cb', 'cb.id = o.customer_company_id', 'left')
@@ -460,12 +514,19 @@ class ChatController extends Controller
             $orderRow = $orderBuilder->orderBy('o.id', 'DESC')->get(1)->getRowArray();
 
             if ($orderRow) {
+                $dispBuyer = ($role === 'vendor')
+                    ? get_company_masked_name((int)$orderRow['customer_company_id'], 'buyer')
+                    : ($orderRow['buyer_name'] ?? 'Buyer');
+                $dispVendor = ($role === 'customer')
+                    ? get_company_masked_name((int)$orderRow['vendor_company_id'], 'vendor')
+                    : ($orderRow['vendor_name'] ?? 'Vendor');
+
                 $latestOrder = [
                     'id'           => (int)$orderRow['id'],
                     'order_number' => $orderRow['order_number'],
                     'po_number'    => $orderRow['po_number'] ?? $orderRow['order_number'],
-                    'buyer_name'   => $orderRow['buyer_name'] ?? 'Buyer',
-                    'vendor_name'  => $orderRow['vendor_name'] ?? 'Vendor',
+                    'buyer_name'   => $dispBuyer,
+                    'vendor_name'  => $dispVendor,
                     'total_amount' => (float)$orderRow['total_amount'],
                     'order_status' => $orderRow['order_status'],
                     'created_at'   => $orderRow['created_at'],

@@ -125,7 +125,7 @@
                                 </a>
                             </td>
                             <td class="px-4 py-3.5 align-top">
-                                <div class="font-bold text-slate-800"><?= esc($o['buyer_name']) ?></div>
+                                <div class="font-bold text-slate-800"><?= esc(get_company_masked_name($o['customer_company_id'] ?? 0, 'buyer')) ?></div>
                                 <div class="mt-1"><?= badge_order_status($o['order_status']) ?></div>
                             </td>
                             <td class="px-4 py-3.5 align-top text-center">

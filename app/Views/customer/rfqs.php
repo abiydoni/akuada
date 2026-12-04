@@ -40,7 +40,7 @@
                             <strong class="text-slate-900 text-sm leading-snug break-words"><?= esc($rfq['title']) ?></strong>
                         </div>
                         <p class="text-slate-500">
-                            Vendor Dituju: <strong><?= esc($rfq['vendor_name'] ?? 'Terbuka Untuk Semua Mitra') ?></strong> | 
+                            Vendor Dituju: <strong><?= !empty($rfq['vendor_company_id']) ? esc(get_company_masked_name($rfq['vendor_company_id'], 'vendor')) : 'Terbuka Untuk Semua Mitra' ?></strong> | 
                             Target Serah Terima: <strong><?= date('d M Y', strtotime($rfq['target_delivery_date'])) ?></strong>
                         </p>
                     </div>

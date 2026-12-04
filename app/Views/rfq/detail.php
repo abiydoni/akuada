@@ -109,13 +109,13 @@
                 
                 <div class="space-y-1">
                     <span class="text-slate-400 text-[11px] block">Pemohon (Corporate Buyer):</span>
-                    <strong class="text-slate-900 block"><?= esc($rfq['buyer_name']) ?></strong>
-                    <span class="text-slate-500 block">PIC: <?= esc($rfq['buyer_pic']) ?> (<?= esc($rfq['buyer_phone']) ?>)</span>
+                    <strong class="text-slate-900 block"><?= esc(is_admin_session() ? ($rfq['buyer_name'] ?? '-') : get_company_masked_name($rfq['customer_company_id'] ?? 0, 'buyer')) ?></strong>
+                    <span class="text-slate-500 block">PIC: <?= esc(is_admin_session() ? (($rfq['buyer_pic'] ?? '-') . ' (' . ($rfq['buyer_phone'] ?? '-') . ')') : mask_buyer_pic($rfq['customer_company_id'] ?? 0)) ?></span>
                 </div>
 
                 <div class="space-y-1 pt-3 border-t border-slate-100">
                     <span class="text-slate-400 text-[11px] block">Penyedia (Vendor Dituju):</span>
-                    <strong class="text-purple-900 block"><?= esc($rfq['vendor_name'] ?? 'Terbuka Untuk Semua Mitra Resmi') ?></strong>
+                    <strong class="text-purple-900 block"><?= !empty($rfq['vendor_company_id']) ? esc(is_admin_session() ? ($rfq['vendor_name'] ?? '-') : get_company_masked_name($rfq['vendor_company_id'], 'vendor')) : 'Terbuka Untuk Semua Mitra Resmi' ?></strong>
                 </div>
 
                 <div class="space-y-1 pt-3 border-t border-slate-100">

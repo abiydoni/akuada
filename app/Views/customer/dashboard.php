@@ -198,7 +198,7 @@
                                 <span class="text-[11px] text-slate-400 font-mono block mt-0.5"><?= date('d/m/Y', strtotime($o['created_at'])) ?></span>
                             </td>
                             <td class="px-4 py-3.5 align-top">
-                                <div class="font-bold text-slate-900 leading-snug break-words"><?= esc($o['vendor_name']) ?></div>
+                                <div class="font-bold text-slate-900 leading-snug break-words"><?= esc(get_company_masked_name($o['vendor_company_id'] ?? 0, 'vendor')) ?></div>
                                 <div class="text-[11px] text-slate-500 font-mono mt-0.5">
                                     BAST: <?= !empty($o['bast_number']) ? esc($o['bast_number']) : '<span class="text-slate-400 italic">Belum Terbit</span>' ?>
                                 </div>

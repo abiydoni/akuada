@@ -150,17 +150,17 @@
             <div class="akuada-card p-5 hover:border-blue-300 transition relative overflow-hidden group">
                 <div class="absolute top-0 right-0 w-24 h-24 bg-gradient-to-bl from-purple-500/10 to-transparent rounded-bl-full pointer-events-none"></div>
                 <div class="flex items-start gap-3.5">
-                    <div class="w-12 h-12 rounded-xl bg-gradient-to-br from-purple-600 to-blue-600 text-white flex items-center justify-center font-bold text-lg shadow-md flex-shrink-0">
-                        <?= substr($vendor['company_name'], 3, 2) ?>
+                    <div class="w-12 h-12 rounded-xl bg-gradient-to-br from-purple-600 to-blue-600 text-white flex items-center justify-center font-bold text-base shadow-md flex-shrink-0">
+                        <?= esc(mask_vendor_initials($vendor['id'])) ?>
                     </div>
                     <div class="flex-1 min-w-0">
                         <div class="flex items-center gap-1.5">
-                            <h3 class="font-bold text-slate-900 text-sm truncate"><?= esc($vendor['company_name']) ?></h3>
+                            <h3 class="font-bold text-slate-900 text-sm truncate"><?= esc(get_company_masked_name($vendor['id'], 'vendor')) ?></h3>
                             <?php if ($vendor['is_verified']): ?>
                                 <span class="material-symbols-outlined text-[16px] text-blue-600" title="Terverifikasi Resmi">verified</span>
                             <?php endif; ?>
                         </div>
-                        <p class="text-[11px] text-slate-500 mt-0.5">NPWP: <?= esc($vendor['npwp'] ?? 'Terdaftar') ?></p>
+                        <p class="text-[11px] text-slate-500 mt-0.5">Legalitas: Terverifikasi NIB &amp; NPWP Resmi</p>
                         <p class="text-[11px] text-slate-500">📍 <?= esc($vendor['city'] ?? 'Jakarta') ?></p>
                     </div>
                 </div>
@@ -272,7 +272,7 @@
 
                         <!-- Vendor info -->
                         <div class="text-[10px] text-slate-500 pt-1.5 border-t border-slate-100 flex items-center justify-between gap-1">
-                            <span class="truncate font-medium text-slate-700"><?= esc($product['vendor_name']) ?></span>
+                            <span class="truncate font-medium text-slate-700"><?= esc(get_company_masked_name($product['vendor_company_id'] ?? 0, 'vendor')) ?></span>
                             <span class="bg-slate-100 px-1.5 py-0.5 rounded text-slate-600 font-medium flex-shrink-0">Ready</span>
                         </div>
                     </div>

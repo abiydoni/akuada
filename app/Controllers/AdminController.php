@@ -1592,6 +1592,8 @@ class AdminController extends BaseController
                     if (in_array($key, ['max_unpaid_notes_limit', 'default_shipping_amount', 'default_credit_limit', 'max_credit_limit', 'credit_step_amount'])) $type = 'number';
                 } elseif (str_starts_with($key, 'inv_')) {
                     $group = 'invoice';
+                } elseif (str_starts_with($key, 'chat_')) {
+                    $group = 'chat_security';
                 }
 
                 $settingModel->updateValue($key, $value, $group, $type);
@@ -1954,11 +1956,17 @@ class AdminController extends BaseController
         $companies = (new \App\Models\CompanyModel())->findAll();
         $orders = (new \App\Models\OrderModel())->orderBy('id', 'DESC')->findAll(30);
 
+        $violationModel = new \App\Models\ChatViolationLogModel();
+        $violationLogs  = $violationModel->getRecentLogs(50);
+        $violationStats = $violationModel->getViolationStats();
+
         return view('admin/chat', [
-            'title'     => 'Pusat Pesan & Chat Pengadaan - Superadmin AkuAda',
-            'threads'   => $threads,
-            'companies' => $companies,
-            'orders'    => $orders,
+            'title'          => 'Pusat Pesan, Pantau Chat & Anti-Bypass - Superadmin AkuAda',
+            'threads'        => $threads,
+            'companies'      => $companies,
+            'orders'         => $orders,
+            'violationLogs'  => $violationLogs,
+            'violationStats' => $violationStats,
         ]);
     }
 
@@ -2069,12 +2077,12 @@ class AdminController extends BaseController
             $msgModel->addMessage(
                 $orderId,
                 (int)session('user_id'),
-                session('user_name') ?? 'Tim Pengadaan AkuAda',
+                'Sistem Pengadaan AkuAda',
                 'admin',
-                'Superadmin Platform AkuAda',
-                "🎨 [Instruksi Desain PO #{$order['po_number']}] Tim AkuAda telah meneruskan file & spesifikasi desain resmi untuk pesanan ini. Silakan unduh di halaman Detail PO dan unggah hasil Mockup/Dummy sebelum produksi massal.\nInstruksi: " . ($designNotesVendor ?: ($order['design_specs'] ?? '-')),
+                'Sistem Platform AkuAda',
+                "🎨 [Update Sistem Desain PO #{$order['po_number']}] File & spesifikasi desain resmi telah tersedia di halaman Detail PO. Silakan unggah hasil Mockup/Dummy sebelum produksi massal.\nInstruksi: " . ($designNotesVendor ?: ($order['design_specs'] ?? '-')),
                 $designFileVendor,
-                'admin_comp_' . (int)$order['vendor_company_id'],
+                'order_' . (int)$orderId,
                 null,
                 (int)$order['vendor_company_id'],
                 'vendor',
@@ -2128,18 +2136,18 @@ class AdminController extends BaseController
             session('user_name') ?? 'Superadmin AkuAda'
         );
 
-        // Kirim notifikasi ke ruang chat personal Buyer <-> AkuAda
+        // Kirim notifikasi sistem ke ruang chat PO
         if (!empty($order['customer_company_id'])) {
             $msgModel = new OrderMessageModel();
             $msgModel->addMessage(
                 $orderId,
                 (int)session('user_id'),
-                session('user_name') ?? 'Tim Pengadaan AkuAda',
+                'Sistem Pengadaan AkuAda',
                 'admin',
-                'Superadmin Platform AkuAda',
-                "✨ [Preview Mockup Desain PO #{$order['po_number']}] Tim AkuAda telah mengunggah hasil Mockup Pra-Produksi pesanan Anda. Silakan buka halaman Detail PO untuk meninjau dan klik 'Setujui Desain (ACC Produksi)'.\nCatatan: " . ($mockupNotes ?: '-'),
+                'Sistem Platform AkuAda',
+                "✨ [Update Sistem Mockup PO #{$order['po_number']}] Hasil Mockup Pra-Produksi telah tersedia. Silakan buka halaman Detail PO untuk meninjau dan klik 'Setujui Desain (ACC Produksi)'.\nCatatan: " . ($mockupNotes ?: '-'),
                 $mockupFileBuyer,
-                'admin_comp_' . (int)$order['customer_company_id'],
+                'order_' . (int)$orderId,
                 null,
                 (int)$order['customer_company_id'],
                 'customer',

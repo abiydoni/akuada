@@ -1473,7 +1473,7 @@ class VendorController extends BaseController
             session('user_name') ?? 'Mitra Vendor'
         );
 
-        // Kirim notifikasi ke ruang chat Vendor <-> AkuAda
+        // Kirim notifikasi ke ruang chat PO Buyer <-> Vendor
         $msgModel = new OrderMessageModel();
         $msgModel->addMessage(
             $orderId,
@@ -1481,12 +1481,12 @@ class VendorController extends BaseController
             session('user_name') ?? 'Mitra Vendor',
             'vendor',
             session('company_name') ?? 'Mitra Vendor',
-            "📐 [Mockup Pra-Produksi PO #{$order['po_number']}] Kami telah mengunggah file Mockup/Sample desain untuk diperiksa Tim AkuAda dan diteruskan ke pihak pemesan.\nCatatan: " . ($mockupNotes ?: '-'),
+            "📐 [Mockup Pra-Produksi PO #{$order['po_number']}] Kami telah mengunggah file Mockup/Sample desain untuk ditinjau dan disetujui (ACC) sebelum produksi massal.\nCatatan: " . ($mockupNotes ?: '-'),
             $mockupFileVendor,
-            'admin_comp_' . (int)$vendorId,
+            'order_' . (int)$orderId,
             (int)$vendorId,
-            null,
-            'admin',
+            !empty($order['customer_company_id']) ? (int)$order['customer_company_id'] : null,
+            'customer',
             'Mockup PO #' . $order['po_number']
         );
 

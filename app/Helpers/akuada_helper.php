@@ -1003,3 +1003,130 @@ if (!function_exists('get_expedition_tracking_url')) {
     }
 }
 
+/* =====================================================================
+ * IDENTITY SHIELD (TWO-WAY BLIND MASKING) HELPERS
+ * Menutup identitas asli Vendor ke Buyer dan identitas asli Buyer ke Vendor.
+ * Superadmin AkuAda tetap melihat seluruh identitas asli.
+ * ===================================================================== */
+
+if (!function_exists('is_admin_session')) {
+    function is_admin_session(): bool
+    {
+        $role = session('user_role') ?: (session('role') ?: '');
+        return $role === 'admin';
+    }
+}
+
+if (!function_exists('mask_vendor_name')) {
+    /**
+     * Nama publik tersamar untuk Vendor yang dilihat oleh Buyer & pengunjung web.
+     */
+    function mask_vendor_name($vendorCompanyId, ?string $customAlias = null): string
+    {
+        $alias = trim((string)$customAlias);
+        if ($alias !== '') {
+            return $alias;
+        }
+        $id = (int)$vendorCompanyId;
+        if ($id <= 0) {
+            return 'Mitra Supplier Terverifikasi AkuAda';
+        }
+        return 'Mitra Supplier #VND-' . str_pad((string)$id, 3, '0', STR_PAD_LEFT);
+    }
+}
+
+if (!function_exists('mask_buyer_name')) {
+    /**
+     * Nama publik tersamar untuk Corporate Buyer yang dilihat oleh Vendor.
+     */
+    function mask_buyer_name($buyerCompanyId, ?string $customAlias = null): string
+    {
+        $alias = trim((string)$customAlias);
+        if ($alias !== '') {
+            return $alias;
+        }
+        $id = (int)$buyerCompanyId;
+        if ($id <= 0) {
+            return 'Corporate Buyer Terverifikasi';
+        }
+        return 'Corporate Buyer #BYR-' . str_pad((string)$id, 3, '0', STR_PAD_LEFT);
+    }
+}
+
+if (!function_exists('mask_vendor_initials')) {
+    function mask_vendor_initials($vendorCompanyId): string
+    {
+        $id = (int)$vendorCompanyId;
+        return 'V' . str_pad((string)max(1, $id), 2, '0', STR_PAD_LEFT);
+    }
+}
+
+if (!function_exists('mask_vendor_pic')) {
+    function mask_vendor_pic($vendorCompanyId): string
+    {
+        $id = (int)$vendorCompanyId;
+        return 'Tim Fulfillment #VND-' . str_pad((string)max(1, $id), 3, '0', STR_PAD_LEFT);
+    }
+}
+
+if (!function_exists('mask_buyer_pic')) {
+    function mask_buyer_pic($buyerCompanyId): string
+    {
+        $id = (int)$buyerCompanyId;
+        return 'PIC Procurement #BYR-' . str_pad((string)max(1, $id), 3, '0', STR_PAD_LEFT);
+    }
+}
+
+if (!function_exists('get_company_masked_name')) {
+    /**
+     * Ambil alias tersamar perusahaan dari cache DB (mendukung custom public_alias bila diatur Admin).
+     */
+    function get_company_masked_name($companyId, string $type = 'vendor'): string
+    {
+        static $aliasCache = [];
+        $id = (int)$companyId;
+        if ($id <= 0) {
+            return $type === 'vendor' ? mask_vendor_name(0) : mask_buyer_name(0);
+        }
+
+        $cacheKey = $type . '_' . $id;
+        if (isset($aliasCache[$cacheKey])) {
+            return $aliasCache[$cacheKey];
+        }
+
+        $customAlias = null;
+        try {
+            $db = \Config\Database::connect();
+            if ($db->fieldExists('public_alias', 'companies')) {
+                $row = $db->table('companies')->select('public_alias')->where('id', $id)->get()->getRowArray();
+                if ($row && !empty(trim((string)($row['public_alias'] ?? '')))) {
+                    $customAlias = trim((string)$row['public_alias']);
+                }
+            }
+        } catch (\Throwable $e) {
+            // Fallback to generated alias
+        }
+
+        $aliasCache[$cacheKey] = ($type === 'vendor')
+            ? mask_vendor_name($id, $customAlias)
+            : mask_buyer_name($id, $customAlias);
+
+        return $aliasCache[$cacheKey];
+    }
+}
+
+if (!function_exists('get_default_chat_forbidden_keywords')) {
+    function get_default_chat_forbidden_keywords(): string
+    {
+        return implode(', ', [
+            'tokopedia', 'tokped', 'toped', 'shopee', 'sopi', 'shopy',
+            'bukalapak', 'lazada', 'blibli', 'olx', 'zalora',
+            'indotrading', 'ralali', 'monotaro', 'mbiz', 'mbizmarket',
+            'padiumkm', 'bhinneka', 'alibaba', 'aliexpress', 'indonetwork',
+            'instagram', 'facebook', 'tiktok', 'telegram', 'whatsapp',
+            'watsap', 'japri', 'wechat', 'linkedin', 'carousell'
+        ]);
+    }
+}
+
+

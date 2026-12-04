@@ -46,7 +46,9 @@ class CartController extends BaseController
                 $vData = $vendorMap[$vid] ?? null;
                 $groupedCart[$vid] = [
                     'vendor_id'   => $vid,
-                    'vendor_name' => $vData ? ((!empty($vData['legal_type']) ? $vData['legal_type'] . ' ' : '') . $vData['company_name']) : 'Mitra Vendor AkuAda',
+                    'vendor_name' => is_admin_session()
+                        ? ($vData ? ((!empty($vData['legal_type']) ? $vData['legal_type'] . ' ' : '') . $vData['company_name']) : 'Mitra Vendor AkuAda')
+                        : get_company_masked_name($vid, 'vendor'),
                     'vendor_city' => $vData['city'] ?? 'Indonesia',
                     'is_verified' => !empty($vData['is_verified']),
                     'items'       => [],
@@ -281,7 +283,9 @@ class CartController extends BaseController
                 if (!empty($item['vendor_company_id'])) {
                     $vComp = $companyModel->find($item['vendor_company_id']);
                     if ($vComp && !empty($vComp['company_name'])) {
-                        $vendorName = (!empty($vComp['legal_type']) ? $vComp['legal_type'] . ' ' : '') . $vComp['company_name'];
+                        $vendorName = ($userRole === 'admin')
+                            ? ((!empty($vComp['legal_type']) ? $vComp['legal_type'] . ' ' : '') . $vComp['company_name'])
+                            : get_company_masked_name((int)$vComp['id'], 'vendor');
                         if (!$primaryVendor) {
                             $primaryVendor = $vComp;
                         }
@@ -402,9 +406,13 @@ class CartController extends BaseController
         if (!$primaryVendor) {
             $primaryVendor = $companyModel->where('type', 'vendor')->first();
         }
-        $vendorDisplayName = !empty($vendorList) 
+        $vendorDisplayName = !empty($vendorList)
             ? implode(', ', array_unique($vendorList))
-            : ($primaryVendor ? ((!empty($primaryVendor['legal_type']) ? $primaryVendor['legal_type'] . ' ' : '') . ($primaryVendor['company_name'] ?? 'Mitra Vendor Pemasok AkuAda')) : 'Mitra Vendor Pemasok AkuAda');
+            : ($primaryVendor
+                ? (($userRole === 'admin')
+                    ? ((!empty($primaryVendor['legal_type']) ? $primaryVendor['legal_type'] . ' ' : '') . ($primaryVendor['company_name'] ?? 'Mitra Vendor Pemasok AkuAda'))
+                    : get_company_masked_name((int)$primaryVendor['id'], 'vendor'))
+                : 'Mitra Vendor Pemasok AkuAda');
 
         return view('marketplace/quotation', [
             'title'           => 'Surat Penawaran Harga Resmi #' . $quotationNumber . ' - AkuAda B2B',
@@ -908,12 +916,12 @@ class CartController extends BaseController
                 session('user_name') ?? 'PIC Procurement',
                 'customer',
                 session('company_name') ?? 'Corporate Buyer',
-                "🎨 [Permintaan Desain Custom PO #{$poNumber}] Kami telah mengunggah spesifikasi desain barang pesanan untuk dikurasi oleh Tim AkuAda sebelum diteruskan ke vendor.\nSpesifikasi: " . ($designSpecs ?: 'Terlampir di file desain.'),
+                "🎨 [Permintaan Desain Custom PO #{$poNumber}] Kami telah mengunggah spesifikasi desain barang pesanan untuk diproses.\nSpesifikasi: " . ($designSpecs ?: 'Terlampir di file desain.'),
                 $designFileBuyer,
-                'admin_comp_' . $buyerCompanyId,
+                'order_' . (int)$orderId,
                 (int)$buyerCompanyId,
-                null,
-                'admin',
+                !empty($vendorCompanyId) ? (int)$vendorCompanyId : null,
+                'vendor',
                 'Desain Custom PO #' . $poNumber
             );
         }

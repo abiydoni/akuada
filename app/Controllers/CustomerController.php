@@ -1168,7 +1168,7 @@ class CustomerController extends BaseController
             session('user_name') ?? 'PIC Procurement Buyer'
         );
 
-        // Kirim notifikasi ke ruang chat personal Buyer <-> AkuAda
+        // Kirim notifikasi ke ruang chat PO Buyer <-> Vendor
         $msgModel = new OrderMessageModel();
         $msgModel->addMessage(
             $orderId,
@@ -1176,12 +1176,12 @@ class CustomerController extends BaseController
             session('user_name') ?? 'PIC Procurement Buyer',
             'customer',
             session('company_name') ?? 'Corporate Buyer',
-            "🎨 [Update Desain Custom PO #{$order['po_number']}] Kami telah mengunggah file & detail desain pesanan untuk diperiksa Tim AkuAda.\nSpesifikasi: " . ($designSpecs ?: '-'),
+            "🎨 [Update Desain Custom PO #{$order['po_number']}] Kami telah mengunggah file & detail desain pesanan.\nSpesifikasi: " . ($designSpecs ?: '-'),
             $designFileBuyer,
-            'admin_comp_' . (int)$buyerId,
+            'order_' . (int)$orderId,
             (int)$buyerId,
-            null,
-            'admin',
+            !empty($order['vendor_company_id']) ? (int)$order['vendor_company_id'] : null,
+            'vendor',
             'Desain Custom PO #' . $order['po_number']
         );
 
@@ -1228,12 +1228,12 @@ class CustomerController extends BaseController
                 session('user_name') ?? 'PIC Procurement Buyer',
                 'customer',
                 session('company_name') ?? 'Corporate Buyer',
-                "✅ [ACC DESAIN FINAL PO #{$order['po_number']}] Kami telah menyetujui hasil Mockup Pra-Produksi. Silakan Tim AkuAda menginstruksikan produksi massal.\nCatatan: " . ($feedbackNotes ?: 'ACC Sesuai Mockup.'),
+                "✅ [ACC DESAIN FINAL PO #{$order['po_number']}] Kami telah menyetujui hasil Mockup Pra-Produksi. Pesanan siap diproduksi massal sesuai desain final.\nCatatan: " . ($feedbackNotes ?: 'ACC Sesuai Mockup.'),
                 null,
-                'admin_comp_' . (int)$buyerId,
+                'order_' . (int)$orderId,
                 (int)$buyerId,
-                null,
-                'admin',
+                !empty($order['vendor_company_id']) ? (int)$order['vendor_company_id'] : null,
+                'vendor',
                 'ACC Desain PO #' . $order['po_number']
             );
 
@@ -1261,10 +1261,10 @@ class CustomerController extends BaseController
                 session('company_name') ?? 'Corporate Buyer',
                 "🔄 [Permintaan Revisi Mockup PO #{$order['po_number']}] Mohon revisi pada desain mockup dengan rincian berikut:\n" . ($feedbackNotes ?: '-'),
                 null,
-                'admin_comp_' . (int)$buyerId,
+                'order_' . (int)$orderId,
                 (int)$buyerId,
-                null,
-                'admin',
+                !empty($order['vendor_company_id']) ? (int)$order['vendor_company_id'] : null,
+                'vendor',
                 'Revisi Desain PO #' . $order['po_number']
             );
 

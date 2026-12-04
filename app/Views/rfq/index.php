@@ -67,13 +67,13 @@
                                 <td class="px-4 py-3.5 align-top">
                                     <div class="font-bold text-slate-900 leading-snug break-words"><?= esc($rfq['title']) ?></div>
                                     <div class="text-[11px] text-slate-500 mt-0.5 break-words">
-                                        Pemohon: <strong class="text-slate-800"><?= esc($rfq['buyer_name']) ?></strong>
+                                        Pemohon: <strong class="text-slate-800"><?= esc(is_admin_session() ? ($rfq['buyer_name'] ?? '-') : get_company_masked_name($rfq['customer_company_id'] ?? 0, 'buyer')) ?></strong>
                                     </div>
                                 </td>
 
                                 <!-- Vendor & Target Date -->
                                 <td class="px-4 py-3.5 align-top">
-                                    <div class="font-medium text-slate-700 leading-snug break-words"><?= esc($rfq['vendor_name'] ?? 'Terbuka (Semua Vendor)') ?></div>
+                                    <div class="font-medium text-slate-700 leading-snug break-words"><?= !empty($rfq['vendor_company_id']) ? esc(is_admin_session() ? ($rfq['vendor_name'] ?? '-') : get_company_masked_name($rfq['vendor_company_id'], 'vendor')) : 'Terbuka (Semua Vendor)' ?></div>
                                     <div class="text-[11px] text-slate-400 font-mono mt-0.5">
                                         Target: <?= date('d M Y', strtotime($rfq['target_delivery_date'])) ?>
                                     </div>

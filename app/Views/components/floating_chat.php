@@ -8,6 +8,7 @@ $currentUserRole = session('user_role') ?: (session('role') ?: 'guest');
 $currentUserName = session('user_name') ?: 'Pengguna';
 $currentCompany = session('company_name') ?: 'Perusahaan';
 $fullChatUrl = ($currentUserRole === 'customer') ? base_url('customer/chat') : (($currentUserRole === 'vendor') ? base_url('vendor/chat') : base_url('admin/chat'));
+$helpCenterUrl = ($currentUserRole === 'customer') ? base_url('customer/help-center') : (($currentUserRole === 'vendor') ? base_url('vendor/help-center') : (($currentUserRole === 'admin') ? base_url('admin/support-tickets') : base_url('help-center')));
 ?>
 
 <!-- Floating Chat Root Container -->
@@ -42,13 +43,13 @@ $fullChatUrl = ($currentUserRole === 'customer') ? base_url('customer/chat') : (
                 </div>
                 <div>
                     <div class="flex items-center gap-2">
-                        <h3 class="text-sm font-black tracking-tight">AkuAda Live Chat</h3>
+                        <h3 class="text-sm font-black tracking-tight"><?= $isLoggedIn ? 'Chat Penjual / PO' : 'Pusat Bantuan AkuAda' ?></h3>
                         <span class="px-1.5 py-0.2 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-400/30 text-[9px] font-bold flex items-center gap-1">
                             <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 inline-block animate-pulse"></span>
-                            Online
+                            Aktif
                         </span>
                     </div>
-                    <p class="text-[11px] text-purple-100/90 leading-tight">Layanan CS & Koordinasi Pengadaan B2B</p>
+                    <p class="text-[11px] text-purple-100/90 leading-tight"><?= $isLoggedIn ? 'Komunikasi langsung Pembeli ↔ Penjual' : 'AkuAda Care & Panduan Pengadaan B2B' ?></p>
                 </div>
             </div>
 
@@ -64,19 +65,43 @@ $fullChatUrl = ($currentUserRole === 'customer') ? base_url('customer/chat') : (
             </div>
         </div>
 
+        <?php if (!$isLoggedIn || $currentUserRole === 'admin'): ?>
+            <div class="flex-1 p-5 flex flex-col items-center justify-center text-center space-y-4 bg-slate-50/70">
+                <div class="w-14 h-14 rounded-2xl bg-purple-100 text-purple-700 flex items-center justify-center shadow-sm">
+                    <span class="material-symbols-outlined text-[30px]">support_agent</span>
+                </div>
+                <div class="space-y-1.5">
+                    <h4 class="text-sm font-extrabold text-slate-900">
+                        <?= $currentUserRole === 'admin' ? 'Monitoring Chat & Tiket Bantuan' : 'Butuh Bantuan atau Tanya Produk?' ?>
+                    </h4>
+                    <p class="text-xs text-slate-500 leading-relaxed">
+                        <?= $currentUserRole === 'admin'
+                            ? 'AkuAda hanya memonitoring chat transaksi Buyer ↔ Vendor. Gunakan menu Tiket Bantuan untuk komunikasi resmi dengan pengguna.'
+                            : 'Untuk bertanya ke Penjual, masuk sebagai Corporate Buyer lalu klik "Chat Penjual" di halaman produk. Untuk bantuan resmi ke Tim AkuAda, buka Pusat Bantuan & Tiket.' ?>
+                    </p>
+                </div>
+                <div class="w-full space-y-2 pt-1">
+                    <a href="<?= $helpCenterUrl ?>" class="w-full py-2.5 px-4 rounded-xl bg-gradient-to-r from-purple-700 to-indigo-700 hover:from-purple-800 hover:to-indigo-800 text-white font-bold text-xs flex items-center justify-center gap-1.5 shadow-md">
+                        <span class="material-symbols-outlined text-[17px]">support_agent</span>
+                        <span>Buka Pusat Bantuan &amp; Tiket AkuAda</span>
+                    </a>
+                    <?php if (!$isLoggedIn): ?>
+                        <a href="<?= base_url('auth/login') ?>" class="w-full py-2 px-4 rounded-xl bg-white hover:bg-purple-50 text-purple-800 border border-purple-200 font-bold text-xs flex items-center justify-center gap-1.5">
+                            <span class="material-symbols-outlined text-[16px]">login</span>
+                            <span>Masuk Akun untuk Chat Penjual</span>
+                        </a>
+                    <?php endif; ?>
+                </div>
+            </div>
+        <?php else: ?>
         <!-- Conversation / Channel Selector -->
         <div class="bg-purple-50/80 px-3.5 py-2.5 border-b border-purple-100 flex items-center justify-between gap-2 flex-shrink-0 text-xs">
             <div class="flex items-center gap-1.5 flex-1 min-w-0">
                 <span class="material-symbols-outlined text-[16px] text-purple-700 flex-shrink-0">chat</span>
                 <select id="floatingConvSelect" onchange="onFloatingConvChanged()" class="bg-white border border-purple-200 text-slate-800 rounded-xl px-2.5 py-1 text-[11px] font-bold w-full focus:outline-none focus:border-purple-600 truncate">
-                    <option value="">Memuat kontak...</option>
+                    <option value="">Memuat chat penjual/PO...</option>
                 </select>
             </div>
-            <?php if (!$isLoggedIn): ?>
-                <a href="<?= base_url('login') ?>" class="text-[10px] font-bold text-purple-700 hover:underline flex-shrink-0">
-                    Masuk Akun
-                </a>
-            <?php endif; ?>
         </div>
 
         <!-- Messages Feed Container -->
@@ -90,50 +115,21 @@ $fullChatUrl = ($currentUserRole === 'customer') ? base_url('customer/chat') : (
 
         <!-- Quick Reply Chips -->
         <div class="px-3 py-1.5 bg-white border-t border-slate-100 flex items-center gap-1.5 overflow-x-auto text-[10px] scrollbar-none flex-shrink-0">
-            <span class="text-slate-400 font-bold mr-0.5">Tanya:</span>
-            <button type="button" onclick="insertFloatingQuickReply('Halo, apakah stok barang ini tersedia untuk pengadaan korporat?')" class="px-2 py-0.5 rounded-full bg-slate-100 hover:bg-purple-50 hover:text-purple-700 text-slate-600 border border-slate-200 transition whitespace-nowrap">Stok siap?</button>
-            <button type="button" onclick="insertFloatingQuickReply('Bagaimana ketentuan pengajuan plafon kredit tempo TOP 30/60 hari?')" class="px-2 py-0.5 rounded-full bg-slate-100 hover:bg-purple-50 hover:text-purple-700 text-slate-600 border border-slate-200 transition whitespace-nowrap">Tempo TOP?</button>
-            <button type="button" onclick="insertFloatingQuickReply('Apakah setiap pembelian resmi diterbitkan Faktur Pajak PPN 0% / BAST?')" class="px-2 py-0.5 rounded-full bg-slate-100 hover:bg-purple-50 hover:text-purple-700 text-slate-600 border border-slate-200 transition whitespace-nowrap">e-Faktur?</button>
+            <span class="text-slate-400 font-bold mr-0.5">Cepat:</span>
+            <button type="button" onclick="insertFloatingQuickReply('Halo, apakah stok dan pilihan variannya tersedia?')" class="px-2 py-0.5 rounded-full bg-slate-100 hover:bg-purple-50 hover:text-purple-700 text-slate-600 border border-slate-200 transition whitespace-nowrap">Stok siap?</button>
+            <button type="button" onclick="insertFloatingQuickReply('Mohon informasi estimasi waktu kirim untuk PO ini.')" class="px-2 py-0.5 rounded-full bg-slate-100 hover:bg-purple-50 hover:text-purple-700 text-slate-600 border border-slate-200 transition whitespace-nowrap">Estimasi kirim?</button>
         </div>
 
         <!-- Chat Input Footer -->
-        <div class="p-3 bg-white border-t border-slate-200 flex-shrink-0">
+        <div class="p-3 bg-white border-t border-slate-200 flex-shrink-0 space-y-2">
             <form id="floatingChatForm" onsubmit="handleSendFloatingMessage(event)" class="space-y-2">
                 <?= csrf_field() ?>
                 <input type="hidden" id="floatingActiveKeyInput" name="conversation_key" value="">
-                
-                <?php if ($isLoggedIn): ?>
-                    <!-- Logged in identity: otomatis menggunakan akun login, tanpa meminta nama PIC / PT -->
-                    <div class="flex items-center gap-1.5 text-[10px] text-slate-500 bg-slate-50 border border-slate-200/80 rounded-xl px-2.5 py-1">
-                        <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 inline-block flex-shrink-0"></span>
-                        <span class="truncate">Chat sebagai: <strong class="text-slate-800"><?= esc($currentUserName) ?></strong> (<span class="text-purple-700 font-semibold"><?= esc($currentCompany) ?></span>)</span>
-                    </div>
-                <?php else: ?>
-                    <!-- Guest PIC input for unauthenticated marketplace visitors (Wajib Diisi) -->
-                    <div id="guestIdentityInputs" class="space-y-1.5 bg-purple-50/60 p-2 rounded-xl border border-purple-200/80">
-                        <div class="flex items-center justify-between text-[10px] text-purple-900 font-bold px-0.5">
-                            <span class="flex items-center gap-1">
-                                <span class="material-symbols-outlined text-[13px] text-purple-700">badge</span>
-                                Identitas Pemohon (Wajib Diisi): <span class="text-rose-500">*</span>
-                            </span>
-                            <span class="text-[9px] text-purple-600 font-normal">Agar balasan terarah</span>
-                        </div>
-                        <div class="grid grid-cols-2 gap-1.5 text-[10px]">
-                            <input type="text" id="floatingGuestName" name="guest_name" required value="<?= esc(session('guest_name') ?? '') ?>" placeholder="Nama Anda (PIC) *" class="px-2.5 py-1.5 rounded-xl border border-purple-200 bg-white text-[11px] font-medium text-slate-800 focus:border-purple-600 focus:ring-2 focus:ring-purple-100 focus:outline-none">
-                            <input type="text" id="floatingGuestCompany" name="guest_company" required value="<?= esc(session('guest_company') ?? '') ?>" placeholder="Nama Perusahaan / PT *" class="px-2.5 py-1.5 rounded-xl border border-purple-200 bg-white text-[11px] font-medium text-slate-800 focus:border-purple-600 focus:ring-2 focus:ring-purple-100 focus:outline-none">
-                        </div>
-                    </div>
-                    <div id="guestIdentityBadge" class="hidden items-center justify-between text-[10px] text-slate-600 bg-purple-50/70 border border-purple-200/80 rounded-xl px-2.5 py-1">
-                        <span class="truncate">Sebagai: <strong id="guestDisplayIdentity" class="text-purple-900 font-bold"></strong></span>
-                        <button type="button" onclick="editGuestIdentity()" class="text-[10px] text-purple-700 hover:underline font-semibold ml-1 flex-shrink-0">Ubah</button>
-                    </div>
-                <?php endif; ?>
-
                 <div class="flex items-center gap-1.5">
                     <input type="text" 
                            id="floatingMessageInput" 
                            name="message" 
-                           placeholder="Ketik pesan pertanyaan pengadaan..." 
+                           placeholder="Ketik pesan ke penjual / pembeli..." 
                            autocomplete="off"
                            class="flex-1 px-3.5 py-2 text-xs rounded-xl border border-slate-300 focus:border-purple-600 focus:ring-2 focus:ring-purple-100 bg-slate-50 focus:bg-white transition">
                     
@@ -144,7 +140,15 @@ $fullChatUrl = ($currentUserRole === 'customer') ? base_url('customer/chat') : (
                     </button>
                 </div>
             </form>
+            <div class="flex items-center justify-between text-[10px] pt-1 border-t border-slate-100">
+                <span class="text-slate-400">Butuh bantuan Tim AkuAda?</span>
+                <a href="<?= $helpCenterUrl ?>" class="font-bold text-purple-700 hover:underline inline-flex items-center gap-0.5">
+                    <span class="material-symbols-outlined text-[13px]">support_agent</span>
+                    Pusat Bantuan &amp; Tiket &rarr;
+                </a>
+            </div>
         </div>
+        <?php endif; ?>
 
     </div>
 </div>
@@ -153,60 +157,6 @@ $fullChatUrl = ($currentUserRole === 'customer') ? base_url('customer/chat') : (
     let isFloatingChatOpen = false;
     let floatingActiveKey = '';
     let floatingPollInterval = null;
-
-    document.addEventListener('DOMContentLoaded', function() {
-        initGuestIdentity();
-    });
-
-    function initGuestIdentity() {
-        const nameInput = document.getElementById('floatingGuestName');
-        const compInput = document.getElementById('floatingGuestCompany');
-        if (!nameInput) return;
-
-        const savedName = (localStorage.getItem('akuada_guest_name') || nameInput.value || '').trim();
-        const savedComp = (localStorage.getItem('akuada_guest_company') || (compInput ? compInput.value : '') || '').trim();
-
-        if (savedName) nameInput.value = savedName;
-        if (compInput && savedComp) compInput.value = savedComp;
-
-        if (savedName && savedComp) {
-            updateGuestBadgeUI(savedName, savedComp);
-        }
-    }
-
-    function updateGuestBadgeUI(name, comp) {
-        const badge = document.getElementById('guestIdentityBadge');
-        const inputs = document.getElementById('guestIdentityInputs');
-        const display = document.getElementById('guestDisplayIdentity');
-        if (!badge || !inputs || !display) return;
-
-        const currentName = (name || document.getElementById('floatingGuestName')?.value || '').trim();
-        const currentComp = (comp || document.getElementById('floatingGuestCompany')?.value || '').trim();
-
-        if (currentName && currentComp) {
-            display.textContent = currentName + ' (' + currentComp + ')';
-            badge.classList.remove('hidden');
-            badge.classList.add('flex');
-            inputs.classList.add('hidden');
-        } else {
-            badge.classList.add('hidden');
-            badge.classList.remove('flex');
-            inputs.classList.remove('hidden');
-        }
-    }
-
-    function editGuestIdentity() {
-        const badge = document.getElementById('guestIdentityBadge');
-        const inputs = document.getElementById('guestIdentityInputs');
-        if (badge) {
-            badge.classList.add('hidden');
-            badge.classList.remove('flex');
-        }
-        if (inputs) {
-            inputs.classList.remove('hidden');
-            document.getElementById('floatingGuestName')?.focus();
-        }
-    }
 
     function toggleFloatingChat() {
         const win = document.getElementById('floatingChatWindow');
@@ -217,14 +167,18 @@ $fullChatUrl = ($currentUserRole === 'customer') ? base_url('customer/chat') : (
         if (isFloatingChatOpen) {
             win.classList.remove('hidden');
             win.classList.add('flex');
-            initFloatingChatData();
 
-            if (!floatingPollInterval) {
-                floatingPollInterval = setInterval(function() {
-                    if (isFloatingChatOpen && floatingActiveKey) {
-                        fetchFloatingMessages(false);
-                    }
-                }, 3500);
+            // Hanya muat daftar percakapan Buyer <-> Vendor jika widget chat aktif (logged-in buyer/vendor)
+            if (document.getElementById('floatingConvSelect')) {
+                initFloatingChatData();
+
+                if (!floatingPollInterval) {
+                    floatingPollInterval = setInterval(function() {
+                        if (isFloatingChatOpen && floatingActiveKey) {
+                            fetchFloatingMessages(false);
+                        }
+                    }, 3500);
+                }
             }
         } else {
             win.classList.add('hidden');
@@ -237,13 +191,16 @@ $fullChatUrl = ($currentUserRole === 'customer') ? base_url('customer/chat') : (
     }
 
     function initFloatingChatData() {
+        const select = document.getElementById('floatingConvSelect');
+        if (!select) return;
+
         fetch('<?= base_url('chat/conversations') ?>', {
             headers: { 'X-Requested-With': 'XMLHttpRequest' }
         })
         .then(res => res.json())
         .then(data => {
-            if (data.status === 'success' && data.threads) {
-                renderFloatingDropdown(data.threads, data.guest_key);
+            if (data.status === 'success' && Array.isArray(data.threads)) {
+                renderFloatingDropdown(data.threads);
             }
         })
         .catch(err => {
@@ -251,40 +208,81 @@ $fullChatUrl = ($currentUserRole === 'customer') ? base_url('customer/chat') : (
         });
     }
 
-    function renderFloatingDropdown(threads, guestKey) {
+    function renderFloatingDropdown(threads) {
         const select = document.getElementById('floatingConvSelect');
+        const loadingEl = document.getElementById('floatingLoadingState');
+        const listEl = document.getElementById('floatingMessagesList');
+        const sendBtn = document.getElementById('floatingSendBtn');
+        const msgInput = document.getElementById('floatingMessageInput');
         if (!select) return;
 
         select.innerHTML = '';
-        threads.forEach((t, idx) => {
+
+        if (!threads || threads.length === 0) {
+            floatingActiveKey = '';
+            const opt = document.createElement('option');
+            opt.value = '';
+            opt.textContent = 'Belum ada percakapan penjual / PO';
+            select.appendChild(opt);
+            if (document.getElementById('floatingActiveKeyInput')) {
+                document.getElementById('floatingActiveKeyInput').value = '';
+            }
+            if (loadingEl) loadingEl.style.display = 'none';
+            if (sendBtn) sendBtn.disabled = true;
+            if (msgInput) msgInput.disabled = true;
+            if (listEl) {
+                listEl.innerHTML = `
+                    <div class="py-8 px-3 text-center text-slate-500 space-y-2.5">
+                        <span class="material-symbols-outlined text-[34px] text-purple-300">forum</span>
+                        <p class="text-xs font-extrabold text-slate-700">Belum Ada Percakapan Aktif</p>
+                        <p class="text-[11px] text-slate-500 leading-relaxed">
+                            Buka halaman produk lalu klik <strong>"Chat Penjual"</strong> untuk bertanya langsung ke supplier, atau gunakan <strong>Pusat Bantuan</strong> untuk menghubungi Tim AkuAda.
+                        </p>
+                        <div class="pt-1 flex items-center justify-center gap-2">
+                            <a href="<?= base_url('products') ?>" class="px-3 py-1.5 rounded-lg bg-purple-700 hover:bg-purple-800 text-white font-bold text-[11px]">Lihat Katalog</a>
+                            <a href="<?= $helpCenterUrl ?>" class="px-3 py-1.5 rounded-lg bg-white border border-purple-200 text-purple-800 hover:bg-purple-50 font-bold text-[11px]">Pusat Bantuan</a>
+                        </div>
+                    </div>
+                `;
+            }
+            return;
+        }
+
+        if (sendBtn) sendBtn.disabled = false;
+        if (msgInput) msgInput.disabled = false;
+
+        threads.forEach((t) => {
             const opt = document.createElement('option');
             opt.value = t.key;
             opt.textContent = (t.counterparty_name || t.title) + (t.po_number ? ' (' + t.po_number + ')' : '');
             select.appendChild(opt);
         });
 
-        if (threads.length > 0) {
-            if (!floatingActiveKey || !threads.some(t => t.key === floatingActiveKey)) {
-                floatingActiveKey = threads[0].key;
-            }
-            select.value = floatingActiveKey;
-            document.getElementById('floatingActiveKeyInput').value = floatingActiveKey;
-            fetchFloatingMessages(true);
+        if (!floatingActiveKey || !threads.some(t => t.key === floatingActiveKey)) {
+            floatingActiveKey = threads[0].key;
         }
+        select.value = floatingActiveKey;
+        if (document.getElementById('floatingActiveKeyInput')) {
+            document.getElementById('floatingActiveKeyInput').value = floatingActiveKey;
+        }
+        fetchFloatingMessages(true);
     }
 
     function onFloatingConvChanged() {
         const select = document.getElementById('floatingConvSelect');
         if (!select) return;
         floatingActiveKey = select.value;
-        document.getElementById('floatingActiveKeyInput').value = floatingActiveKey;
-        fetchFloatingMessages(true);
+        if (document.getElementById('floatingActiveKeyInput')) {
+            document.getElementById('floatingActiveKeyInput').value = floatingActiveKey;
+        }
+        if (floatingActiveKey) {
+            fetchFloatingMessages(true);
+        }
     }
 
     function fetchFloatingMessages(showLoading = false) {
         if (!floatingActiveKey) return;
         const loadingEl = document.getElementById('floatingLoadingState');
-        const listEl = document.getElementById('floatingMessagesList');
         if (showLoading && loadingEl) loadingEl.style.display = 'block';
 
         fetch('<?= base_url('chat/messages') ?>/' + encodeURIComponent(floatingActiveKey), {
@@ -311,8 +309,8 @@ $fullChatUrl = ($currentUserRole === 'customer') ? base_url('customer/chat') : (
             listEl.innerHTML = `
                 <div class="py-10 text-center text-slate-400 space-y-1">
                     <span class="material-symbols-outlined text-[32px] text-slate-300">chat_bubble_outline</span>
-                    <p class="text-xs font-bold text-slate-600">Mulai Obrolan Resmi</p>
-                    <p class="text-[10px] text-slate-400">Ketik pesan di bawah untuk terhubung langsung dengan tim kami.</p>
+                    <p class="text-xs font-bold text-slate-600">Mulai Diskusi Transaksi</p>
+                    <p class="text-[10px] text-slate-400">Ketik pesan di bawah untuk berkomunikasi langsung dengan mitra.</p>
                 </div>
             `;
             return;
@@ -365,7 +363,7 @@ $fullChatUrl = ($currentUserRole === 'customer') ? base_url('customer/chat') : (
 
     function insertFloatingQuickReply(text) {
         const input = document.getElementById('floatingMessageInput');
-        if (input) {
+        if (input && !input.disabled) {
             input.value = text;
             input.focus();
         }
@@ -373,45 +371,10 @@ $fullChatUrl = ($currentUserRole === 'customer') ? base_url('customer/chat') : (
 
     function handleSendFloatingMessage(e) {
         e.preventDefault();
+        if (!floatingActiveKey) return;
         const input = document.getElementById('floatingMessageInput');
         const text = input ? input.value.trim() : '';
         if (!text) return;
-
-        const nameInput = document.getElementById('floatingGuestName');
-        const compInput = document.getElementById('floatingGuestCompany');
-        if (nameInput && compInput) {
-            const guestNameVal = nameInput.value.trim();
-            const guestCompVal = compInput.value.trim();
-
-            if (!guestNameVal || !guestCompVal) {
-                editGuestIdentity();
-                if (!guestNameVal) {
-                    nameInput.classList.add('border-rose-500', 'ring-2', 'ring-rose-100');
-                    nameInput.focus();
-                } else {
-                    nameInput.classList.remove('border-rose-500', 'ring-2', 'ring-rose-100');
-                }
-                if (!guestCompVal) {
-                    compInput.classList.add('border-rose-500', 'ring-2', 'ring-rose-100');
-                    if (guestNameVal) compInput.focus();
-                } else {
-                    compInput.classList.remove('border-rose-500', 'ring-2', 'ring-rose-100');
-                }
-
-                const warnMsg = 'Mohon lengkapi Nama Anda (PIC) dan Nama Perusahaan / PT terlebih dahulu agar balasan Tim AkuAda terarah.';
-                if (window.AkuAdaAlert) {
-                    AkuAdaAlert.toast('warning', warnMsg);
-                } else {
-                    alert(warnMsg);
-                }
-                return;
-            }
-
-            nameInput.classList.remove('border-rose-500', 'ring-2', 'ring-rose-100');
-            compInput.classList.remove('border-rose-500', 'ring-2', 'ring-rose-100');
-            localStorage.setItem('akuada_guest_name', guestNameVal);
-            localStorage.setItem('akuada_guest_company', guestCompVal);
-        }
 
         const sendBtn = document.getElementById('floatingSendBtn');
         if (sendBtn) sendBtn.disabled = true;
@@ -428,8 +391,13 @@ $fullChatUrl = ($currentUserRole === 'customer') ? base_url('customer/chat') : (
             if (sendBtn) sendBtn.disabled = false;
             if (data.status === 'success') {
                 input.value = '';
-                updateGuestBadgeUI();
                 fetchFloatingMessages(false);
+            } else if (data.status === 'blocked') {
+                if (window.AkuAdaAlert) {
+                    AkuAdaAlert.warning('Pesan Diblokir Sistem Keamanan', data.message || 'Dilarang membagikan kontak atau tautan eksternal.');
+                } else {
+                    alert(data.message || 'Pesan diblokir sistem keamanan.');
+                }
             } else {
                 if (window.AkuAdaAlert) {
                     AkuAdaAlert.toast('error', data.message || 'Gagal mengirim pesan.');

@@ -118,22 +118,38 @@ $qrCodeDriverUrl = 'https://api.qrserver.com/v1/create-qr-code/?size=180x180&dat
             Pada hari ini, tanggal <strong><?= date('d F Y', strtotime($order['updated_at'] ?? $order['created_at'])) ?></strong>, bertempat di lokasi gudang/kantor penerima, yang bertanda tangan di bawah ini telah melaksanakan pemeriksaan fisik, uji fungsi/spesifikasi (Quality Control), serta serah terima barang pengadaan korporat berdasarkan Surat Pesanan (Purchase Order) Nomor <strong class="font-mono text-purple-800"><?= esc($poNo) ?></strong> antara:
         </div>
 
+        <?php
+            $viewerRoleBast = session('user_role') ?: (session('role') ?: 'customer');
+            $maskVendorInBast = ($viewerRoleBast !== 'admin' && $viewerRoleBast !== 'vendor');
+            $maskBuyerInBast  = ($viewerRoleBast === 'vendor');
+
+            $bastVendorName  = $maskVendorInBast ? get_company_masked_name($order['vendor_company_id'] ?? 0, 'vendor') : ($order['vendor_name'] ?? 'Mitra Supplier');
+            $bastVendorNpwp  = $maskVendorInBast ? 'Terverifikasi Resmi AkuAda (Dilindungi)' : ($order['vendor_npwp'] ?? '-');
+            $bastVendorAddr  = $maskVendorInBast ? ('Hub Pengiriman ' . ($order['vendor_city'] ?? 'Indonesia') . ' (via AkuAda)') : (($order['vendor_address'] ?? '-') . ', ' . ($order['vendor_city'] ?? ''));
+            $bastVendorPic   = $maskVendorInBast ? mask_vendor_pic($order['vendor_company_id'] ?? 0) : ($order['vendor_pic'] ?? 'Head of Logistics & Fulfillment');
+            $bastVendorPhone = $maskVendorInBast ? 'Live Chat PO AkuAda' : ($order['vendor_phone'] ?? '-');
+
+            $bastBuyerName  = $maskBuyerInBast ? get_company_masked_name($order['customer_company_id'] ?? 0, 'buyer') : ($order['buyer_name'] ?? 'Corporate Buyer');
+            $bastBuyerNpwp  = $maskBuyerInBast ? 'Terverifikasi Resmi AkuAda (Dilindungi)' : ($order['buyer_npwp'] ?? '-');
+            $bastBuyerPic   = $maskBuyerInBast ? mask_buyer_pic($order['customer_company_id'] ?? 0) : ($order['buyer_pic'] ?? 'Procurement & Receiving Manager');
+            $bastBuyerPhone = $maskBuyerInBast ? 'Live Chat PO AkuAda' : ($order['buyer_phone'] ?? '-');
+        ?>
         <!-- Identitas Pihak Pertama & Pihak Kedua -->
         <div class="grid grid-cols-1 md:grid-cols-2 gap-6 text-xs">
             <div class="p-4 rounded-2xl border border-blue-200 bg-blue-50/40 space-y-1.5">
                 <span class="text-[10px] font-extrabold uppercase tracking-wider text-blue-800 block">PIHAK PERTAMA (PENYEDIA / PENGIRIM BARANG):</span>
-                <h3 class="text-sm font-black text-slate-900"><?= esc($order['vendor_name']) ?></h3>
-                <p class="text-slate-600">NPWP Badan: <strong class="font-mono"><?= esc($order['vendor_npwp'] ?? '-') ?></strong></p>
-                <p class="text-slate-600">Alamat Asal: <?= esc($order['vendor_address'] ?? '-') ?>, <?= esc($order['vendor_city'] ?? '') ?></p>
-                <p class="text-slate-600">Penanggung Jawab: <strong><?= esc($order['vendor_pic'] ?? 'Head of Logistics & Fulfillment') ?></strong> (<?= esc($order['vendor_phone'] ?? '-') ?>)</p>
+                <h3 class="text-sm font-black text-slate-900"><?= esc($bastVendorName) ?></h3>
+                <p class="text-slate-600">NPWP Badan: <strong class="font-mono"><?= esc($bastVendorNpwp) ?></strong></p>
+                <p class="text-slate-600">Alamat Asal: <?= esc($bastVendorAddr) ?></p>
+                <p class="text-slate-600">Penanggung Jawab: <strong><?= esc($bastVendorPic) ?></strong> (<?= esc($bastVendorPhone) ?>)</p>
             </div>
 
             <div class="p-4 rounded-2xl border border-purple-200 bg-purple-50/40 space-y-1.5">
                 <span class="text-[10px] font-extrabold uppercase tracking-wider text-purple-800 block">PIHAK KEDUA (PEMBELI / PENERIMA BARANG):</span>
-                <h3 class="text-sm font-black text-slate-900"><?= esc($order['buyer_name']) ?></h3>
-                <p class="text-slate-600">NPWP Badan: <strong class="font-mono"><?= esc($order['buyer_npwp'] ?? '-') ?></strong></p>
+                <h3 class="text-sm font-black text-slate-900"><?= esc($bastBuyerName) ?></h3>
+                <p class="text-slate-600">NPWP Badan: <strong class="font-mono"><?= esc($bastBuyerNpwp) ?></strong></p>
                 <p class="text-slate-600">Alamat Serah Terima: <strong><?= esc($order['shipping_address'] ?: $order['buyer_address']) ?></strong></p>
-                <p class="text-slate-600">PIC Penerima: <strong><?= esc($order['buyer_pic'] ?? 'Procurement & Receiving Manager') ?></strong> (<?= esc($order['buyer_phone'] ?? '-') ?>)</p>
+                <p class="text-slate-600">PIC Penerima: <strong><?= esc($bastBuyerPic) ?></strong> (<?= esc($bastBuyerPhone) ?>)</p>
             </div>
         </div>
 
@@ -209,7 +225,7 @@ $qrCodeDriverUrl = 'https://api.qrserver.com/v1/create-qr-code/?size=180x180&dat
             <div class="border border-slate-200 rounded-2xl p-4 flex flex-col justify-between min-h-[165px]">
                 <div>
                     <span class="text-[10px] font-bold uppercase text-slate-400 block">Diserahkan Oleh (PIHAK PERTAMA)</span>
-                    <strong class="text-slate-800 text-[11px] block mt-0.5"><?= esc($order['vendor_name']) ?></strong>
+                    <strong class="text-slate-800 text-[11px] block mt-0.5"><?= esc($bastVendorName) ?></strong>
                 </div>
                 <div class="my-3 flex items-center justify-center">
                     <span class="px-2.5 py-1 rounded-lg bg-blue-50 text-blue-700 border border-blue-200 font-mono text-[10px] font-bold">
@@ -217,7 +233,7 @@ $qrCodeDriverUrl = 'https://api.qrserver.com/v1/create-qr-code/?size=180x180&dat
                     </span>
                 </div>
                 <div>
-                    <strong class="underline text-slate-900 block"><?= esc($order['vendor_pic'] ?? 'Manager Logistik Vendor') ?></strong>
+                    <strong class="underline text-slate-900 block"><?= esc($bastVendorPic) ?></strong>
                     <span class="text-[10px] text-slate-500"><?= esc(get_system_setting('inv_vendor_default_title', 'Head of Corporate Sales')) ?></span>
                 </div>
             </div>
@@ -241,7 +257,7 @@ $qrCodeDriverUrl = 'https://api.qrserver.com/v1/create-qr-code/?size=180x180&dat
             <div class="border-2 <?= $isBastSigned ? 'border-emerald-300 bg-emerald-50/20' : 'border-amber-300 bg-amber-50/20' ?> rounded-2xl p-4 flex flex-col justify-between min-h-[165px]">
                 <div>
                     <span class="text-[10px] font-bold uppercase text-purple-800 block">Diterima & Disahkan (PIHAK KEDUA)</span>
-                    <strong class="text-slate-800 text-[11px] block mt-0.5"><?= esc($order['buyer_name']) ?></strong>
+                    <strong class="text-slate-800 text-[11px] block mt-0.5"><?= esc($bastBuyerName) ?></strong>
                 </div>
                 <div class="my-3 flex items-center justify-center">
                     <?php if ($isBastSigned): ?>
@@ -255,7 +271,7 @@ $qrCodeDriverUrl = 'https://api.qrserver.com/v1/create-qr-code/?size=180x180&dat
                     <?php endif; ?>
                 </div>
                 <div>
-                    <strong class="underline text-slate-900 block"><?= esc($order['buyer_pic'] ?? 'PIC Penerima Barang') ?></strong>
+                    <strong class="underline text-slate-900 block"><?= esc($bastBuyerPic) ?></strong>
                     <span class="text-[10px] text-slate-500"><?= esc(get_system_setting('inv_buyer_default_title', 'Senior Procurement Manager')) ?></span>
                 </div>
             </div>

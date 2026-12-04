@@ -140,7 +140,7 @@
                             </td>
 
                             <td class="px-4 py-3.5 align-top">
-                                <div class="font-bold text-slate-800"><?= esc($o['vendor_name']) ?></div>
+                                <div class="font-bold text-slate-800"><?= esc(get_company_masked_name($o['vendor_company_id'] ?? 0, 'vendor')) ?></div>
                                 <div class="mt-1"><?= badge_payment_method($o['payment_method']) ?></div>
                             </td>
 

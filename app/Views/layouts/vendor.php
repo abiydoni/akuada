@@ -19,7 +19,11 @@
             </div>
 
             <div class="flex items-center gap-4">
-                <a href="<?= base_url('vendor/chat') ?>" class="portal-top-chat text-xs text-blue-200 hover:text-white flex items-center gap-1.5 bg-blue-950/80 hover:bg-blue-900 px-3 py-1.5 rounded-lg border border-blue-800 font-bold transition shadow-xs relative"><span class="material-symbols-outlined text-[16px] text-blue-400">forum</span><span>Live Chat</span><span id="globalChatUnreadBadge" class="hidden px-1.5 py-0.2 rounded-full bg-rose-500 text-white text-[9px] font-black animate-pulse">0</span></a> <a href="<?= base_url('/') ?>" class="text-xs text-slate-300 hover:text-white flex items-center gap-1 bg-slate-800 px-3 py-1.5 rounded-lg border border-slate-700">
+                <a href="<?= base_url('vendor/chat') ?>" class="portal-top-chat text-xs text-blue-200 hover:text-white flex items-center gap-1.5 bg-blue-950/80 hover:bg-blue-900 px-3 py-1.5 rounded-lg border border-blue-800 font-bold transition shadow-xs relative"><span class="material-symbols-outlined text-[16px] text-blue-400">forum</span><span>Chat Pembeli</span><span id="globalChatUnreadBadge" class="hidden px-1.5 py-0.2 rounded-full bg-rose-500 text-white text-[9px] font-black animate-pulse">0</span></a>
+                <a href="<?= base_url('vendor/help-center') ?>" class="text-xs text-purple-200 hover:text-white flex items-center gap-1 bg-purple-950/80 hover:bg-purple-900 px-3 py-1.5 rounded-lg border border-purple-800 font-bold transition">
+                    <span class="material-symbols-outlined text-[15px] text-purple-300">support_agent</span> Pusat Bantuan
+                </a>
+                <a href="<?= base_url('/') ?>" class="text-xs text-slate-300 hover:text-white flex items-center gap-1 bg-slate-800 px-3 py-1.5 rounded-lg border border-slate-700">
                     <span class="material-symbols-outlined text-[15px]">open_in_new</span> Lihat Marketplace
                 </a>
                 
@@ -52,12 +56,19 @@
                         <a href="<?= base_url('vendor/chat') ?>" class="flex items-center justify-between px-3 py-2 rounded-xl text-xs font-bold <?= str_contains(current_url(), 'vendor/chat') ? 'bg-blue-600 text-white shadow-sm' : 'text-slate-800 bg-blue-50/70 border border-blue-200/80 hover:bg-blue-100/80 text-blue-950' ?>">
                             <div class="flex items-center gap-2">
                                 <span class="material-symbols-outlined text-[19px] text-blue-700">forum</span>
-                                <span>Pusat Chat & Bantuan AkuAda</span>
+                                <span>Live Chat Pembeli</span>
                             </div>
                             <div class="flex items-center gap-1">
                                 <span id="sidebarChatUnreadBadge" class="chat-unread-badge hidden px-1.5 py-0.2 rounded-full bg-rose-600 text-white text-[9px] font-black tracking-wider animate-pulse">0</span>
                                 <span class="px-1.5 py-0.2 rounded-md bg-blue-600 text-white text-[9px] font-black tracking-wider">LIVE</span>
                             </div>
+                        </a>
+                        <a href="<?= base_url('vendor/help-center') ?>" class="flex items-center justify-between px-3 py-2 rounded-xl text-xs font-semibold <?= str_contains(current_url(), 'vendor/help-center') ? 'bg-purple-600 text-white shadow-sm' : 'text-slate-700 hover:bg-purple-50 hover:text-purple-800' ?>">
+                            <div class="flex items-center gap-2.5">
+                                <span class="material-symbols-outlined text-[18px]">support_agent</span>
+                                <span>Pusat Bantuan &amp; Tiket</span>
+                            </div>
+                            <span class="px-1.5 py-0.2 rounded-full text-[9px] font-bold <?= str_contains(current_url(), 'vendor/help-center') ? 'bg-purple-800 text-white' : 'bg-purple-100 text-purple-700' ?>">CARE</span>
                         </a>
                         <a href="<?= base_url('vendor/orders') ?>" class="flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-semibold <?= str_contains(current_url(), 'vendor/orders') ? 'bg-blue-600 text-white shadow-sm' : 'text-slate-700 hover:bg-slate-100' ?>">
                             <span class="material-symbols-outlined text-[18px]">local_shipping</span> Pesanan PO & BAST

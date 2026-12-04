@@ -34,11 +34,11 @@ $ppnLabel      = format_tax_rate();
         </div>
         <div class="flex items-center gap-4 font-medium">
             <a href="<?= base_url('page/panduan-pengadaan') ?>" class="hover:text-purple-600 transition flex items-center gap-1">
-                <span class="material-symbols-outlined text-[15px]">help_center</span> Panduan Pengadaan PO
+                <span class="material-symbols-outlined text-[15px]">menu_book</span> Panduan Pengadaan PO
             </a>
             <span class="text-slate-300">|</span>
-            <a href="<?= base_url('chat') ?>" class="hover:text-purple-600 transition flex items-center gap-1">
-                <span class="material-symbols-outlined text-[15px]">forum</span> Bantuan &amp; Live Chat Resmi Web
+            <a href="<?= base_url('help-center') ?>" class="hover:text-purple-600 transition flex items-center gap-1 font-bold text-purple-700">
+                <span class="material-symbols-outlined text-[15px]">support_agent</span> Pusat Bantuan &amp; Resolusi (AkuAda Care)
             </a>
         </div>
     </div>

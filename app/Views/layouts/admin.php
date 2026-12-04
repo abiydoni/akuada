@@ -23,9 +23,12 @@ $appName = get_system_setting('app_name', 'AkuAda');
 
             <div class="flex items-center gap-3">
                 <a href="<?= base_url('admin/chat') ?>" class="text-xs text-purple-200 hover:text-white flex items-center gap-1.5 bg-purple-900/80 hover:bg-purple-800 px-3 py-1.5 rounded-lg border border-purple-700 font-bold transition shadow-xs relative">
-                    <span class="material-symbols-outlined text-[16px] text-pink-400">forum</span>
-                    <span>Live Chat</span>
-                    <span id="globalChatUnreadBadge" class="hidden px-1.5 py-0.2 rounded-full bg-rose-500 text-white text-[9px] font-black animate-pulse">0</span>
+                    <span class="material-symbols-outlined text-[16px] text-amber-400">visibility</span>
+                    <span>Monitor Chat</span>
+                </a>
+                <a href="<?= base_url('admin/support-tickets') ?>" class="text-xs text-pink-200 hover:text-white flex items-center gap-1.5 bg-pink-950/80 hover:bg-pink-900 px-3 py-1.5 rounded-lg border border-pink-800 font-bold transition shadow-xs">
+                    <span class="material-symbols-outlined text-[16px] text-pink-400">support_agent</span>
+                    <span>Tiket Bantuan</span>
                 </a>
                 <a href="<?= base_url('/') ?>" class="text-xs text-slate-300 hover:text-white flex items-center gap-1 bg-slate-800 px-3 py-1.5 rounded-lg border border-slate-700">
                     <span class="material-symbols-outlined text-[15px]">open_in_new</span> Lihat Marketplace
@@ -59,13 +62,26 @@ $appName = get_system_setting('app_name', 'AkuAda');
                         </a>
                         <a href="<?= base_url('admin/chat') ?>" class="flex items-center justify-between px-3 py-2 rounded-xl text-xs font-bold <?= str_contains(current_url(), 'admin/chat') ? 'bg-purple-600 text-white shadow-sm' : 'text-slate-800 bg-purple-50/70 border border-purple-200/80 hover:bg-purple-100/80 text-purple-950' ?>">
                             <div class="flex items-center gap-2">
-                                <span class="material-symbols-outlined text-[19px] text-purple-700">forum</span>
-                                <span>Pusat Chat & Pesan B2B</span>
+                                <span class="material-symbols-outlined text-[19px] text-purple-700">visibility</span>
+                                <span>Monitoring Chat &amp; Log</span>
                             </div>
-                            <div class="flex items-center gap-1">
-                                <span id="sidebarChatUnreadBadge" class="chat-unread-badge hidden px-1.5 py-0.2 rounded-full bg-rose-600 text-white text-[9px] font-black tracking-wider animate-pulse">0</span>
-                                <span class="px-1.5 py-0.2 rounded-md bg-purple-700 text-white text-[9px] font-black tracking-wider">LIVE</span>
+                            <span class="px-1.5 py-0.2 rounded-md bg-amber-600 text-white text-[9px] font-black tracking-wider">WATCH</span>
+                        </a>
+                        <a href="<?= base_url('admin/support-tickets') ?>" class="flex items-center justify-between px-3 py-2 rounded-xl text-xs font-bold <?= str_contains(current_url(), 'admin/support-tickets') ? 'bg-purple-600 text-white shadow-sm' : 'text-slate-800 bg-pink-50/70 border border-pink-200/80 hover:bg-pink-100/80 text-pink-950' ?>">
+                            <div class="flex items-center gap-2">
+                                <span class="material-symbols-outlined text-[19px] text-pink-600">support_agent</span>
+                                <span>Tiket Bantuan &amp; Resolusi</span>
                             </div>
+                            <?php
+                                try {
+                                    $openTicketCount = (new \App\Models\SupportTicketModel())->where('status', 'open')->countAllResults();
+                                    if ($openTicketCount > 0):
+                            ?>
+                                <span class="px-1.5 py-0.2 rounded-full bg-rose-600 text-white text-[9px] font-black"><?= $openTicketCount ?></span>
+                            <?php
+                                    endif;
+                                } catch (\Throwable $e) {}
+                            ?>
                         </a>
                         <a href="<?= base_url('admin/transactions') ?>" class="flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-semibold <?= str_contains(current_url(), 'admin/transactions') ? 'bg-purple-600 text-white shadow-sm' : 'text-slate-700 hover:bg-slate-100' ?>">
                             <span class="material-symbols-outlined text-[18px]">receipt_long</span> Transaksi & PO Masuk

@@ -120,10 +120,10 @@
                 </div>
             <?php endif; ?>
 
-            <!-- 5. Tombol Chat Bantuan -->
-            <a href="<?= base_url('customer/chat?key=admin_comp_' . $order['customer_company_id']) ?>" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs transition flex items-center gap-1.5 shadow-sm border border-slate-200">
+            <!-- 5. Tombol Chat Langsung Penjual -->
+            <a href="<?= base_url('customer/chat?key=order_' . (int)$order['id']) ?>" class="px-3 py-2 rounded-xl bg-purple-50 hover:bg-purple-100 text-purple-800 font-bold text-xs transition flex items-center gap-1.5 shadow-sm border border-purple-200">
                 <span class="material-symbols-outlined text-[18px] text-purple-600">forum</span>
-                <span>Bantuan</span>
+                <span>Chat Penjual</span>
             </a>
 
             <!-- Return / Claim Damaged Goods Button -->
@@ -952,7 +952,7 @@
                     </div>
                     <div>
                         <h3 class="text-sm font-bold text-slate-900">Penilaian & Ulasan Mitra Vendor</h3>
-                        <p class="text-[11px] text-slate-500">Ulasan kepuasan untuk vendor: <strong class="text-slate-700"><?= esc($order['vendor_name']) ?></strong></p>
+                        <p class="text-[11px] text-slate-500">Ulasan kepuasan untuk vendor: <strong class="text-slate-700"><?= esc(get_company_masked_name($order['vendor_company_id'] ?? 0, 'vendor')) ?></strong></p>
                     </div>
                 </div>
                 <?php if (!empty($review)): ?>
@@ -1076,7 +1076,7 @@
                             <div class="flex items-center justify-between">
                                 <strong class="text-blue-950 font-bold flex items-center gap-1.5">
                                     <span class="material-symbols-outlined text-blue-600 text-[16px]">reply</span>
-                                    Tanggapan Resmi dari <?= esc($order['vendor_name']) ?>:
+                                    Tanggapan Resmi dari <?= esc(get_company_masked_name($order['vendor_company_id'] ?? 0, 'vendor')) ?>:
                                 </strong>
                                 <span class="text-[10px] text-blue-600 font-mono"><?= date('d M Y', strtotime($review['vendor_replied_at'])) ?></span>
                             </div>
@@ -1137,7 +1137,7 @@
                         <span class="px-2 py-0.5 rounded-full bg-blue-100 text-blue-800 text-[9px] font-bold border border-blue-200">Mitra Rekanan Resmi</span>
                     </div>
                     <strong class="text-slate-900 block text-sm">
-                        <?= esc($order['vendor_name']) ?>
+                        <?= esc(get_company_masked_name($order['vendor_company_id'] ?? 0, 'vendor')) ?>
                         <span class="text-[10px] font-mono text-slate-400 font-normal">(Fulfillment Hub)</span>
                     </strong>
                     <div class="space-y-0.5 text-slate-600 text-[11px]">
@@ -1229,7 +1229,7 @@
                         <span class="text-[9px] text-slate-400 uppercase font-bold block">Penyedia (Mitra Rekanan)</span>
                         <div class="h-6"></div>
                         <div>
-                            <strong class="block text-slate-900 underline text-xs"><?= esc($order['vendor_name']) ?></strong>
+                            <strong class="block text-slate-900 underline text-xs"><?= esc(get_company_masked_name($order['vendor_company_id'] ?? 0, 'vendor')) ?></strong>
                             <span class="text-[9px] text-slate-400">Mitra Fulfillment Resmi AkuAda</span>
                         </div>
                     </div>
@@ -1260,15 +1260,15 @@
                     <span class="material-symbols-outlined text-[22px]">forum</span>
                 </div>
                 <div>
-                    <strong class="text-slate-900 font-bold text-xs block">Ruang Komunikasi & Bantuan Khusus Pesanan Ini</strong>
+                    <strong class="text-slate-900 font-bold text-xs block">Ruang Diskusi Langsung Pesanan dengan Penjual (Identitas Dilindungi)</strong>
                     <p class="text-slate-500 text-[11px] mt-0.5">
-                        Koordinasikan status pengiriman, kendala barang, atau klarifikasi faktur langsung didampingi oleh <strong>Tim CS & Pengadaan AkuAda</strong> di Pusat Chat.
+                        Koordinasikan spesifikasi barang, warna/bahan, desain custom, atau jadwal pengiriman langsung dengan <strong><?= esc(get_company_masked_name($order['vendor_company_id'] ?? 0, 'vendor')) ?></strong> di Live Chat AkuAda (terpantau sistem anti-bypass).
                     </p>
                 </div>
             </div>
-            <a href="<?= base_url('customer/chat?key=admin_comp_' . $order['customer_company_id']) ?>" class="px-5 py-2.5 rounded-xl bg-purple-700 hover:bg-purple-800 text-white font-bold text-xs transition flex items-center gap-2 shadow-md shadow-purple-600/20 flex-shrink-0">
+            <a href="<?= base_url('customer/chat?key=order_' . (int)$order['id']) ?>" class="px-5 py-2.5 rounded-xl bg-purple-700 hover:bg-purple-800 text-white font-bold text-xs transition flex items-center gap-2 shadow-md shadow-purple-600/20 flex-shrink-0">
                 <span class="material-symbols-outlined text-[18px]">chat</span>
-                <span>Buka Chat Bantuan PO ↗</span>
+                <span>Chat Penjual PO Ini ↗</span>
             </a>
         </div>
     </div>
