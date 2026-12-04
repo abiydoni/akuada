@@ -82,7 +82,23 @@
 
                             <!-- Description (Full text, NO line-clamp cut-off!) -->
                             <td class="px-4 py-3.5 align-top text-slate-700 leading-relaxed break-words">
-                                <?= esc($log['description'] ?? '-') ?>
+                                <div><?= esc($log['description'] ?? '-') ?></div>
+                                <?php
+                                    $isDeliveryProofLog = !empty($log['delivery_proof_photo']) && (
+                                        ($log['status'] ?? '') === 'delivered' ||
+                                        stripos((string)($log['title'] ?? ''), 'barang tiba') !== false ||
+                                        stripos((string)($log['title'] ?? ''), 'diserahkan di lokasi') !== false
+                                    );
+                                ?>
+                                <?php if ($isDeliveryProofLog): ?>
+                                    <?php $podUrlLog = str_starts_with((string)$log['delivery_proof_photo'], 'http') ? $log['delivery_proof_photo'] : base_url($log['delivery_proof_photo']); ?>
+                                    <div class="mt-2">
+                                        <a href="<?= esc($podUrlLog) ?>" target="_blank" class="inline-flex items-center gap-2 p-1.5 pr-3 rounded-lg bg-emerald-50 border border-emerald-200 hover:border-emerald-400 transition group">
+                                            <img src="<?= esc($podUrlLog) ?>" alt="Bukti Serah Terima" class="w-12 h-10 object-cover rounded border border-emerald-200">
+                                            <span class="text-[11px] font-bold text-emerald-800 group-hover:underline">Lihat Foto Serah Terima (POD) ↗</span>
+                                        </a>
+                                    </div>
+                                <?php endif; ?>
                             </td>
 
                             <!-- Operator -->

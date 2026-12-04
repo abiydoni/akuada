@@ -706,7 +706,7 @@
             <div class="flex items-center justify-between pb-3 border-b border-amber-100">
                 <div class="flex items-center gap-2">
                     <div class="w-8 h-8 rounded-xl bg-amber-500 text-white flex items-center justify-center">
-                        <span class="material-symbols-outlined text-[18px]">star</span>
+                        <span class="material-symbols-outlined material-symbols-fill text-[18px]">star</span>
                     </div>
                     <div>
                         <h3 class="text-sm font-bold text-slate-900">Penilaian & Ulasan dari Pembeli (Buyer)</h3>
@@ -718,12 +718,12 @@
 
             <div class="p-4 rounded-xl bg-amber-50/50 border border-amber-200/80 space-y-3">
                 <div class="flex items-center gap-3">
-                    <div class="flex items-center text-amber-400">
+                    <div class="flex items-center">
                         <?php for ($i = 1; $i <= 5; $i++): ?>
-                            <span class="material-symbols-outlined text-[24px] <?= $i <= (int)$review['rating'] ? 'text-amber-400' : 'text-slate-300' ?>">star</span>
+                            <span class="material-symbols-outlined text-[24px] <?= $i <= (int)$review['rating'] ? 'text-amber-400 material-symbols-fill' : 'text-slate-300' ?>">star</span>
                         <?php endfor; ?>
                     </div>
-                    <strong class="text-sm font-black text-slate-900"><?= (float)$review['rating'] ?>.0 / 5.0</strong>
+                    <strong class="text-sm font-black text-slate-900"><?= number_format((float)$review['rating'], 1) ?> / 5.0</strong>
                 </div>
 
                 <div class="flex flex-wrap items-center gap-2 text-[11px]">
@@ -885,6 +885,31 @@
                             </div>
                             <?php if (!empty($log['description'])): ?>
                                 <p class="text-slate-600 text-[11px]"><?= esc($log['description']) ?></p>
+                            <?php endif; ?>
+                            <?php
+                                $isDeliveryProofLog = !empty($order['delivery_proof_photo']) && (
+                                    ($log['status'] ?? '') === 'delivered' ||
+                                    stripos((string)($log['title'] ?? ''), 'barang tiba') !== false ||
+                                    stripos((string)($log['title'] ?? ''), 'diserahkan di lokasi') !== false
+                                );
+                            ?>
+                            <?php if ($isDeliveryProofLog): ?>
+                                <?php $podUrlLog = str_starts_with((string)$order['delivery_proof_photo'], 'http') ? $order['delivery_proof_photo'] : base_url($order['delivery_proof_photo']); ?>
+                                <div class="pt-2">
+                                    <a href="<?= esc($podUrlLog) ?>" target="_blank" class="inline-flex flex-col sm:flex-row items-start sm:items-center gap-3 p-2.5 rounded-xl bg-white border border-emerald-200 hover:border-emerald-400 shadow-2xs transition group">
+                                        <img src="<?= esc($podUrlLog) ?>" alt="Foto Bukti Serah Terima" class="w-24 h-20 object-cover rounded-lg border border-slate-200 flex-shrink-0 group-hover:opacity-90 transition">
+                                        <div class="space-y-0.5 text-[11px]">
+                                            <span class="font-bold text-emerald-800 flex items-center gap-1 group-hover:underline">
+                                                <span class="material-symbols-outlined text-[15px]">photo_camera</span>
+                                                Lampiran Foto Bukti Serah Terima (POD) ↗
+                                            </span>
+                                            <?php if (!empty($order['recipient_name'])): ?>
+                                                <span class="text-slate-500 block text-[10px]">Diterima oleh: <strong class="text-slate-700"><?= esc($order['recipient_name']) ?></strong></span>
+                                            <?php endif; ?>
+                                            <span class="text-[10px] text-slate-400 block">Klik untuk memperbesar foto di tab baru</span>
+                                        </div>
+                                    </a>
+                                </div>
                             <?php endif; ?>
                             <span class="text-[10px] text-blue-700 font-semibold block">Oleh: <?= esc($log['updated_by']) ?></span>
                         </div>

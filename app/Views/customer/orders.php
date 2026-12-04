@@ -117,7 +117,7 @@
                                     <?php if (empty($o['has_review']) && in_array($o['order_status'], ['delivered', 'bast_signed', 'completed'])): ?>
                                         <a href="<?= base_url('customer/orders/' . $o['id'] . '#reviewSection') ?>" 
                                             class="w-full px-2 py-0.5 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-800 font-bold text-[10px] transition inline-flex items-center justify-center gap-1 border border-amber-300">
-                                            <span class="material-symbols-outlined text-[12px] text-amber-500">star</span>
+                                            <span class="material-symbols-outlined material-symbols-fill text-[12px] text-amber-500">star</span>
                                             <span>Beri Bintang</span>
                                         </a>
                                     <?php endif; ?>

@@ -1302,7 +1302,7 @@ class AdminController extends BaseController
     public function statusLogs()
     {
         $logModel = new OrderStatusLogModel();
-        $logs = $logModel->select('order_status_logs.*, orders.po_number, orders.order_number, buyer.company_name as buyer_name, vendor.company_name as vendor_name')
+        $logs = $logModel->select('order_status_logs.*, orders.po_number, orders.order_number, orders.delivery_proof_photo, orders.recipient_name, buyer.company_name as buyer_name, vendor.company_name as vendor_name')
                          ->join('orders', 'orders.id = order_status_logs.order_id', 'left')
                          ->join('companies as buyer', 'buyer.id = orders.customer_company_id', 'left')
                          ->join('companies as vendor', 'vendor.id = orders.vendor_company_id', 'left')
