@@ -1100,6 +1100,9 @@ class AdminController extends BaseController
             if ($db->transStatus() === false) {
                 session()->setFlashdata('error', 'Terjadi kesalahan sistem saat memproses transaksi penarikan.');
             } else {
+                try {
+                    \App\Models\CoaModel::syncOrdersToJournals();
+                } catch (\Throwable $e) {}
                 session()->setFlashdata('success', 'Pencairan cashback #' . $withdrawal['withdrawal_number'] . ' sebesar ' . format_rupiah($amount) . ' untuk ' . $company['company_name'] . ' berhasil disetujui! Saldo buyer telah otomatis terpotong.');
             }
         } elseif ($action === 'reject') {
@@ -2006,6 +2009,8 @@ class AdminController extends BaseController
                 'vendor_payout_ref'    => $payoutRef,
                 'updated_at'           => $now,
             ]);
+
+            \App\Models\CoaModel::syncOrdersToJournals();
 
             $logModel = new OrderStatusLogModel();
             $logModel->logStatus(

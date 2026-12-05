@@ -68,8 +68,8 @@
                         <span><?= format_rupiah($totalGmv) ?></span>
                     </div>
                     <div class="flex justify-between text-indigo-700 font-bold">
-                        <span class="font-sans">Hak Bersih Vendor:</span>
-                        <span><?= format_rupiah($totalVendorPayout) ?></span>
+                        <span class="font-sans">Hak Vendor (+ Ongkir):</span>
+                        <span><?= format_rupiah($totalVendorPayout + $totalShipping) ?></span>
                     </div>
                 </div>
             </div>
@@ -287,6 +287,10 @@
                                 <td class="px-3 py-3.5 align-top text-right font-mono">
                                     <div class="font-bold text-indigo-800"><?= format_rupiah($moVNet) ?></div>
                                     <div class="text-[10px] text-slate-400">DPP &minus; Fee</div>
+                                    <?php if ($moShip > 0): ?>
+                                        <div class="text-[10px] text-indigo-600 font-semibold">+ Ongkir: <?= format_rupiah($moShip) ?></div>
+                                        <div class="text-[10px] text-indigo-900 font-bold border-t border-slate-100 pt-0.5 mt-0.5">Total: <?= format_rupiah($moVNet + $moShip) ?></div>
+                                    <?php endif; ?>
                                 </td>
                                 <td class="px-3 py-3.5 align-top text-right font-mono">
                                     <div class="font-bold text-emerald-700">+ <?= format_rupiah($moFee) ?></div>
@@ -336,7 +340,11 @@
                             </td>
                             <td class="px-3 py-3.5 text-right">
                                 <div class="font-bold text-indigo-300"><?= format_rupiah($totalVendorPayout) ?></div>
-                                <div class="text-[10px] text-slate-300">Hak Vendor</div>
+                                <?php if ($totalShipping > 0): ?>
+                                    <div class="text-[10px] text-indigo-200">+ Ongkir: <?= format_rupiah($totalShipping) ?></div>
+                                <?php else: ?>
+                                    <div class="text-[10px] text-slate-300">Hak Vendor</div>
+                                <?php endif; ?>
                             </td>
                             <td class="px-3 py-3.5 text-right">
                                 <div class="font-bold text-emerald-300">+ <?= format_rupiah($totalPlatformFee) ?></div>

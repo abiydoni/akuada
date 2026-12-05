@@ -119,6 +119,48 @@ class CoaModel extends Model
         } else {
             self::syncBankCoaNamesWithSettings($db);
         }
+
+        // 5. Pastikan akun khusus Escrow (Titipan Cashback, Titipan Ongkir Vendor, Beban Cashback) selalu tersedia
+        self::ensureRequiredEscrowCoa($db);
+    }
+
+    public static function ensureRequiredEscrowCoa($db): void
+    {
+        $now = date('Y-m-d H:i:s');
+        $requiredAccounts = [
+            ['210-003', 'Titipan Saldo Cashback Buyer', 'LIABILITY', 'Kewajiban Jangka Pendek', 'CREDIT', 'NERACA', 0, null, null, 0.00, 1, 'Kewajiban titipan saldo reward cashback milik Corporate Buyer yang belum ditarik'],
+            ['210-004', 'Titipan Ongkos Kirim / Ekspedisi Vendor', 'LIABILITY', 'Kewajiban Jangka Pendek', 'CREDIT', 'NERACA', 0, null, null, 0.00, 1, 'Titipan biaya ongkos kirim dari Buyer yang diteruskan ke Mitra Vendor / Ekspedisi'],
+            ['612-002', 'Beban Reward Cashback Buyer', 'EXPENSE', 'Beban Pemasaran', 'DEBIT', 'LABA_RUGI', 0, null, null, 0.00, 1, 'Beban pemberian reward cashback kepada Corporate Buyer atas transaksi PO lunas'],
+        ];
+
+        foreach ($requiredAccounts as $acc) {
+            $exists = $db->table('acc_coa')->where('account_code', $acc[0])->countAllResults();
+            if ($exists === 0) {
+                $db->table('acc_coa')->insert([
+                    'account_code'        => $acc[0],
+                    'account_name'        => $acc[1],
+                    'account_category'    => $acc[2],
+                    'account_group'       => $acc[3],
+                    'normal_balance'      => $acc[4],
+                    'report_position'     => $acc[5],
+                    'is_cash_bank'        => $acc[6],
+                    'bank_name'           => $acc[7],
+                    'bank_account_number' => $acc[8],
+                    'opening_balance'     => $acc[9],
+                    'is_system'           => $acc[10],
+                    'is_active'           => 1,
+                    'description'         => $acc[11],
+                    'created_at'          => $now,
+                    'updated_at'          => $now,
+                ]);
+            }
+        }
+
+        // Perjelas nama akun 211-001 agar jelas sebagai Hutang / Titipan PPN
+        $db->table('acc_coa')->where('account_code', '211-001')->update([
+            'account_name' => 'Hutang / Titipan PPN (Output VAT)',
+            'description'  => 'Kewajiban / titipan PPN dari tagihan Corporate Buyer yang belum disetor',
+        ]);
     }
 
     public static function syncBankCoaNamesWithSettings($db): void
@@ -239,6 +281,8 @@ class CoaModel extends Model
             return;
         }
 
+        self::ensureRequiredEscrowCoa($db);
+
         // Ensure orders are synced with active tax & fee settings first
         if (function_exists('sync_orders_with_system_settings')) {
             sync_orders_with_system_settings();
@@ -251,7 +295,7 @@ class CoaModel extends Model
             $coaMap[$r['account_code']] = (int)$r['id'];
         }
 
-        $requiredCodes = ['111-001', '111-002', '112-001', '114-001', '210-001', '211-001', '410-001', '411-001', '412-001', '510-001'];
+        $requiredCodes = ['111-001', '111-002', '112-001', '210-001', '210-003', '210-004', '211-001', '411-001', '612-002'];
         foreach ($requiredCodes as $code) {
             if (!isset($coaMap[$code])) {
                 return;
@@ -278,22 +322,24 @@ class CoaModel extends Model
             $shipAmount = round((float)($ord['shipping_amount'] ?? 0), 2);
             $totalAmt   = round((float)($ord['total_amount'] ?? ($subtotal + $ppnAmount + $shipAmount)), 2);
             $vendorFee  = round((float)($ord['total_vendor_fee'] ?? 0), 2);
-            $vendorNet  = round((float)($ord['vendor_net_payout'] ?? 0), 2);
+            $vendorNet  = round((float)($ord['vendor_net_payout'] ?? max(0, $subtotal - $vendorFee)), 2);
+            $cbAmount   = round((float)($ord['cashback_amount'] ?? 0), 2);
             $buyerName  = $ord['buyer_name'] ?? 'Corporate Buyer';
             $vendorName = $ord['vendor_name'] ?? 'Mitra Vendor';
 
-            // 1. SALES_PO Journal (Pengakuan Piutang Buyer, Penjualan, PPN, HPP Vendor, Hutang Vendor & Fee Platform)
-            $jrnPoNum  = 'JRN/PO/' . str_pad((string)$oid, 4, '0', STR_PAD_LEFT);
+            // 1. SALES_PO Journal (Model Agen/Escrow PSAK 72):
+            //    Debit  112-001 Piutang Buyer (AR)              = DPP + PPN + Ongkir
+            //    Kredit 210-001 Hutang Settlement Vendor (AP)   = DPP - Fee
+            //    Kredit 411-001 Pendapatan Komisi Platform      = Fee AkuAda
+            //    Kredit 210-004 Titipan Ongkir Vendor           = Ongkir (diteruskan ke Vendor/Ekspedisi)
+            //    Kredit 211-001 Hutang / Titipan PPN            = PPN (jika > 0)
+            $jrnPoNum   = 'JRN/PO/' . str_pad((string)$oid, 4, '0', STR_PAD_LEFT);
             $existingPo = $db->table('acc_journals')->where('journal_number', $jrnPoNum)->get()->getRowArray();
 
-            // Balance check for COGS side: vendorNet + vendorFee = subtotal + ppnAmount
-            $cogsSideTotal = round($vendorNet + $vendorFee, 2);
-            $cogsDpp       = round($cogsSideTotal - $ppnAmount, 2);
-            if ($cogsDpp < 0) {
-                $cogsDpp = $subtotal;
-            }
-
-            $totalJournalSide = round($totalAmt + $cogsSideTotal, 2);
+            // Pastikan total sisi kredit selalu persis sama dengan totalAmt (serap selisih pembulatan ke 210-001)
+            $creditSum = round($vendorNet + $vendorFee + $shipAmount + $ppnAmount, 2);
+            $diff      = round($totalAmt - $creditSum, 2);
+            $vendorNetBalanced = round($vendorNet + $diff, 2);
 
             $poLines = [
                 [
@@ -304,55 +350,14 @@ class CoaModel extends Model
                     'credit'           => 0.00,
                 ],
                 [
-                    'coa_id'           => $coaMap['410-001'],
-                    'account_code'     => '410-001',
-                    'line_description' => 'Pendapatan Pengadaan PO ' . $poNumber . ' (DPP)',
+                    'coa_id'           => $coaMap['210-001'],
+                    'account_code'     => '210-001',
+                    'line_description' => 'Hutang Settlement Bersih Vendor (DPP - Fee) - ' . $vendorName,
                     'debit'            => 0.00,
-                    'credit'           => $subtotal,
-                ],
-                [
-                    'coa_id'           => $coaMap['211-001'],
-                    'account_code'     => '211-001',
-                    'line_description' => 'PPN Keluaran e-Faktur PO ' . $poNumber,
-                    'debit'            => 0.00,
-                    'credit'           => $ppnAmount,
+                    'credit'           => $vendorNetBalanced,
                 ],
             ];
 
-            if ($shipAmount > 0) {
-                $poLines[] = [
-                    'coa_id'           => $coaMap['412-001'],
-                    'account_code'     => '412-001',
-                    'line_description' => 'Pendapatan Logistik & Pengiriman PO ' . $poNumber,
-                    'debit'            => 0.00,
-                    'credit'           => $shipAmount,
-                ];
-            }
-
-            // HPP & Kewajiban Settlement Vendor + Pendapatan Komisi Platform
-            $poLines[] = [
-                'coa_id'           => $coaMap['510-001'],
-                'account_code'     => '510-001',
-                'line_description' => 'Beban Pokok Pengadaan (COGS) ke ' . $vendorName,
-                'debit'            => $cogsDpp,
-                'credit'           => 0.00,
-            ];
-            if ($ppnAmount > 0) {
-                $poLines[] = [
-                    'coa_id'           => $coaMap['114-001'],
-                    'account_code'     => '114-001',
-                    'line_description' => 'PPN Masukan Faktur Vendor - ' . $vendorName,
-                    'debit'            => $ppnAmount,
-                    'credit'           => 0.00,
-                ];
-            }
-            $poLines[] = [
-                'coa_id'           => $coaMap['210-001'],
-                'account_code'     => '210-001',
-                'line_description' => 'Hutang Settlement Bersih (Net Payout) - ' . $vendorName,
-                'debit'            => 0.00,
-                'credit'           => $vendorNet,
-            ];
             if ($vendorFee > 0) {
                 $poLines[] = [
                     'coa_id'           => $coaMap['411-001'],
@@ -360,6 +365,26 @@ class CoaModel extends Model
                     'line_description' => 'Pendapatan Komisi Platform AkuAda dari ' . $vendorName,
                     'debit'            => 0.00,
                     'credit'           => $vendorFee,
+                ];
+            }
+
+            if ($shipAmount > 0) {
+                $poLines[] = [
+                    'coa_id'           => $coaMap['210-004'],
+                    'account_code'     => '210-004',
+                    'line_description' => 'Titipan Ongkos Kirim / Ekspedisi untuk ' . $vendorName,
+                    'debit'            => 0.00,
+                    'credit'           => $shipAmount,
+                ];
+            }
+
+            if ($ppnAmount > 0) {
+                $poLines[] = [
+                    'coa_id'           => $coaMap['211-001'],
+                    'account_code'     => '211-001',
+                    'line_description' => 'Hutang / Titipan PPN Tagihan PO ' . $poNumber,
+                    'debit'            => 0.00,
+                    'credit'           => $ppnAmount,
                 ];
             }
 
@@ -372,8 +397,8 @@ class CoaModel extends Model
                     'reference_id'     => $oid,
                     'reference_number' => $poNumber,
                     'description'      => 'Jurnal Otomatis Penerbitan PO & Pengakuan Tagihan #' . $poNumber . ' (' . $buyerName . ' -> ' . $vendorName . ')',
-                    'total_debit'      => $totalJournalSide,
-                    'total_credit'     => $totalJournalSide,
+                    'total_debit'      => $totalAmt,
+                    'total_credit'     => $totalAmt,
                     'status'           => 'POSTED',
                     'created_by'       => 'Auto-GL Engine',
                     'created_at'       => $now,
@@ -383,8 +408,8 @@ class CoaModel extends Model
             } else {
                 $jid = (int)$existingPo['id'];
                 $db->table('acc_journals')->where('id', $jid)->update([
-                    'total_debit'  => $totalJournalSide,
-                    'total_credit' => $totalJournalSide,
+                    'total_debit'  => $totalAmt,
+                    'total_credit' => $totalAmt,
                     'updated_at'   => $now,
                 ]);
                 $db->table('acc_journal_items')->where('journal_id', $jid)->delete();
@@ -458,12 +483,78 @@ class CoaModel extends Model
                 ]);
             }
 
-            // 3. PAYMENT_AP Journal if Vendor Payout is paid (vendor_payout_status === 'paid')
+            // 3. CASHBACK Journal (Pengakuan Beban Reward Cashback & Titipan Saldo Cashback Buyer)
+            $jrnCbNum   = 'JRN/CB/' . str_pad((string)$oid, 4, '0', STR_PAD_LEFT);
+            $existingCb = $db->table('acc_journals')->where('journal_number', $jrnCbNum)->get()->getRowArray();
+
+            if (($ord['payment_status'] ?? '') === 'paid' && !empty($ord['is_cashback_awarded']) && $cbAmount > 0) {
+                $cbDate = !empty($ord['buyer_paid_at']) ? date('Y-m-d', strtotime($ord['buyer_paid_at'])) : $ordDate;
+                $cbPct  = (float)($ord['cashback_percent'] ?? 0);
+
+                if (!$existingCb) {
+                    $db->table('acc_journals')->insert([
+                        'journal_number'   => $jrnCbNum,
+                        'journal_date'     => $cbDate,
+                        'journal_type'     => 'GENERAL',
+                        'reference_type'   => 'order_cashback',
+                        'reference_id'     => $oid,
+                        'reference_number' => $poNumber,
+                        'description'      => 'Pengakuan Beban & Titipan Cashback Buyer (' . $cbPct . '% DPP) PO #' . $poNumber . ' - ' . $buyerName,
+                        'total_debit'      => $cbAmount,
+                        'total_credit'     => $cbAmount,
+                        'status'           => 'POSTED',
+                        'created_by'       => 'Auto-GL Engine',
+                        'created_at'       => $now,
+                        'updated_at'       => $now,
+                    ]);
+                    $cbJid = (int)$db->insertID();
+                } else {
+                    $cbJid = (int)$existingCb['id'];
+                    $db->table('acc_journals')->where('id', $cbJid)->update([
+                        'journal_date' => $cbDate,
+                        'description'  => 'Pengakuan Beban & Titipan Cashback Buyer (' . $cbPct . '% DPP) PO #' . $poNumber . ' - ' . $buyerName,
+                        'total_debit'  => $cbAmount,
+                        'total_credit' => $cbAmount,
+                        'updated_at'   => $now,
+                    ]);
+                    $db->table('acc_journal_items')->where('journal_id', $cbJid)->delete();
+                }
+
+                $db->table('acc_journal_items')->insertBatch([
+                    [
+                        'journal_id'       => $cbJid,
+                        'coa_id'           => $coaMap['612-002'],
+                        'account_code'     => '612-002',
+                        'line_description' => 'Beban Reward Cashback Buyer (' . $cbPct . '% DPP) PO ' . $poNumber,
+                        'debit'            => $cbAmount,
+                        'credit'           => 0.00,
+                        'created_at'       => $now,
+                        'updated_at'       => $now,
+                    ],
+                    [
+                        'journal_id'       => $cbJid,
+                        'coa_id'           => $coaMap['210-003'],
+                        'account_code'     => '210-003',
+                        'line_description' => 'Titipan Saldo Cashback ' . $buyerName . ' (PO ' . $poNumber . ')',
+                        'debit'            => 0.00,
+                        'credit'           => $cbAmount,
+                        'created_at'       => $now,
+                        'updated_at'       => $now,
+                    ],
+                ]);
+            } elseif ($existingCb) {
+                $db->table('acc_journal_items')->where('journal_id', (int)$existingCb['id'])->delete();
+                $db->table('acc_journals')->where('id', (int)$existingCb['id'])->delete();
+            }
+
+            // 4. PAYMENT_AP Journal if Vendor Payout is paid (vendor_payout_status === 'paid')
+            //    Melunasi Hutang Settlement Vendor (DPP - Fee) + Titipan Ongkir Vendor
             $jrnApNum   = 'JRN/AP/' . str_pad((string)$oid, 4, '0', STR_PAD_LEFT);
             $existingAp = $db->table('acc_journals')->where('journal_number', $jrnApNum)->get()->getRowArray();
 
             if (($ord['vendor_payout_status'] ?? '') === 'paid') {
-                $payoutDate = !empty($ord['vendor_paid_at']) ? date('Y-m-d', strtotime($ord['vendor_paid_at'])) : $ordDate;
+                $payoutDate       = !empty($ord['vendor_paid_at']) ? date('Y-m-d', strtotime($ord['vendor_paid_at'])) : $ordDate;
+                $totalVendorTransfer = round($vendorNetBalanced + $shipAmount, 2);
 
                 if (!$existingAp) {
                     $db->table('acc_journals')->insert([
@@ -473,9 +564,9 @@ class CoaModel extends Model
                         'reference_type'   => 'order_ap',
                         'reference_id'     => $oid,
                         'reference_number' => $ord['vendor_invoice_number'] ?? $poNumber,
-                        'description'      => 'Pencairan Settlement Hutang Vendor ' . ($ord['vendor_invoice_number'] ?? $poNumber) . ' ke ' . $vendorName,
-                        'total_debit'      => $vendorNet,
-                        'total_credit'     => $vendorNet,
+                        'description'      => 'Pencairan Settlement Vendor & Titipan Ongkir ' . ($ord['vendor_invoice_number'] ?? $poNumber) . ' ke ' . $vendorName,
+                        'total_debit'      => $totalVendorTransfer,
+                        'total_credit'     => $totalVendorTransfer,
                         'status'           => 'POSTED',
                         'created_by'       => 'Auto-GL Engine',
                         'created_at'       => $now,
@@ -486,31 +577,120 @@ class CoaModel extends Model
                     $apJid = (int)$existingAp['id'];
                     $db->table('acc_journals')->where('id', $apJid)->update([
                         'journal_date' => $payoutDate,
-                        'total_debit'  => $vendorNet,
-                        'total_credit' => $vendorNet,
+                        'total_debit'  => $totalVendorTransfer,
+                        'total_credit' => $totalVendorTransfer,
                         'updated_at'   => $now,
                     ]);
                     $db->table('acc_journal_items')->where('journal_id', $apJid)->delete();
                 }
 
-                $db->table('acc_journal_items')->insertBatch([
+                $apLines = [
                     [
                         'journal_id'       => $apJid,
                         'coa_id'           => $coaMap['210-001'],
                         'account_code'     => '210-001',
                         'line_description' => 'Pelunasan Hutang Settlement Vendor PO ' . $poNumber . ' (' . $vendorName . ')',
-                        'debit'            => $vendorNet,
+                        'debit'            => $vendorNetBalanced,
+                        'credit'           => 0.00,
+                        'created_at'       => $now,
+                        'updated_at'       => $now,
+                    ],
+                ];
+                if ($shipAmount > 0) {
+                    $apLines[] = [
+                        'journal_id'       => $apJid,
+                        'coa_id'           => $coaMap['210-004'],
+                        'account_code'     => '210-004',
+                        'line_description' => 'Penyaluran Titipan Ongkos Kirim ke ' . $vendorName . ' (PO ' . $poNumber . ')',
+                        'debit'            => $shipAmount,
+                        'credit'           => 0.00,
+                        'created_at'       => $now,
+                        'updated_at'       => $now,
+                    ];
+                }
+                $apLines[] = [
+                    'journal_id'       => $apJid,
+                    'coa_id'           => $coaMap['111-001'],
+                    'account_code'     => '111-001',
+                    'line_description' => 'Transfer Keluar Bank Escrow ke ' . $vendorName . ' (Ref: ' . ($ord['vendor_payout_ref'] ?? 'N/A') . ')',
+                    'debit'            => 0.00,
+                    'credit'           => $totalVendorTransfer,
+                    'created_at'       => $now,
+                    'updated_at'       => $now,
+                ];
+
+                $db->table('acc_journal_items')->insertBatch($apLines);
+            }
+        }
+
+        // 5. CASHBACK WITHDRAWAL Journals (Pencairan Titipan Saldo Cashback ke Rekening Buyer)
+        if ($db->tableExists('buyer_withdrawals')) {
+            $withdrawals = $db->table('buyer_withdrawals w')
+                ->select('w.*, c.company_name as buyer_name')
+                ->join('companies c', 'c.id = w.company_id', 'left')
+                ->where('w.status', 'completed')
+                ->orderBy('w.id', 'ASC')
+                ->get()
+                ->getResultArray();
+
+            foreach ($withdrawals as $wd) {
+                $wid       = (int)$wd['id'];
+                $wdAmount  = round((float)($wd['amount'] ?? 0), 2);
+                if ($wdAmount <= 0) {
+                    continue;
+                }
+                $wdNum     = $wd['withdrawal_number'] ?? ('WD-' . $wid);
+                $wdDate    = !empty($wd['processed_at']) ? date('Y-m-d', strtotime($wd['processed_at'])) : date('Y-m-d');
+                $buyerName = $wd['buyer_name'] ?? 'Corporate Buyer';
+                $jrnWdNum  = 'JRN/WD/' . str_pad((string)$wid, 4, '0', STR_PAD_LEFT);
+                $existingWd = $db->table('acc_journals')->where('journal_number', $jrnWdNum)->get()->getRowArray();
+
+                if (!$existingWd) {
+                    $db->table('acc_journals')->insert([
+                        'journal_number'   => $jrnWdNum,
+                        'journal_date'     => $wdDate,
+                        'journal_type'     => 'CASH_OUT',
+                        'reference_type'   => 'buyer_withdrawal',
+                        'reference_id'     => $wid,
+                        'reference_number' => $wdNum,
+                        'description'      => 'Pencairan Titipan Saldo Cashback #' . $wdNum . ' ke ' . $buyerName,
+                        'total_debit'      => $wdAmount,
+                        'total_credit'     => $wdAmount,
+                        'status'           => 'POSTED',
+                        'created_by'       => 'Auto-GL Engine',
+                        'created_at'       => $now,
+                        'updated_at'       => $now,
+                    ]);
+                    $wdJid = (int)$db->insertID();
+                } else {
+                    $wdJid = (int)$existingWd['id'];
+                    $db->table('acc_journals')->where('id', $wdJid)->update([
+                        'journal_date' => $wdDate,
+                        'total_debit'  => $wdAmount,
+                        'total_credit' => $wdAmount,
+                        'updated_at'   => $now,
+                    ]);
+                    $db->table('acc_journal_items')->where('journal_id', $wdJid)->delete();
+                }
+
+                $db->table('acc_journal_items')->insertBatch([
+                    [
+                        'journal_id'       => $wdJid,
+                        'coa_id'           => $coaMap['210-003'],
+                        'account_code'     => '210-003',
+                        'line_description' => 'Pencairan Titipan Saldo Cashback ' . $buyerName . ' (' . $wdNum . ')',
+                        'debit'            => $wdAmount,
                         'credit'           => 0.00,
                         'created_at'       => $now,
                         'updated_at'       => $now,
                     ],
                     [
-                        'journal_id'       => $apJid,
+                        'journal_id'       => $wdJid,
                         'coa_id'           => $coaMap['111-001'],
                         'account_code'     => '111-001',
-                        'line_description' => 'Transfer Keluar Bank Escrow ke ' . $vendorName . ' (Ref: ' . ($ord['vendor_payout_ref'] ?? 'N/A') . ')',
+                        'line_description' => 'Transfer Pencairan Cashback ke ' . $buyerName . ' (' . ($wd['bank_name'] ?? 'Bank') . ')',
                         'debit'            => 0.00,
-                        'credit'           => $vendorNet,
+                        'credit'           => $wdAmount,
                         'created_at'       => $now,
                         'updated_at'       => $now,
                     ],

@@ -666,9 +666,16 @@ if (!function_exists('process_buyer_order_cashback')) {
             $orderId,
             $order['order_status'],
             'Cashback Saldo Buyer Diberikan',
-            "Cashback sebesar " . format_rupiah($cbAmount) . " ({$cbPercent}%) otomatis ditambahkan ke Saldo Cashback {$buyer['company_name']} setelah pembayaran tagihan lunas terverifikasi.",
+            "Cashback sebesar " . format_rupiah($cbAmount) . " ({$cbPercent}% dari DPP " . format_rupiah($dppAmount) . ") otomatis ditambahkan ke Saldo Cashback {$buyer['company_name']} setelah pembayaran tagihan lunas terverifikasi.",
             'Sistem Cashback AkuAda'
         );
+
+        // Sinkronkan Jurnal Umum otomatis agar Beban & Titipan Saldo Cashback Buyer langsung tercatat di GL
+        try {
+            \App\Models\CoaModel::syncOrdersToJournals();
+        } catch (\Throwable $e) {
+            // Jangan gagalkan proses cashback jika tabel akuntansi belum diinisialisasi
+        }
 
         return $cbAmount;
     }
