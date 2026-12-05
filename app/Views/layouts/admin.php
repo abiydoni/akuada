@@ -89,6 +89,13 @@ $appName = get_system_setting('app_name', 'AkuAda');
                         <a href="<?= base_url('admin/debts') ?>" class="flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-semibold <?= str_contains(current_url(), 'admin/debts') ? 'bg-purple-600 text-white shadow-sm' : 'text-slate-700 hover:bg-slate-100' ?>">
                             <span class="material-symbols-outlined text-[18px]">account_balance_wallet</span> Hutang Piutang & Aging
                         </a>
+                        <a href="<?= base_url('admin/platform-revenue') ?>" class="flex items-center justify-between px-3 py-2 rounded-xl text-xs font-semibold <?= str_contains(current_url(), 'admin/platform-revenue') ? 'bg-purple-600 text-white shadow-sm' : 'text-slate-700 hover:bg-emerald-50 hover:text-emerald-800' ?>">
+                            <div class="flex items-center gap-2.5">
+                                <span class="material-symbols-outlined text-[18px]">query_stats</span>
+                                <span>Kroscek Pendapatan</span>
+                            </div>
+                            <span class="px-1.5 py-0.2 rounded-md text-[9px] font-black <?= str_contains(current_url(), 'admin/platform-revenue') ? 'bg-purple-800 text-white' : 'bg-emerald-100 text-emerald-800' ?>">NET</span>
+                        </a>
                     </nav>
                 </div>
 

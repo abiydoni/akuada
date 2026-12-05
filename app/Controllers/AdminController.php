@@ -69,38 +69,132 @@ class AdminController extends BaseController
         $totalRfqs = $rfqModel->countAllResults();
 
         $recentOrders = $orderModel->getDetailedOrders();
-        $marginOrders = array_values(array_filter($recentOrders, static fn($o) => ($o['order_status'] ?? '') !== 'cancelled'));
         $vendors = $companyModel->getVendors();
         $buyers = $companyModel->getBuyers();
 
         return view('admin/dashboard', [
-            'title'                 => 'Dashboard Utama - Admin AkuAda',
-            'totalGmv'              => $totalGmv,
-            'totalSubtotal'         => $totalSubtotal,
-            'totalPpn'              => $totalPpn,
-            'feeCalcBasis'          => $feeCalcBasis,
-            'feeBasisAmount'        => $feeBasisAmount,
-            'defaultFeeRate'        => $defaultFeeRate,
-            'effectiveFeePercent'   => $effectiveFeePercent,
-            'totalPlatformFee'      => $totalPlatformFee,
-            'totalCashbackAwarded'  => $totalCashbackAwarded,
-            'totalCashbackPending'  => $totalCashbackPending,
-            'totalBuyerCashback'    => $totalBuyerCashback,
-            'effectiveCbPercent'    => $effectiveCbPercent,
-            'netPlatformProfit'     => $netPlatformProfit,
-            'netMarginVsGmv'        => $netMarginVsGmv,
-            'netMarginVsBasis'      => $netMarginVsBasis,
-            'netMarginVsFee'        => $netMarginVsFee,
-            'totalVendorPayout'     => $totalVendorPayout,
-            'totalOrders'           => $totalOrders,
-            'totalVendors'          => $totalVendors,
-            'totalBuyers'           => $totalBuyers,
-            'totalProducts'         => $totalProducts,
-            'totalRfqs'             => $totalRfqs,
-            'recentOrders'          => array_slice($recentOrders, 0, 5),
-            'marginOrders'          => $marginOrders,
-            'vendors'               => $vendors,
-            'buyers'                => $buyers,
+            'title'               => 'Dashboard Utama - Admin AkuAda',
+            'totalGmv'            => $totalGmv,
+            'totalPlatformFee'    => $totalPlatformFee,
+            'totalBuyerCashback'  => $totalBuyerCashback,
+            'netPlatformProfit'   => $netPlatformProfit,
+            'totalVendorPayout'   => $totalVendorPayout,
+            'totalOrders'         => $totalOrders,
+            'totalVendors'        => $totalVendors,
+            'totalBuyers'         => $totalBuyers,
+            'totalProducts'       => $totalProducts,
+            'totalRfqs'           => $totalRfqs,
+            'recentOrders'        => array_slice($recentOrders, 0, 5),
+            'vendors'             => $vendors,
+            'buyers'              => $buyers,
+        ]);
+    }
+
+    public function platformRevenue()
+    {
+        sync_orders_with_system_settings();
+        $orderModel = new OrderModel();
+        $allOrders = $orderModel->getDetailedOrders();
+
+        $search        = trim((string)$this->request->getGet('q'));
+        $paymentFilter = (string)($this->request->getGet('payment_status') ?? 'all');
+        $dateFrom      = trim((string)$this->request->getGet('date_from'));
+        $dateTo        = trim((string)$this->request->getGet('date_to'));
+
+        $feeCalcBasis   = get_system_setting('vendor_fee_calc_basis', 'dpp');
+        $defaultFeeRate = get_default_vendor_fee_rate();
+
+        $filteredOrders = array_values(array_filter($allOrders, static function (array $o) use ($search, $paymentFilter, $dateFrom, $dateTo): bool {
+            if (($o['order_status'] ?? '') === 'cancelled') {
+                return false;
+            }
+            if ($paymentFilter === 'paid' && ($o['payment_status'] ?? '') !== 'paid') {
+                return false;
+            }
+            if ($paymentFilter === 'unpaid' && ($o['payment_status'] ?? '') === 'paid') {
+                return false;
+            }
+            $createdDate = !empty($o['created_at']) ? substr((string)$o['created_at'], 0, 10) : '';
+            if ($dateFrom !== '' && $createdDate !== '' && $createdDate < $dateFrom) {
+                return false;
+            }
+            if ($dateTo !== '' && $createdDate !== '' && $createdDate > $dateTo) {
+                return false;
+            }
+            if ($search !== '') {
+                $needle = mb_strtolower($search);
+                $haystack = mb_strtolower(implode(' ', [
+                    $o['po_number'] ?? '',
+                    $o['order_number'] ?? '',
+                    $o['buyer_name'] ?? '',
+                    $o['vendor_name'] ?? '',
+                ]));
+                if (!str_contains($haystack, $needle)) {
+                    return false;
+                }
+            }
+            return true;
+        }));
+
+        $totalSubtotal        = 0.0;
+        $totalPpn             = 0.0;
+        $totalGmv             = 0.0;
+        $feeBasisAmount       = 0.0;
+        $totalPlatformFee     = 0.0;
+        $totalCashbackAwarded = 0.0;
+        $totalCashbackPending = 0.0;
+
+        foreach ($filteredOrders as $o) {
+            $sub   = (float)($o['subtotal'] ?? 0);
+            $ppn   = (float)($o['ppn_amount'] ?? 0);
+            $gmv   = (float)($o['total_amount'] ?? 0);
+            $fee   = (float)($o['total_vendor_fee'] ?? 0);
+            $cb    = (float)($o['cashback_amount'] ?? 0);
+
+            $totalSubtotal    += $sub;
+            $totalPpn         += $ppn;
+            $totalGmv         += $gmv;
+            $feeBasisAmount   += ($feeCalcBasis === 'gross') ? ($sub + $ppn) : $sub;
+            $totalPlatformFee += $fee;
+
+            if (!empty($o['is_cashback_awarded'])) {
+                $totalCashbackAwarded += $cb;
+            } else {
+                $totalCashbackPending += $cb;
+            }
+        }
+
+        $totalBuyerCashback  = $totalCashbackAwarded + $totalCashbackPending;
+        $effectiveFeePercent = $feeBasisAmount > 0 ? round(($totalPlatformFee / $feeBasisAmount) * 100, 2) : $defaultFeeRate;
+        $effectiveCbPercent  = $totalGmv > 0 ? round(($totalBuyerCashback / $totalGmv) * 100, 2) : (float)get_system_setting('buyer_cashback_percent', 1.0);
+        $netPlatformProfit   = $totalPlatformFee - $totalBuyerCashback;
+        $netMarginVsGmv      = $totalGmv > 0 ? round(($netPlatformProfit / $totalGmv) * 100, 2) : 0.0;
+        $netMarginVsBasis    = $feeBasisAmount > 0 ? round(($netPlatformProfit / $feeBasisAmount) * 100, 2) : 0.0;
+        $netMarginVsFee      = $totalPlatformFee > 0 ? round(($netPlatformProfit / $totalPlatformFee) * 100, 2) : 0.0;
+
+        return view('admin/platform_revenue', [
+            'title'                => 'Kroscek Pendapatan & Laba Bersih AkuAda - Admin',
+            'orders'               => $filteredOrders,
+            'search'               => $search,
+            'paymentFilter'        => $paymentFilter,
+            'dateFrom'             => $dateFrom,
+            'dateTo'               => $dateTo,
+            'feeCalcBasis'         => $feeCalcBasis,
+            'defaultFeeRate'       => $defaultFeeRate,
+            'totalSubtotal'        => $totalSubtotal,
+            'totalPpn'             => $totalPpn,
+            'totalGmv'             => $totalGmv,
+            'feeBasisAmount'       => $feeBasisAmount,
+            'effectiveFeePercent'  => $effectiveFeePercent,
+            'totalPlatformFee'     => $totalPlatformFee,
+            'totalCashbackAwarded' => $totalCashbackAwarded,
+            'totalCashbackPending' => $totalCashbackPending,
+            'totalBuyerCashback'   => $totalBuyerCashback,
+            'effectiveCbPercent'   => $effectiveCbPercent,
+            'netPlatformProfit'    => $netPlatformProfit,
+            'netMarginVsGmv'       => $netMarginVsGmv,
+            'netMarginVsBasis'     => $netMarginVsBasis,
+            'netMarginVsFee'       => $netMarginVsFee,
         ]);
     }
 

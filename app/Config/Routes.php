@@ -92,6 +92,7 @@ $routes->group('admin', ['filter' => 'auth'], function ($routes) {
 
     // 6, 7 & 8. Orders, Order Items & Order Status Logs
     $routes->get('transactions', 'AdminController::transactions');
+    $routes->get('platform-revenue', 'AdminController::platformRevenue');
     $routes->get('orders/(:num)', 'AdminController::orderDetail/$1');
     $routes->post('transactions/update', 'AdminController::updateOrderStatus');
     $routes->post('orders/approve-overlimit', 'AdminController::approveOverlimit');
