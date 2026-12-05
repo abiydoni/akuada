@@ -26,14 +26,17 @@
                class="px-4 py-2 rounded-xl text-xs font-bold transition flex items-center gap-1.5 <?= $activeTab === 'buyer' ? 'bg-purple-600 text-white shadow' : 'text-slate-700 hover:text-slate-900' ?>">
                 <span class="material-symbols-outlined text-[16px]">call_received</span>
                 <span>1. Hutang Buyer ke AkuAda</span>
-                <?php if (!empty($buyerPendingCount)): ?>
-                    <span class="px-1.5 py-0.2 rounded-full bg-amber-400 text-slate-900 text-[10px] font-black"><?= $buyerPendingCount ?></span>
+                <?php if (!empty($buyerUnpaidCount)): ?>
+                    <span class="px-1.5 py-0.2 rounded-full bg-amber-400 text-slate-900 text-[10px] font-black"><?= (int)$buyerUnpaidCount ?></span>
                 <?php endif; ?>
             </a>
             <a href="<?= base_url('admin/debts?tab=vendor') ?>"
                class="px-4 py-2 rounded-xl text-xs font-bold transition flex items-center gap-1.5 <?= $activeTab === 'vendor' ? 'bg-blue-600 text-white shadow' : 'text-slate-700 hover:text-slate-900' ?>">
                 <span class="material-symbols-outlined text-[16px]">call_made</span>
                 <span>2. Hutang AkuAda ke Vendor</span>
+                <?php if (!empty($vendorUnpaidCount)): ?>
+                    <span class="px-1.5 py-0.2 rounded-full bg-amber-400 text-slate-900 text-[10px] font-black"><?= (int)$vendorUnpaidCount ?></span>
+                <?php endif; ?>
             </a>
             <a href="<?= base_url('admin/debts?tab=ppn') ?>"
                class="px-4 py-2 rounded-xl text-xs font-bold transition flex items-center gap-1.5 <?= $activeTab === 'ppn' ? 'bg-emerald-600 text-white shadow' : 'text-slate-700 hover:text-slate-900' ?>">

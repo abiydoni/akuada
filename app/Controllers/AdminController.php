@@ -1872,10 +1872,12 @@ class AdminController extends BaseController
         $vendors = $companyModel->getVendors();
 
         $buyerUnpaidTotal = 0;
+        $buyerUnpaidCount = 0;
         $buyerOverdueTotal = 0;
         $buyerPaidTotal = 0;
 
         $vendorUnpaidTotal = 0;
+        $vendorUnpaidCount = 0;
         $vendorOverdueTotal = 0;
         $vendorPaidTotal = 0;
 
@@ -1899,8 +1901,10 @@ class AdminController extends BaseController
                 $buyerPendingTotal += $buyerAmt;
                 $buyerPendingCount++;
                 $buyerUnpaidTotal += $buyerAmt;
+                $buyerUnpaidCount++;
             } else {
                 $buyerUnpaidTotal += $buyerAmt;
+                $buyerUnpaidCount++;
                 if ($buyerDue < $today || $o['payment_status'] === 'overdue') {
                     $buyerOverdueTotal += $buyerAmt;
                 }
@@ -1914,6 +1918,7 @@ class AdminController extends BaseController
                 $vendorPaidTotal += $vendorNet;
             } else {
                 $vendorUnpaidTotal += $vendorNet;
+                $vendorUnpaidCount++;
                 if ($vendorDue < $today) {
                     $vendorOverdueTotal += $vendorNet;
                 }
@@ -1941,11 +1946,13 @@ class AdminController extends BaseController
             'orders'             => $orders,
             'bankAccounts'       => $bankAccounts,
             'buyerUnpaidTotal'   => $buyerUnpaidTotal,
+            'buyerUnpaidCount'   => $buyerUnpaidCount,
             'buyerPendingTotal'  => $buyerPendingTotal,
             'buyerPendingCount'  => $buyerPendingCount,
             'buyerOverdueTotal'  => $buyerOverdueTotal,
             'buyerPaidTotal'     => $buyerPaidTotal,
             'vendorUnpaidTotal'  => $vendorUnpaidTotal,
+            'vendorUnpaidCount'  => $vendorUnpaidCount,
             'vendorOverdueTotal' => $vendorOverdueTotal,
             'vendorPaidTotal'    => $vendorPaidTotal,
             'ppnUnpaidTotal'     => $ppnUnpaidTotal,
