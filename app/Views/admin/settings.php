@@ -374,7 +374,7 @@
                                 <div class="flex items-center gap-1.5">
                                     <input type="text" name="bank_label[]" value="<?= esc($bank['label'] ?? ('Escrow ' . ($idx + 1))) ?>" placeholder="Escrow / VA"
                                            class="w-24 px-2 py-0.5 rounded bg-white border <?= $t['input'] ?> text-[10px] font-bold text-slate-700 text-center">
-                                    <button type="button" onclick="removeSettingsBankCard(this)" class="p-1 rounded-lg bg-rose-100 hover:bg-rose-200 text-rose-700 transition" title="Hapus rekening ini">
+                                    <button type="button" onclick="removeSettingsBankCard(this)" class="btn-remove-bank <?= count($configuredBanks) <= 1 ? 'hidden' : '' ?> p-1 rounded-lg bg-rose-100 hover:bg-rose-200 text-rose-700 transition" title="Hapus rekening ini">
                                         <span class="material-symbols-outlined text-[14px]">delete</span>
                                     </button>
                                 </div>
@@ -415,6 +415,8 @@
                     cards.forEach((card, i) => {
                         const title = card.querySelector('.bank-card-title');
                         if (title) title.textContent = 'Rekening #' + (i + 1);
+                        const delBtn = card.querySelector('.btn-remove-bank');
+                        if (delBtn) delBtn.classList.toggle('hidden', cards.length <= 1);
                     });
                     const emptyBox = document.getElementById('settingsBankEmpty');
                     if (emptyBox) {
@@ -432,7 +434,7 @@
                             <div class="flex items-center gap-1.5">
                                 <input type="text" name="bank_label[]" value="Escrow ${count}" placeholder="Escrow / VA"
                                        class="w-24 px-2 py-0.5 rounded bg-white border border-slate-300 text-[10px] font-bold text-slate-700 text-center">
-                                <button type="button" onclick="removeSettingsBankCard(this)" class="p-1 rounded-lg bg-rose-100 hover:bg-rose-200 text-rose-700 transition" title="Hapus rekening ini">
+                                <button type="button" onclick="removeSettingsBankCard(this)" class="btn-remove-bank p-1 rounded-lg bg-rose-100 hover:bg-rose-200 text-rose-700 transition" title="Hapus rekening ini">
                                     <span class="material-symbols-outlined text-[14px]">delete</span>
                                 </button>
                             </div>
@@ -464,9 +466,31 @@
                     refreshSettingsBankNumbers();
                 }
                 function removeSettingsBankCard(btn) {
+                    const cards = document.querySelectorAll('#settingsBankList .settings-bank-card');
+                    if (cards.length <= 1) return;
                     const card = btn.closest('.settings-bank-card');
-                    if (card) card.remove();
-                    refreshSettingsBankNumbers();
+                    if (!card) return;
+                    const nameInput = card.querySelector('input[name="bank_name[]"]');
+                    const numInput  = card.querySelector('input[name="bank_number[]"]');
+                    const bName = (nameInput ? nameInput.value.trim() : '') || 'rekening ini';
+                    const bNum  = numInput ? numInput.value.trim() : '';
+                    const label = bNum ? `${bName} (${bNum})` : bName;
+                    const doDelete = () => {
+                        card.remove();
+                        refreshSettingsBankNumbers();
+                    };
+                    if (typeof AkuAdaAlert !== 'undefined' && typeof AkuAdaAlert.confirm === 'function') {
+                        AkuAdaAlert.confirm(
+                            'Hapus Rekening Bank?',
+                            `Apakah Anda yakin ingin menghapus ${label}? Jangan lupa klik Simpan Pengaturan setelahnya.`,
+                            doDelete,
+                            null,
+                            'Ya, Hapus',
+                            'warning'
+                        );
+                    } else if (window.confirm(`Hapus ${label}?`)) {
+                        doDelete();
+                    }
                 }
                 </script>
 

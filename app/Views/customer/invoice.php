@@ -458,7 +458,7 @@
                                     <span class="font-bold text-blue-900">Rekening Bank #<?= $idx + 1 ?></span>
                                     <div class="flex items-center gap-1">
                                         <input type="hidden" name="bank_label[]" value="<?= esc($bank['label'] ?? ('Escrow ' . ($idx + 1))) ?>">
-                                        <button type="button" onclick="this.closest('.inv-modal-bank-card').remove()" class="px-1.5 py-0.5 rounded bg-rose-100 hover:bg-rose-200 text-rose-700 text-[10px] font-bold">Hapus</button>
+                                        <button type="button" onclick="removeInvModalBankRow(this)" class="btn-remove-inv-bank <?= count($akuadaBanks) <= 1 ? 'hidden' : '' ?> px-1.5 py-0.5 rounded bg-rose-100 hover:bg-rose-200 text-rose-700 text-[10px] font-bold">Hapus</button>
                                     </div>
                                 </div>
                                 <div class="grid grid-cols-3 gap-2">
@@ -494,7 +494,7 @@
                             <div class="flex items-center justify-between gap-2">
                                 <span class="font-bold text-slate-800">Rekening Bank #${n}</span>
                                 <input type="hidden" name="bank_label[]" value="Escrow ${n}">
-                                <button type="button" onclick="this.closest('.inv-modal-bank-card').remove()" class="px-1.5 py-0.5 rounded bg-rose-100 hover:bg-rose-200 text-rose-700 text-[10px] font-bold">Hapus</button>
+                                <button type="button" onclick="removeInvModalBankRow(this)" class="btn-remove-inv-bank px-1.5 py-0.5 rounded bg-rose-100 hover:bg-rose-200 text-rose-700 text-[10px] font-bold">Hapus</button>
                             </div>
                             <div class="grid grid-cols-3 gap-2">
                                 <div class="col-span-2">
@@ -518,6 +518,39 @@
                             </div>
                         `;
                         wrap.appendChild(el);
+                        refreshInvModalBankButtons();
+                    }
+                    function refreshInvModalBankButtons() {
+                        const cards = document.querySelectorAll('#invModalBankList .inv-modal-bank-card');
+                        cards.forEach((c) => {
+                            const btn = c.querySelector('.btn-remove-inv-bank');
+                            if (btn) btn.classList.toggle('hidden', cards.length <= 1);
+                        });
+                    }
+                    function removeInvModalBankRow(btn) {
+                        const cards = document.querySelectorAll('#invModalBankList .inv-modal-bank-card');
+                        if (cards.length <= 1) return;
+                        const card = btn.closest('.inv-modal-bank-card');
+                        if (!card) return;
+                        const bName = (card.querySelector('input[name="bank_name[]"]')?.value || '').trim() || 'rekening ini';
+                        const bNum  = (card.querySelector('input[name="bank_number[]"]')?.value || '').trim();
+                        const label = bNum ? `${bName} (${bNum})` : bName;
+                        const doRemove = () => {
+                            card.remove();
+                            refreshInvModalBankButtons();
+                        };
+                        if (typeof AkuAdaAlert !== 'undefined' && typeof AkuAdaAlert.confirm === 'function') {
+                            AkuAdaAlert.confirm(
+                                'Hapus Rekening Bank?',
+                                `Apakah Anda yakin ingin menghapus ${label}?`,
+                                doRemove,
+                                null,
+                                'Ya, Hapus',
+                                'warning'
+                            );
+                        } else if (window.confirm(`Hapus ${label}?`)) {
+                            doRemove();
+                        }
                     }
                     </script>
 
