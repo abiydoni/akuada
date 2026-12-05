@@ -67,54 +67,54 @@ $vendorBadges    = get_portal_sidebar_badges('vendor', $vendorCompanyId);
                                 <span class="px-1.5 py-0.2 rounded-md bg-blue-600 text-white text-[9px] font-black tracking-wider">LIVE</span>
                             </div>
                         </a>
-                        <a href="<?= base_url('vendor/help-center') ?>" class="flex items-center justify-between px-3 py-2 rounded-xl text-xs font-semibold <?= str_contains(current_url(), 'vendor/help-center') ? 'bg-purple-600 text-white shadow-sm' : 'text-slate-700 hover:bg-purple-50 hover:text-purple-800' ?>">
-                            <div class="flex items-center gap-2.5">
-                                <span class="material-symbols-outlined text-[18px]">support_agent</span>
-                                <span>Pusat Bantuan &amp; Tiket</span>
+                        <a href="<?= base_url('vendor/help-center') ?>" class="flex items-center justify-between gap-2 px-3 py-2 rounded-xl text-xs font-semibold <?= str_contains(current_url(), 'vendor/help-center') ? 'bg-purple-600 text-white shadow-sm' : 'text-slate-700 hover:bg-purple-50 hover:text-purple-800' ?>">
+                            <div class="flex items-center gap-2.5 min-w-0">
+                                <span class="material-symbols-outlined text-[18px] shrink-0">support_agent</span>
+                                <span class="truncate">Pusat Bantuan &amp; Tiket</span>
                             </div>
                             <?php if (!empty($vendorBadges['tickets'])): ?>
-                                <span class="px-1.5 py-0.2 rounded-full bg-rose-600 text-white text-[10px] font-black"><?= (int)$vendorBadges['tickets'] ?></span>
+                                <span class="shrink-0 whitespace-nowrap min-w-[20px] h-5 px-1.5 inline-flex items-center justify-center rounded-full bg-rose-600 text-white text-[10px] font-black leading-none"><?= (int)$vendorBadges['tickets'] ?></span>
                             <?php else: ?>
-                                <span class="px-1.5 py-0.2 rounded-full text-[9px] font-bold <?= str_contains(current_url(), 'vendor/help-center') ? 'bg-purple-800 text-white' : 'bg-purple-100 text-purple-700' ?>">CARE</span>
+                                <span class="shrink-0 whitespace-nowrap px-2 py-0.5 rounded-full text-[9px] font-bold leading-none <?= str_contains(current_url(), 'vendor/help-center') ? 'bg-purple-800 text-white' : 'bg-purple-100 text-purple-700' ?>">CARE</span>
                             <?php endif; ?>
                         </a>
-                        <a href="<?= base_url('vendor/orders') ?>" class="flex items-center justify-between px-3 py-2 rounded-xl text-xs font-semibold <?= str_contains(current_url(), 'vendor/orders') ? 'bg-blue-600 text-white shadow-sm' : 'text-slate-700 hover:bg-slate-100' ?>">
-                            <div class="flex items-center gap-2.5">
-                                <span class="material-symbols-outlined text-[18px]">local_shipping</span>
-                                <span>Pesanan PO &amp; BAST</span>
+                        <a href="<?= base_url('vendor/orders') ?>" class="flex items-center justify-between gap-2 px-3 py-2 rounded-xl text-xs font-semibold <?= str_contains(current_url(), 'vendor/orders') ? 'bg-blue-600 text-white shadow-sm' : 'text-slate-700 hover:bg-slate-100' ?>">
+                            <div class="flex items-center gap-2.5 min-w-0">
+                                <span class="material-symbols-outlined text-[18px] shrink-0">local_shipping</span>
+                                <span class="truncate">Pesanan PO &amp; BAST</span>
                             </div>
                             <?php if (!empty($vendorBadges['orders'])): ?>
-                                <span class="px-1.5 py-0.2 rounded-full bg-rose-600 text-white text-[10px] font-black"><?= (int)$vendorBadges['orders'] ?></span>
+                                <span class="shrink-0 whitespace-nowrap min-w-[20px] h-5 px-1.5 inline-flex items-center justify-center rounded-full bg-rose-600 text-white text-[10px] font-black leading-none"><?= (int)$vendorBadges['orders'] ?></span>
                             <?php endif; ?>
                         </a>
-                        <a href="<?= base_url('vendor/deliveries') ?>" class="flex items-center justify-between px-3 py-2 rounded-xl text-xs font-semibold <?= str_contains(current_url(), 'vendor/deliveries') ? 'bg-blue-600 text-white shadow-sm' : 'text-slate-700 hover:bg-slate-100' ?>">
-                            <div class="flex items-center gap-2.5">
-                                <span class="material-symbols-outlined text-[18px]">two_wheeler</span>
-                                <span>Pengiriman Kurir HP</span>
+                        <a href="<?= base_url('vendor/deliveries') ?>" class="flex items-center justify-between gap-2 px-3 py-2 rounded-xl text-xs font-semibold <?= str_contains(current_url(), 'vendor/deliveries') ? 'bg-blue-600 text-white shadow-sm' : 'text-slate-700 hover:bg-slate-100' ?>">
+                            <div class="flex items-center gap-2.5 min-w-0">
+                                <span class="material-symbols-outlined text-[18px] shrink-0">two_wheeler</span>
+                                <span class="truncate">Pengiriman Kurir HP</span>
                             </div>
                             <?php if (!empty($vendorBadges['deliveries'])): ?>
-                                <span class="px-1.5 py-0.2 rounded-full bg-amber-500 text-white text-[10px] font-black"><?= (int)$vendorBadges['deliveries'] ?></span>
+                                <span class="shrink-0 whitespace-nowrap min-w-[20px] h-5 px-1.5 inline-flex items-center justify-center rounded-full bg-amber-500 text-white text-[10px] font-black leading-none"><?= (int)$vendorBadges['deliveries'] ?></span>
                             <?php else: ?>
-                                <span class="px-1.5 py-0.2 rounded-full text-[9px] font-bold <?= str_contains(current_url(), 'vendor/deliveries') ? 'bg-blue-700 text-white' : 'bg-emerald-100 text-emerald-800' ?>">OTW</span>
+                                <span class="shrink-0 whitespace-nowrap px-2 py-0.5 rounded-full text-[9px] font-bold leading-none <?= str_contains(current_url(), 'vendor/deliveries') ? 'bg-blue-700 text-white' : 'bg-emerald-100 text-emerald-800' ?>">OTW</span>
                             <?php endif; ?>
                         </a>
-                        <a href="<?= base_url('vendor/settlements') ?>" class="flex items-center justify-between px-3 py-2 rounded-xl text-xs font-semibold <?= str_contains(current_url(), 'vendor/settlements') ? 'bg-blue-600 text-white shadow-sm' : 'text-slate-700 hover:bg-slate-100' ?>">
-                            <div class="flex items-center gap-2.5">
-                                <span class="material-symbols-outlined text-[18px]">payments</span>
-                                <span>Piutang &amp; Pencairan Dana</span>
+                        <a href="<?= base_url('vendor/settlements') ?>" class="flex items-center justify-between gap-2 px-3 py-2 rounded-xl text-xs font-semibold <?= str_contains(current_url(), 'vendor/settlements') ? 'bg-blue-600 text-white shadow-sm' : 'text-slate-700 hover:bg-slate-100' ?>">
+                            <div class="flex items-center gap-2.5 min-w-0">
+                                <span class="material-symbols-outlined text-[18px] shrink-0">payments</span>
+                                <span class="truncate">Piutang &amp; Pencairan Dana</span>
                             </div>
                             <?php if (!empty($vendorBadges['settlements'])): ?>
-                                <span class="px-1.5 py-0.2 rounded-full bg-amber-500 text-white text-[10px] font-black"><?= (int)$vendorBadges['settlements'] ?></span>
+                                <span class="shrink-0 whitespace-nowrap min-w-[20px] h-5 px-1.5 inline-flex items-center justify-center rounded-full bg-amber-500 text-white text-[10px] font-black leading-none"><?= (int)$vendorBadges['settlements'] ?></span>
                             <?php endif; ?>
                         </a>
 
-                        <a href="<?= base_url('vendor/rfqs') ?>" class="flex items-center justify-between px-3 py-2 rounded-xl text-xs font-semibold <?= str_contains(current_url(), 'vendor/rfqs') ? 'bg-blue-600 text-white shadow-sm' : 'text-slate-700 hover:bg-slate-100' ?>">
-                            <div class="flex items-center gap-2.5">
-                                <span class="material-symbols-outlined text-[18px]">price_change</span>
-                                <span>Minta Nego &amp; RFQ</span>
+                        <a href="<?= base_url('vendor/rfqs') ?>" class="flex items-center justify-between gap-2 px-3 py-2 rounded-xl text-xs font-semibold <?= str_contains(current_url(), 'vendor/rfqs') ? 'bg-blue-600 text-white shadow-sm' : 'text-slate-700 hover:bg-slate-100' ?>">
+                            <div class="flex items-center gap-2.5 min-w-0">
+                                <span class="material-symbols-outlined text-[18px] shrink-0">price_change</span>
+                                <span class="truncate">Minta Nego &amp; RFQ</span>
                             </div>
                             <?php if (!empty($vendorBadges['rfqs'])): ?>
-                                <span class="px-1.5 py-0.2 rounded-full bg-amber-500 text-white text-[10px] font-black"><?= (int)$vendorBadges['rfqs'] ?></span>
+                                <span class="shrink-0 whitespace-nowrap min-w-[20px] h-5 px-1.5 inline-flex items-center justify-center rounded-full bg-amber-500 text-white text-[10px] font-black leading-none"><?= (int)$vendorBadges['rfqs'] ?></span>
                             <?php endif; ?>
                         </a>
                     </nav>

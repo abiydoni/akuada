@@ -167,50 +167,54 @@ $customerBadges  = get_portal_sidebar_badges('customer', (int)($buyerInfo['id'] 
                                 <span class="px-1.5 py-0.2 rounded-md bg-pink-600 text-white text-[9px] font-black tracking-wider">LIVE</span>
                             </div>
                         </a>
-                        <a href="<?= base_url('customer/help-center') ?>" class="flex items-center justify-between px-3 py-2 rounded-xl text-xs font-semibold <?= str_contains(current_url(), 'customer/help-center') ? 'bg-purple-600 text-white shadow-sm' : 'text-slate-700 hover:bg-purple-50 hover:text-purple-800' ?>">
-                            <div class="flex items-center gap-2.5">
-                                <span class="material-symbols-outlined text-[18px]">support_agent</span>
-                                <span>Pusat Bantuan &amp; Tiket</span>
+                        <a href="<?= base_url('customer/help-center') ?>" class="flex items-center justify-between gap-2 px-3 py-2 rounded-xl text-xs font-semibold <?= str_contains(current_url(), 'customer/help-center') ? 'bg-purple-600 text-white shadow-sm' : 'text-slate-700 hover:bg-purple-50 hover:text-purple-800' ?>">
+                            <div class="flex items-center gap-2.5 min-w-0">
+                                <span class="material-symbols-outlined text-[18px] shrink-0">support_agent</span>
+                                <span class="truncate">Pusat Bantuan &amp; Tiket</span>
                             </div>
                             <?php if (!empty($customerBadges['tickets'])): ?>
-                                <span class="px-1.5 py-0.2 rounded-full bg-rose-600 text-white text-[10px] font-black"><?= (int)$customerBadges['tickets'] ?></span>
+                                <span class="shrink-0 whitespace-nowrap min-w-[20px] h-5 px-1.5 inline-flex items-center justify-center rounded-full bg-rose-600 text-white text-[10px] font-black leading-none"><?= (int)$customerBadges['tickets'] ?></span>
                             <?php else: ?>
-                                <span class="px-1.5 py-0.2 rounded-full text-[9px] font-bold <?= str_contains(current_url(), 'customer/help-center') ? 'bg-purple-800 text-white' : 'bg-purple-100 text-purple-700' ?>">CARE</span>
+                                <span class="shrink-0 whitespace-nowrap px-2 py-0.5 rounded-full text-[9px] font-bold leading-none <?= str_contains(current_url(), 'customer/help-center') ? 'bg-purple-800 text-white' : 'bg-purple-100 text-purple-700' ?>">CARE</span>
                             <?php endif; ?>
                         </a>
-                        <a href="<?= base_url('customer/orders') ?>" class="flex items-center justify-between px-3 py-2 rounded-xl text-xs font-semibold <?= str_contains(current_url(), 'customer/orders') ? 'bg-pink-600 text-white shadow-sm' : 'text-slate-700 hover:bg-slate-100' ?>">
-                            <div class="flex items-center gap-2.5">
-                                <span class="material-symbols-outlined text-[18px]">receipt_long</span>
-                                <span>Purchase Order (PO) &amp; BAST</span>
+                        <a href="<?= base_url('customer/orders') ?>" class="flex items-center justify-between gap-2 px-3 py-2 rounded-xl text-xs font-semibold <?= str_contains(current_url(), 'customer/orders') ? 'bg-pink-600 text-white shadow-sm' : 'text-slate-700 hover:bg-slate-100' ?>">
+                            <div class="flex items-center gap-2.5 min-w-0">
+                                <span class="material-symbols-outlined text-[18px] shrink-0">receipt_long</span>
+                                <span class="truncate">Purchase Order (PO) &amp; BAST</span>
                             </div>
                             <?php if (!empty($customerBadges['orders'])): ?>
-                                <span class="px-1.5 py-0.2 rounded-full bg-rose-600 text-white text-[10px] font-black"><?= (int)$customerBadges['orders'] ?></span>
+                                <span class="shrink-0 whitespace-nowrap min-w-[20px] h-5 px-1.5 inline-flex items-center justify-center rounded-full bg-rose-600 text-white text-[10px] font-black leading-none"><?= (int)$customerBadges['orders'] ?></span>
                             <?php endif; ?>
                         </a>
-                        <a href="<?= base_url('customer/payables') ?>" class="flex items-center justify-between px-3 py-2 rounded-xl text-xs font-semibold <?= str_contains(current_url(), 'customer/payables') ? 'bg-pink-600 text-white shadow-sm' : 'text-slate-700 hover:bg-slate-100' ?>">
-                            <div class="flex items-center gap-2.5">
-                                <span class="material-symbols-outlined text-[18px]">payments</span>
-                                <span>Tagihan &amp; Bayar Hutang TOP</span>
+                        <a href="<?= base_url('customer/payables') ?>" class="flex items-center justify-between gap-2 px-3 py-2 rounded-xl text-xs font-semibold <?= str_contains(current_url(), 'customer/payables') ? 'bg-pink-600 text-white shadow-sm' : 'text-slate-700 hover:bg-slate-100' ?>">
+                            <div class="flex items-center gap-2.5 min-w-0">
+                                <span class="material-symbols-outlined text-[18px] shrink-0">payments</span>
+                                <span class="truncate">Tagihan &amp; Bayar Hutang TOP</span>
                             </div>
                             <?php if (!empty($customerBadges['payables'])): ?>
-                                <span class="px-1.5 py-0.2 rounded-full bg-amber-500 text-white text-[10px] font-black"><?= (int)$customerBadges['payables'] ?></span>
+                                <span class="shrink-0 whitespace-nowrap min-w-[20px] h-5 px-1.5 inline-flex items-center justify-center rounded-full bg-amber-500 text-white text-[10px] font-black leading-none"><?= (int)$customerBadges['payables'] ?></span>
                             <?php endif; ?>
                         </a>
-                        <a href="<?= base_url('customer/cashback') ?>" class="flex items-center justify-between px-3 py-2 rounded-xl text-xs font-semibold <?= str_contains(current_url(), 'customer/cashback') ? 'bg-pink-600 text-white shadow-sm' : 'text-slate-700 hover:bg-slate-100' ?>">
-                            <div class="flex items-center gap-2.5">
-                                <span class="material-symbols-outlined text-[18px]">savings</span>
-                                <span>Saldo Cashback & Tarik Dana</span>
+                        <?php $isCashbackActive = str_contains(current_url(), 'customer/cashback'); ?>
+                        <a href="<?= base_url('customer/cashback') ?>" class="flex items-center justify-between gap-2 px-3 py-2 rounded-xl text-xs font-semibold <?= $isCashbackActive ? 'bg-pink-600 text-white shadow-sm' : 'text-slate-700 hover:bg-slate-100' ?>">
+                            <div class="flex items-center gap-2.5 min-w-0">
+                                <span class="material-symbols-outlined text-[18px] shrink-0">savings</span>
+                                <span class="truncate">Cashback &amp; Tarik Dana</span>
                             </div>
-                            <span class="js-buyer-cashback-badge px-1.5 py-0.2 rounded-full bg-emerald-500 text-white text-[9px] font-mono font-black <?= (!empty($buyerInfo['cashback_balance']) && $buyerInfo['cashback_balance'] > 0) ? '' : 'hidden' ?>">ADA SALDO</span>
+                            <span class="js-buyer-cashback-badge shrink-0 whitespace-nowrap inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[9px] font-extrabold tracking-wide leading-none <?= $isCashbackActive ? 'bg-white/20 text-white border border-white/30' : 'bg-emerald-100 text-emerald-800 border border-emerald-200' ?> <?= (!empty($buyerInfo['cashback_balance']) && $buyerInfo['cashback_balance'] > 0) ? '' : 'hidden' ?>">
+                                <span class="w-1.5 h-1.5 rounded-full <?= $isCashbackActive ? 'bg-emerald-300' : 'bg-emerald-500' ?>"></span>
+                                <span>AKTIF</span>
+                            </span>
                         </a>
 
-                        <a href="<?= base_url('customer/rfqs') ?>" class="flex items-center justify-between px-3 py-2 rounded-xl text-xs font-semibold <?= str_contains(current_url(), 'customer/rfqs') ? 'bg-pink-600 text-white shadow-sm' : 'text-slate-700 hover:bg-slate-100' ?>">
-                            <div class="flex items-center gap-2.5">
-                                <span class="material-symbols-outlined text-[18px]">request_quote</span>
-                                <span>Permintaan RFQ Saya</span>
+                        <a href="<?= base_url('customer/rfqs') ?>" class="flex items-center justify-between gap-2 px-3 py-2 rounded-xl text-xs font-semibold <?= str_contains(current_url(), 'customer/rfqs') ? 'bg-pink-600 text-white shadow-sm' : 'text-slate-700 hover:bg-slate-100' ?>">
+                            <div class="flex items-center gap-2.5 min-w-0">
+                                <span class="material-symbols-outlined text-[18px] shrink-0">request_quote</span>
+                                <span class="truncate">Permintaan RFQ Saya</span>
                             </div>
                             <?php if (!empty($customerBadges['rfqs'])): ?>
-                                <span class="px-1.5 py-0.2 rounded-full bg-amber-500 text-white text-[10px] font-black"><?= (int)$customerBadges['rfqs'] ?></span>
+                                <span class="shrink-0 whitespace-nowrap min-w-[20px] h-5 px-1.5 inline-flex items-center justify-center rounded-full bg-amber-500 text-white text-[10px] font-black leading-none"><?= (int)$customerBadges['rfqs'] ?></span>
                             <?php endif; ?>
                         </a>
                     </nav>
