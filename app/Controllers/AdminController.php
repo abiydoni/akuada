@@ -279,6 +279,11 @@ class AdminController extends BaseController
             process_buyer_order_cashback($orderId);
         }
 
+        // Sinkronkan Jurnal Umum otomatis (termasuk pembersihan jurnal jika PO dibatalkan)
+        try {
+            \App\Models\CoaModel::syncOrdersToJournals();
+        } catch (\Throwable $e) {}
+
         $statusLabels = [
             'po_issued'       => 'Penerbitan PO',
             'po_approved'     => 'PO Dikonfirmasi Vendor',
@@ -1874,11 +1879,18 @@ class AdminController extends BaseController
         $vendorOverdueTotal = 0;
         $vendorPaidTotal = 0;
 
+        $ppnUnpaidTotal = 0;
+        $ppnUnpaidCount = 0;
+        $ppnPaidTotal   = 0;
+
         $buyerPendingTotal = 0;
         $buyerPendingCount = 0;
         $today = date('Y-m-d');
 
         foreach ($orders as $o) {
+            if (($o['order_status'] ?? '') === 'cancelled') {
+                continue;
+            }
             $buyerAmt = (float)$o['total_amount'];
             $buyerDue = $o['due_date'] ?: date('Y-m-d', strtotime($o['created_at'] . ' +30 days'));
             if ($o['payment_status'] === 'paid') {
@@ -1895,7 +1907,8 @@ class AdminController extends BaseController
             }
 
             $fee = (float)($o['total_vendor_fee'] ?? 0);
-            $vendorNet = (float)($o['vendor_net_payout'] ?? ($o['subtotal'] - $fee));
+            $shipAmt = (float)($o['shipping_amount'] ?? 0);
+            $vendorNet = (float)($o['vendor_net_payout'] ?? ($o['subtotal'] - $fee)) + $shipAmt;
             $vendorDue = $o['vendor_payout_due_date'] ?: date('Y-m-d', strtotime($o['created_at'] . ' +7 days'));
             if (($o['vendor_payout_status'] ?? 'unpaid') === 'paid') {
                 $vendorPaidTotal += $vendorNet;
@@ -1903,6 +1916,16 @@ class AdminController extends BaseController
                 $vendorUnpaidTotal += $vendorNet;
                 if ($vendorDue < $today) {
                     $vendorOverdueTotal += $vendorNet;
+                }
+            }
+
+            $ppnAmt = (float)($o['ppn_amount'] ?? 0);
+            if ($ppnAmt > 0) {
+                if (($o['ppn_remitted_status'] ?? 'unpaid') === 'paid') {
+                    $ppnPaidTotal += $ppnAmt;
+                } else {
+                    $ppnUnpaidTotal += $ppnAmt;
+                    $ppnUnpaidCount++;
                 }
             }
         }
@@ -1914,7 +1937,7 @@ class AdminController extends BaseController
         $bankAccounts = $coaModel->where('is_cash_bank', 1)->where('is_active', 1)->orderBy('account_code', 'ASC')->findAll();
 
         return view('admin/debts', [
-            'title'              => 'Manajemen Hutang Piutang TOP & Aging Schedule - Admin AkuAda',
+            'title'              => 'Manajemen Hutang Piutang TOP, Vendor & PPN - Admin AkuAda',
             'orders'             => $orders,
             'bankAccounts'       => $bankAccounts,
             'buyerUnpaidTotal'   => $buyerUnpaidTotal,
@@ -1925,6 +1948,9 @@ class AdminController extends BaseController
             'vendorUnpaidTotal'  => $vendorUnpaidTotal,
             'vendorOverdueTotal' => $vendorOverdueTotal,
             'vendorPaidTotal'    => $vendorPaidTotal,
+            'ppnUnpaidTotal'     => $ppnUnpaidTotal,
+            'ppnUnpaidCount'     => $ppnUnpaidCount,
+            'ppnPaidTotal'       => $ppnPaidTotal,
             'buyerAging'         => $buyerAging,
             'vendorAging'        => $vendorAging,
         ]);
@@ -2000,7 +2026,9 @@ class AdminController extends BaseController
         if (($order['vendor_payout_status'] ?? 'unpaid') !== 'paid') {
             $now = date('Y-m-d H:i:s');
             $fee = (float)($order['total_vendor_fee'] ?? 0);
-            $netTotal = (float)($order['vendor_net_payout'] ?? ($order['subtotal'] - $fee));
+            $shipAmt = (float)($order['shipping_amount'] ?? 0);
+            $netDpp = (float)($order['vendor_net_payout'] ?? ($order['subtotal'] - $fee));
+            $totalTransfer = $netDpp + $shipAmt;
 
             $orderModel->update($orderId, [
                 'vendor_payout_status' => 'paid',
@@ -2017,13 +2045,83 @@ class AdminController extends BaseController
                 $orderId,
                 $order['order_status'],
                 'Pencairan Settlement Hutang AkuAda ke Vendor',
-                'AkuAda telah mencairkan dana hak bersih vendor sebesar ' . format_rupiah($netTotal) . ' ke rekening ' . $payoutBank . ' (No. Ref: ' . $payoutRef . ').',
+                'AkuAda telah mencairkan total ' . format_rupiah($totalTransfer) . ' (Hak Barang ' . format_rupiah($netDpp) . ($shipAmt > 0 ? ' + Titipan Ongkir ' . format_rupiah($shipAmt) : '') . ') ke rekening ' . $payoutBank . ' (No. Ref: ' . $payoutRef . '). Jurnal otomatis JRN/AP telah diposting.',
                 session('user_name') ?? 'Superadmin Finance AkuAda'
             );
         }
 
-        session()->setFlashdata('success', 'Pembayaran hutang settlement ke Mitra Vendor berhasil dicairkan!');
+        session()->setFlashdata('success', 'Pembayaran settlement ke Mitra Vendor berhasil dicairkan & jurnal otomatis (JRN/AP) telah tercatat!');
         return redirect()->to('/admin/debts?tab=vendor');
+    }
+
+    public function remitPpn()
+    {
+        $orderModel = new OrderModel();
+        $remitAll   = (int)$this->request->getPost('remit_all') === 1;
+        $orderId    = (int)$this->request->getPost('order_id');
+        $ppnBank    = trim((string)$this->request->getPost('ppn_bank')) ?: 'Bank Mandiri (Escrow)';
+        $ppnRef     = trim((string)$this->request->getPost('ppn_ref')) ?: ('NTPN-' . date('YmdHis'));
+        $now        = date('Y-m-d H:i:s');
+
+        $targets = [];
+        if ($remitAll) {
+            $targets = $orderModel
+                ->where('order_status !=', 'cancelled')
+                ->where('ppn_amount >', 0)
+                ->groupStart()
+                    ->where('ppn_remitted_status !=', 'paid')
+                    ->orWhere('ppn_remitted_status IS NULL', null, false)
+                ->groupEnd()
+                ->findAll();
+        } elseif ($orderId > 0) {
+            $ord = $orderModel->find($orderId);
+            if ($ord && ($ord['order_status'] ?? '') !== 'cancelled' && (float)($ord['ppn_amount'] ?? 0) > 0) {
+                $targets[] = $ord;
+            }
+        }
+
+        if (empty($targets)) {
+            session()->setFlashdata('warning', 'Tidak ada titipan PPN yang perlu disetor.');
+            return redirect()->to('/admin/debts?tab=ppn');
+        }
+
+        $totalRemitted = 0.0;
+        $countRemitted = 0;
+        $logModel = new OrderStatusLogModel();
+
+        foreach ($targets as $ord) {
+            if (($ord['ppn_remitted_status'] ?? 'unpaid') === 'paid') {
+                continue;
+            }
+            $oid    = (int)$ord['id'];
+            $ppnAmt = (float)($ord['ppn_amount'] ?? 0);
+            $orderModel->update($oid, [
+                'ppn_remitted_status' => 'paid',
+                'ppn_remitted_at'     => $now,
+                'ppn_remitted_ref'    => $ppnRef,
+                'ppn_remitted_bank'   => $ppnBank,
+                'updated_at'          => $now,
+            ]);
+
+            $logModel->logStatus(
+                $oid,
+                $ord['order_status'],
+                'Setoran / Pembayaran Titipan PPN',
+                'Titipan PPN sebesar ' . format_rupiah($ppnAmt) . ' telah dibayarkan/disetorkan via ' . $ppnBank . ' (NTPN/Ref: ' . $ppnRef . '). Jurnal otomatis JRN/TAX telah diposting.',
+                session('user_name') ?? 'Superadmin Finance AkuAda'
+            );
+
+            $totalRemitted += $ppnAmt;
+            $countRemitted++;
+        }
+
+        \App\Models\CoaModel::syncOrdersToJournals();
+
+        session()->setFlashdata(
+            'success',
+            'Setoran PPN untuk ' . $countRemitted . ' PO sebesar ' . format_rupiah($totalRemitted) . ' (Ref: ' . $ppnRef . ') berhasil dicatat & jurnal otomatis (JRN/TAX) telah diposting ke General Ledger!'
+        );
+        return redirect()->to('/admin/debts?tab=ppn');
     }
 
     public function rejectBuyerPayment()
@@ -2132,7 +2230,9 @@ class AdminController extends BaseController
 
         $now = date('Y-m-d H:i:s');
         $fee = (float)($order['total_vendor_fee'] ?? 0);
-        $netTotal = (float)($order['vendor_net_payout'] ?? ($order['subtotal'] - $fee));
+        $shipAmt = (float)($order['shipping_amount'] ?? 0);
+        $netDpp = (float)($order['vendor_net_payout'] ?? ($order['subtotal'] - $fee));
+        $netTotal = $netDpp + $shipAmt;
 
         $orderModel->update($orderId, [
             'vendor_payout_status' => 'paid',
@@ -2149,11 +2249,11 @@ class AdminController extends BaseController
             $orderId,
             $order['order_status'],
             'Pencairan Dana Settlement ke Rekening Vendor',
-            'AkuAda telah mentransfer hak bersih penjualan sebesar ' . format_rupiah($netTotal) . ' ke ' . $vendorBank . ' Rek. ' . $vendorAcc . ' a/n ' . $vendorHolder . ' (No. Ref: ' . $payoutRef . ').',
+            'AkuAda telah mentransfer total ' . format_rupiah($netTotal) . ' (Hak Barang ' . format_rupiah($netDpp) . ($shipAmt > 0 ? ' + Titipan Ongkir ' . format_rupiah($shipAmt) : '') . ') ke ' . $vendorBank . ' Rek. ' . $vendorAcc . ' a/n ' . $vendorHolder . ' (No. Ref: ' . $payoutRef . '). Jurnal otomatis JRN/AP telah diposting.',
             session('user_name') ?? 'Superadmin Finance AkuAda'
         );
 
-        session()->setFlashdata('success', 'Dana hak bersih vendor sebesar ' . format_rupiah($netTotal) . ' berhasil dicairkan ke rekening ' . $vendorBank . '!');
+        session()->setFlashdata('success', 'Dana settlement vendor sebesar ' . format_rupiah($netTotal) . ' berhasil dicairkan & jurnal otomatis (JRN/AP) telah tercatat!');
         return redirect()->back();
     }
 

@@ -931,6 +931,13 @@ class CartController extends BaseController
             session()->set('credit_used_top', $newUsed);
         }
 
+        // Sinkronkan Jurnal Umum otomatis agar PO baru langsung tercatat di General Ledger (JRN/PO)
+        try {
+            \App\Models\CoaModel::syncOrdersToJournals();
+        } catch (\Throwable $e) {
+            // Jangan blokir checkout jika tabel GL belum diinisialisasi
+        }
+
         // Hapus hanya item yang di-checkout dari keranjang (item yang tidak dicentang tetap tersimpan)
         foreach (array_keys($cart) as $checkedOutKey) {
             unset($fullCart[$checkedOutKey]);

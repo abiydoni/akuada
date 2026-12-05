@@ -103,6 +103,7 @@ $routes->group('admin', ['filter' => 'auth'], function ($routes) {
     $routes->post('debts/confirm-buyer', 'AdminController::confirmBuyerPayment');
     $routes->post('debts/reject-buyer', 'AdminController::rejectBuyerPayment');
     $routes->post('debts/pay-vendor', 'AdminController::payVendorDebt');
+    $routes->post('debts/remit-ppn', 'AdminController::remitPpn');
     $routes->post('orders/confirm-buyer-payment', 'AdminController::confirmBuyerPaymentDirect');
     $routes->post('orders/reject-buyer-payment', 'AdminController::rejectBuyerPaymentDirect');
     $routes->post('orders/payout-vendor-direct', 'AdminController::payoutVendorDirect');

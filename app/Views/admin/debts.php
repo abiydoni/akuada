@@ -3,7 +3,8 @@
 <?= $this->section('admin_content') ?>
 
 <?php
-    $activeTab = service('request')->getGet('tab') === 'vendor' ? 'vendor' : 'buyer';
+    $reqTab = service('request')->getGet('tab');
+    $activeTab = in_array($reqTab, ['vendor', 'ppn'], true) ? $reqTab : 'buyer';
     $statusFilter = service('request')->getGet('status') ?: '';
     $today = date('Y-m-d');
 ?>
@@ -33,6 +34,14 @@
                class="px-4 py-2 rounded-xl text-xs font-bold transition flex items-center gap-1.5 <?= $activeTab === 'vendor' ? 'bg-blue-600 text-white shadow' : 'text-slate-700 hover:text-slate-900' ?>">
                 <span class="material-symbols-outlined text-[16px]">call_made</span>
                 <span>2. Hutang AkuAda ke Vendor</span>
+            </a>
+            <a href="<?= base_url('admin/debts?tab=ppn') ?>"
+               class="px-4 py-2 rounded-xl text-xs font-bold transition flex items-center gap-1.5 <?= $activeTab === 'ppn' ? 'bg-emerald-600 text-white shadow' : 'text-slate-700 hover:text-slate-900' ?>">
+                <span class="material-symbols-outlined text-[16px]">account_balance</span>
+                <span>3. Titipan &amp; Setor PPN</span>
+                <?php if (!empty($ppnUnpaidCount)): ?>
+                    <span class="px-1.5 py-0.2 rounded-full bg-amber-400 text-slate-900 text-[10px] font-black"><?= (int)$ppnUnpaidCount ?></span>
+                <?php endif; ?>
             </a>
         </div>
     </div>
@@ -264,7 +273,7 @@
             </div>
         </div>
 
-    <?php else: ?>
+    <?php elseif ($activeTab === 'vendor'): ?>
         <!-- ================= TAB 2: HUTANG AKUADA KE VENDOR (AP SETTLEMENT) ================= -->
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
             <div class="bg-gradient-to-br from-blue-50 via-white to-indigo-50 rounded-2xl p-5 border-2 border-blue-300 shadow-sm">
@@ -332,8 +341,9 @@
                         <?php foreach ($orders as $o): ?>
                             <?php
                                 $fee = (float)($o['total_vendor_fee'] ?? 0);
+                                $shipAmt = (float)($o['shipping_amount'] ?? 0);
                                 $netDpp = (float)($o['vendor_net_payout'] ?? ($o['subtotal'] - $fee));
-                                $totalPayableToVendor = $netDpp;
+                                $totalPayableToVendor = $netDpp + $shipAmt;
                                 $vDue = $o['vendor_payout_due_date'] ?: date('Y-m-d', strtotime($o['created_at'] . ' +7 days'));
                                 $vDays = (int)floor((strtotime($vDue) - strtotime($today)) / 86400);
                                 $vPaid = (($o['vendor_payout_status'] ?? 'unpaid') === 'paid');
@@ -362,7 +372,7 @@
                                 </td>
                                 <td class="px-4 py-3.5 align-top text-right font-mono">
                                     <div class="font-black text-emerald-800 text-sm"><?= format_rupiah($totalPayableToVendor) ?></div>
-                                    <div class="text-[10px] text-slate-500">DPPNet: <?= format_rupiah($netDpp) ?> | PPN: <?= format_rupiah($o['ppn_amount']) ?></div>
+                                    <div class="text-[10px] text-slate-500">Barang Net: <?= format_rupiah($netDpp) ?><?= $shipAmt > 0 ? ' + Ongkir: ' . format_rupiah($shipAmt) : '' ?></div>
                                     <div class="text-[10px] text-purple-700">Potongan Fee AkuAda: <?= format_rupiah($fee) ?></div>
                                 </td>
                                 <td class="px-4 py-3.5 align-top text-center">
@@ -394,6 +404,132 @@
                                         <a href="<?= base_url('admin/orders/invoice-vendor/' . $o['id']) ?>" target="_blank" class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-xs inline-flex items-center gap-1">
                                             <span class="material-symbols-outlined text-[14px]">receipt_long</span>
                                             <span>Faktur Settlement</span>
+                                        </a>
+                                    <?php endif; ?>
+                                </td>
+                            </tr>
+                        <?php endforeach; ?>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    <?php elseif ($activeTab === 'ppn'): ?>
+        <!-- ================= TAB 3: TITIPAN & SETORAN PPN (AUTO-JURNAL JRN/TAX) ================= -->
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <div class="bg-gradient-to-br from-amber-50 via-white to-orange-50 rounded-2xl p-5 border-2 border-amber-300 shadow-sm">
+                <div class="flex items-center justify-between mb-2">
+                    <span class="text-xs font-bold text-amber-950">Titipan PPN Belum Disetor</span>
+                    <span class="material-symbols-outlined text-amber-600">account_balance</span>
+                </div>
+                <div class="text-xl font-black font-mono text-amber-900"><?= format_rupiah($ppnUnpaidTotal ?? 0) ?></div>
+                <div class="text-[11px] text-amber-700 font-bold mt-0.5"><?= (int)($ppnUnpaidCount ?? 0) ?> PO menunggu setoran PPN (Akun 211-001)</div>
+            </div>
+
+            <div class="bg-white rounded-2xl p-5 border border-emerald-200 shadow-sm">
+                <div class="flex items-center justify-between mb-2">
+                    <span class="text-xs font-bold text-emerald-700">Total PPN Sudah Disetor</span>
+                    <span class="material-symbols-outlined text-emerald-600">verified</span>
+                </div>
+                <div class="text-xl font-black font-mono text-emerald-700"><?= format_rupiah($ppnPaidTotal ?? 0) ?></div>
+                <div class="text-[11px] text-emerald-600 mt-0.5">Otomatis terjurnal (JRN/TAX) ke GL</div>
+            </div>
+
+            <div class="bg-gradient-to-br from-emerald-600 to-teal-700 text-white rounded-2xl p-5 shadow-sm flex flex-col justify-between">
+                <div>
+                    <div class="text-xs font-extrabold uppercase tracking-wider text-emerald-100">Setor Sekaligus (Auto-Jurnal)</div>
+                    <p class="text-[11px] text-emerald-50/90 mt-1 leading-snug">Otomatis membuat jurnal Debit <strong>211-001</strong> / Kredit <strong>Kas Bank Escrow</strong>.</p>
+                </div>
+                <?php if (($ppnUnpaidTotal ?? 0) > 0): ?>
+                    <button type="button"
+                            onclick="openRemitPpnModal(0, 'SEMUA <?= (int)($ppnUnpaidCount ?? 0) ?> PO TERHUTANG', '<?= esc(format_rupiah($ppnUnpaidTotal ?? 0)) ?>', true)"
+                            class="mt-3 w-full py-2 px-3 rounded-xl bg-white text-emerald-800 hover:bg-emerald-50 font-black text-xs transition flex items-center justify-center gap-1.5 shadow-sm">
+                        <span class="material-symbols-outlined text-[16px]">payments</span>
+                        <span>Setor Semua PPN (<?= format_rupiah($ppnUnpaidTotal ?? 0) ?>)</span>
+                    </button>
+                <?php else: ?>
+                    <div class="mt-3 py-2 px-3 rounded-xl bg-white/15 text-center text-xs font-bold text-white">✓ Semua Titipan PPN Sudah Lunas</div>
+                <?php endif; ?>
+            </div>
+        </div>
+
+        <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
+            <div class="px-6 py-4 border-b border-slate-100 flex flex-wrap items-center justify-between gap-2">
+                <div class="flex items-center gap-2">
+                    <span class="w-2.5 h-2.5 rounded-full bg-emerald-600"></span>
+                    <div>
+                        <h3 class="font-bold text-slate-900 text-sm">Daftar Titipan &amp; Setoran PPN per PO</h3>
+                        <p class="text-[11px] text-slate-500">Setiap klik <strong>Setor PPN</strong> otomatis mencatat jurnal <code>JRN/TAX</code> di Jurnal Umum, Buku Besar, dan Neraca.</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="w-full overflow-x-auto">
+                <table class="w-full text-xs text-left border-collapse">
+                    <thead class="bg-slate-50 border-b border-slate-200 text-slate-600 font-semibold uppercase text-[11px]">
+                        <tr>
+                            <th class="px-4 py-3.5">No. PO &amp; Faktur Pajak</th>
+                            <th class="px-4 py-3.5">Buyer &amp; Vendor</th>
+                            <th class="px-4 py-3.5 text-right">DPP Barang</th>
+                            <th class="px-4 py-3.5 text-right">Nominal PPN</th>
+                            <th class="px-4 py-3.5 text-center">Status Setor PPN</th>
+                            <th class="px-4 py-3.5 text-center w-44">Aksi</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-100">
+                        <?php
+                            $ppnRows = array_values(array_filter($orders, static fn($o) => ($o['order_status'] ?? '') !== 'cancelled' && (float)($o['ppn_amount'] ?? 0) > 0));
+                        ?>
+                        <?php if (empty($ppnRows)): ?>
+                            <tr>
+                                <td colspan="6" class="px-6 py-10 text-center text-slate-400">Belum ada transaksi dengan PPN.</td>
+                            </tr>
+                        <?php endif; ?>
+                        <?php foreach ($ppnRows as $o): ?>
+                            <?php
+                                $ppnAmt  = (float)($o['ppn_amount'] ?? 0);
+                                $ppnPaid = (($o['ppn_remitted_status'] ?? 'unpaid') === 'paid');
+                            ?>
+                            <tr class="hover:bg-slate-50/80">
+                                <td class="px-4 py-3.5 align-top">
+                                    <a href="<?= base_url('admin/orders/' . $o['id']) ?>" class="font-mono font-bold text-purple-700 hover:underline block">
+                                        <?= esc($o['po_number'] ?? $o['order_number']) ?>
+                                    </a>
+                                    <span class="text-[10px] font-mono text-slate-500">NSFP: <?= esc($o['tax_invoice_number'] ?? '-') ?></span>
+                                </td>
+                                <td class="px-4 py-3.5 align-top">
+                                    <div class="font-bold text-slate-900"><?= esc($o['buyer_name']) ?></div>
+                                    <div class="text-[11px] text-slate-500">Vendor: <?= esc($o['vendor_name']) ?></div>
+                                </td>
+                                <td class="px-4 py-3.5 align-top text-right font-mono text-slate-700">
+                                    <?= format_rupiah($o['subtotal'] ?? 0) ?>
+                                </td>
+                                <td class="px-4 py-3.5 align-top text-right font-mono">
+                                    <div class="font-black text-emerald-800 text-sm"><?= format_rupiah($ppnAmt) ?></div>
+                                    <div class="text-[10px] text-slate-400">Buyer: <?= strtoupper($o['payment_status'] ?? 'unpaid') ?></div>
+                                </td>
+                                <td class="px-4 py-3.5 align-top text-center">
+                                    <?php if ($ppnPaid): ?>
+                                        <span class="px-2.5 py-1 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-300">SUDAH DISETOR</span>
+                                        <div class="text-[10px] font-mono text-slate-500 mt-1"><?= esc($o['ppn_remitted_ref'] ?? '-') ?></div>
+                                        <?php if (!empty($o['ppn_remitted_at'])): ?>
+                                            <div class="text-[10px] text-slate-400"><?= date('d M Y H:i', strtotime($o['ppn_remitted_at'])) ?></div>
+                                        <?php endif; ?>
+                                    <?php else: ?>
+                                        <span class="px-2.5 py-1 rounded-full text-[10px] font-bold bg-amber-100 text-amber-900 border border-amber-300">BELUM DISETOR</span>
+                                    <?php endif; ?>
+                                </td>
+                                <td class="px-4 py-3.5 align-top text-center">
+                                    <?php if (!$ppnPaid): ?>
+                                        <button type="button"
+                                                onclick="openRemitPpnModal(<?= (int)$o['id'] ?>, '<?= esc($o['po_number'] ?? $o['order_number']) ?>', '<?= esc(format_rupiah($ppnAmt)) ?>', false)"
+                                                class="w-full px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs transition inline-flex items-center justify-center gap-1 shadow-sm">
+                                            <span class="material-symbols-outlined text-[15px]">payments</span>
+                                            <span>Setor PPN</span>
+                                        </button>
+                                    <?php else: ?>
+                                        <a href="<?= base_url('admin/accounting/journals') ?>" class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-xs inline-flex items-center gap-1">
+                                            <span class="material-symbols-outlined text-[14px]">menu_book</span>
+                                            <span>Lihat Jurnal</span>
                                         </a>
                                     <?php endif; ?>
                                 </td>
@@ -620,6 +756,68 @@
     </div>
 </div>
 
+<!-- ================= MODAL D: CATAT SETORAN PPN (OTOMATIS JURNAL JRN/TAX) ================= -->
+<div id="remitPpnModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4">
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-2xl max-w-md w-full p-6 space-y-4 text-xs">
+        <div class="flex items-center justify-between pb-3 border-b border-slate-100">
+            <h3 class="font-extrabold text-slate-900 text-sm flex items-center gap-1.5">
+                <span class="material-symbols-outlined text-emerald-600 text-[20px]">account_balance</span>
+                <span>Catat Setoran / Pembayaran PPN</span>
+            </h3>
+            <button type="button" onclick="document.getElementById('remitPpnModal').classList.add('hidden')" class="text-slate-400 hover:text-slate-600">
+                <span class="material-symbols-outlined">close</span>
+            </button>
+        </div>
+        <form action="<?= base_url('admin/debts/remit-ppn') ?>" method="POST" class="space-y-4">
+            <?= csrf_field() ?>
+            <input type="hidden" name="order_id" id="ppn_order_id" value="0">
+            <input type="hidden" name="remit_all" id="ppn_remit_all" value="0">
+
+            <div class="p-3.5 rounded-xl bg-emerald-50 border border-emerald-200 space-y-1">
+                <div class="flex justify-between">
+                    <span class="text-slate-500">Target PO:</span>
+                    <strong id="ppn_po" class="font-mono text-emerald-950"></strong>
+                </div>
+                <div class="flex justify-between">
+                    <span class="text-slate-500">Nominal PPN Disetor:</span>
+                    <strong id="ppn_amount" class="font-mono text-base font-black text-emerald-800"></strong>
+                </div>
+            </div>
+
+            <div>
+                <label class="block font-bold text-slate-700 mb-1">Rekening Bank Pembayar (Sumber Kas)</label>
+                <select name="ppn_bank" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white font-semibold">
+                    <?php if (!empty($bankAccounts)): ?>
+                        <?php foreach ($bankAccounts as $b): ?>
+                            <option value="<?= esc($b['account_name']) ?>"><?= esc($b['account_code'] . ' — ' . $b['account_name']) ?></option>
+                        <?php endforeach; ?>
+                    <?php else: ?>
+                        <option value="Bank Mandiri (Escrow)">111-001 — Bank Mandiri (Escrow)</option>
+                        <option value="Bank BCA (Escrow)">111-002 — Bank BCA (Escrow)</option>
+                    <?php endif; ?>
+                </select>
+            </div>
+
+            <div>
+                <label class="block font-bold text-slate-700 mb-1">Nomor NTPN / Referensi Transfer Setoran PPN</label>
+                <input type="text" name="ppn_ref" id="ppn_ref" required placeholder="Contoh: NTPN-20261205-001"
+                       class="w-full px-3 py-2 rounded-xl border border-slate-300 font-mono">
+            </div>
+
+            <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200 text-[11px] text-slate-600">
+                Otomatis memposting jurnal <strong>JRN/TAX</strong>: Debit <code>211-001</code> Hutang/Titipan PPN &amp; Kredit <code>Kas Bank Escrow</code>.
+            </div>
+
+            <div class="flex justify-end gap-2 pt-2">
+                <button type="button" onclick="document.getElementById('remitPpnModal').classList.add('hidden')" class="px-4 py-2 rounded-xl bg-slate-100 text-slate-700 font-bold">Batal</button>
+                <button type="submit" class="px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold shadow-sm">
+                    Simpan &amp; Posting Jurnal PPN
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
 <script>
 function openVerifyModal(data) {
     document.getElementById('vm_approve_order_id').value = data.id;
@@ -673,6 +871,17 @@ function openPayVendorModal(id, po, vendor, amount, bank) {
     document.getElementById('pv_amount').textContent = amount;
     document.getElementById('pv_bank').value = bank;
     const m = document.getElementById('payVendorModal');
+    m.classList.remove('hidden');
+    m.classList.add('flex');
+}
+
+function openRemitPpnModal(id, poLabel, amount, isAll) {
+    document.getElementById('ppn_order_id').value = id || 0;
+    document.getElementById('ppn_remit_all').value = isAll ? 1 : 0;
+    document.getElementById('ppn_po').textContent = poLabel;
+    document.getElementById('ppn_amount').textContent = amount;
+    document.getElementById('ppn_ref').value = 'NTPN-' + new Date().toISOString().slice(0, 10).replace(/-/g, '') + '-' + (isAll ? 'ALL' : id);
+    const m = document.getElementById('remitPpnModal');
     m.classList.remove('hidden');
     m.classList.add('flex');
 }

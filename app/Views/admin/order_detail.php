@@ -475,8 +475,9 @@
     <!-- 5.5. PANEL KEUANGAN & PEMBAYARAN CEPAT SUPERADMIN (FINANCE ACTION HUB) -->
     <?php
         $fee = (float)($order['total_vendor_fee'] ?? 0);
+        $shipAmt = (float)($order['shipping_amount'] ?? 0);
         $netDpp = (float)($order['vendor_net_payout'] ?? ($order['subtotal'] - $fee));
-        $vendorReceive = $netDpp;
+        $vendorReceive = $netDpp + $shipAmt;
         $vPayoutPaid = (($order['vendor_payout_status'] ?? 'unpaid') === 'paid');
         $bPaid = ($order['payment_status'] === 'paid');
     ?>
@@ -603,7 +604,7 @@
                 </div>
                 <div class="flex justify-between items-center text-[11px] text-slate-400">
                     <span>Rincian Perhitungan:</span>
-                    <span>DPP <?= format_rupiah($order['subtotal']) ?> - Fee Layanan <?= format_rupiah($fee) ?></span>
+                    <span>DPP <?= format_rupiah($order['subtotal']) ?> - Fee <?= format_rupiah($fee) ?><?= $shipAmt > 0 ? ' + Titipan Ongkir ' . format_rupiah($shipAmt) : '' ?></span>
                 </div>
                 <div class="pt-2 border-t border-slate-200 space-y-0.5 text-[11px]">
                     <div class="flex justify-between">

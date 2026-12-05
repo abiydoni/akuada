@@ -302,6 +302,19 @@ class CoaModel extends Model
             }
         }
 
+        // Bersihkan jurnal otomatis milik PO yang dibatalkan agar tidak ada sisa saldo hantu di GL
+        $cancelledOrders = $db->table('orders')->select('id')->where('order_status', 'cancelled')->get()->getResultArray();
+        foreach ($cancelledOrders as $co) {
+            $cid = (int)$co['id'];
+            $pad = str_pad((string)$cid, 4, '0', STR_PAD_LEFT);
+            $staleNums = ['JRN/PO/' . $pad, 'JRN/AR/' . $pad, 'JRN/CB/' . $pad, 'JRN/AP/' . $pad, 'JRN/TAX/' . $pad];
+            $staleJournals = $db->table('acc_journals')->select('id')->whereIn('journal_number', $staleNums)->get()->getResultArray();
+            foreach ($staleJournals as $sj) {
+                $db->table('acc_journal_items')->where('journal_id', (int)$sj['id'])->delete();
+                $db->table('acc_journals')->where('id', (int)$sj['id'])->delete();
+            }
+        }
+
         $orders = $db->table('orders')
             ->select('orders.*, buyer.company_name as buyer_name, vendor.company_name as vendor_name')
             ->join('companies as buyer', 'buyer.id = orders.customer_company_id', 'left')
@@ -620,6 +633,72 @@ class CoaModel extends Model
                 ];
 
                 $db->table('acc_journal_items')->insertBatch($apLines);
+            }
+
+            // 5. PPN REMITTANCE Journal (Setor / Bayar Titipan PPN ke Kas Negara / Vendor PKP)
+            $jrnTaxNum   = 'JRN/TAX/' . str_pad((string)$oid, 4, '0', STR_PAD_LEFT);
+            $existingTax = $db->table('acc_journals')->where('journal_number', $jrnTaxNum)->get()->getRowArray();
+
+            if ($ppnAmount > 0 && ($ord['ppn_remitted_status'] ?? 'unpaid') === 'paid') {
+                $taxDate     = !empty($ord['ppn_remitted_at']) ? date('Y-m-d', strtotime($ord['ppn_remitted_at'])) : $ordDate;
+                $taxBankCode = (stripos($ord['ppn_remitted_bank'] ?? '', 'BCA') !== false) ? '111-002' : '111-001';
+                $taxRef      = $ord['ppn_remitted_ref'] ?: ('NTPN-' . date('Ymd') . '-' . $oid);
+
+                if (!$existingTax) {
+                    $db->table('acc_journals')->insert([
+                        'journal_number'   => $jrnTaxNum,
+                        'journal_date'     => $taxDate,
+                        'journal_type'     => 'CASH_OUT',
+                        'reference_type'   => 'order_ppn',
+                        'reference_id'     => $oid,
+                        'reference_number' => $taxRef,
+                        'description'      => 'Setor / Pembayaran Titipan PPN PO #' . $poNumber . ' (NTPN/Ref: ' . $taxRef . ')',
+                        'total_debit'      => $ppnAmount,
+                        'total_credit'     => $ppnAmount,
+                        'status'           => 'POSTED',
+                        'created_by'       => 'Auto-GL Engine',
+                        'created_at'       => $now,
+                        'updated_at'       => $now,
+                    ]);
+                    $taxJid = (int)$db->insertID();
+                } else {
+                    $taxJid = (int)$existingTax['id'];
+                    $db->table('acc_journals')->where('id', $taxJid)->update([
+                        'journal_date'     => $taxDate,
+                        'reference_number' => $taxRef,
+                        'description'      => 'Setor / Pembayaran Titipan PPN PO #' . $poNumber . ' (NTPN/Ref: ' . $taxRef . ')',
+                        'total_debit'      => $ppnAmount,
+                        'total_credit'     => $ppnAmount,
+                        'updated_at'       => $now,
+                    ]);
+                    $db->table('acc_journal_items')->where('journal_id', $taxJid)->delete();
+                }
+
+                $db->table('acc_journal_items')->insertBatch([
+                    [
+                        'journal_id'       => $taxJid,
+                        'coa_id'           => $coaMap['211-001'],
+                        'account_code'     => '211-001',
+                        'line_description' => 'Pelunasan Hutang / Titipan PPN PO ' . $poNumber . ' (Ref: ' . $taxRef . ')',
+                        'debit'            => $ppnAmount,
+                        'credit'           => 0.00,
+                        'created_at'       => $now,
+                        'updated_at'       => $now,
+                    ],
+                    [
+                        'journal_id'       => $taxJid,
+                        'coa_id'           => $coaMap[$taxBankCode],
+                        'account_code'     => $taxBankCode,
+                        'line_description' => 'Kas/Bank Keluar Setoran PPN PO ' . $poNumber . ' (' . ($ord['ppn_remitted_bank'] ?: 'Bank Escrow') . ')',
+                        'debit'            => 0.00,
+                        'credit'           => $ppnAmount,
+                        'created_at'       => $now,
+                        'updated_at'       => $now,
+                    ],
+                ]);
+            } elseif ($existingTax) {
+                $db->table('acc_journal_items')->where('journal_id', (int)$existingTax['id'])->delete();
+                $db->table('acc_journals')->where('id', (int)$existingTax['id'])->delete();
             }
         }
 
