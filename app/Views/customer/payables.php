@@ -294,14 +294,15 @@
             <div>
                 <label class="block font-bold text-slate-700 mb-1">Rekening Tujuan Resmi AkuAda (Escrow Account): <span class="text-rose-500">*</span></label>
                 <select name="payment_bank" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white font-semibold">
-                    <?php
-                        $b1 = get_system_setting('inv_bank1_name', 'Bank Mandiri (Escrow)') . ' - ' . get_system_setting('inv_bank1_number', '122-00-1122334-5') . ' a/n ' . get_system_setting('inv_bank1_holder', 'AkuAda');
-                        $b2 = get_system_setting('inv_bank2_name', 'Bank BCA (Escrow)') . ' - ' . get_system_setting('inv_bank2_number', '535-088-9900') . ' a/n ' . get_system_setting('inv_bank2_holder', 'AkuAda');
-                        $b3 = get_system_setting('inv_bank3_name', 'Bank BNI Corporate VA') . ' - ' . get_system_setting('inv_bank3_number', '8809-1122-3344') . ' a/n ' . get_system_setting('inv_bank3_holder', 'AkuAda');
-                    ?>
-                    <option value="<?= esc($b1) ?>"><?= esc($b1) ?></option>
-                    <option value="<?= esc($b2) ?>"><?= esc($b2) ?></option>
-                    <option value="<?= esc($b3) ?>"><?= esc($b3) ?></option>
+                    <?php $akuadaBanks = get_akuada_bank_accounts(); ?>
+                    <?php if (!empty($akuadaBanks)): ?>
+                        <?php foreach ($akuadaBanks as $bank): ?>
+                            <?php $optVal = format_akuada_bank_option($bank); ?>
+                            <option value="<?= esc($optVal) ?>"><?= esc($optVal) ?></option>
+                        <?php endforeach; ?>
+                    <?php else: ?>
+                        <option value="Rekening Escrow Resmi AkuAda">Rekening Escrow Resmi AkuAda</option>
+                    <?php endif; ?>
                 </select>
                 <p class="text-[10px] text-slate-400 mt-1">Pastikan transfer dilakukan ke rekening resmi di atas.</p>
             </div>

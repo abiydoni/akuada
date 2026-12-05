@@ -236,18 +236,8 @@
 
     <!-- 0. KARTU TAGIHAN & PEMBAYARAN RESMI AKUADA (SIMPLE & EASY PAYMENT) -->
     <?php
-        $payStatus = $order['payment_status'] ?? 'unpaid';
-        $b1Name = get_system_setting('inv_bank1_name', 'Bank Mandiri (Escrow)');
-        $b1No   = get_system_setting('inv_bank1_number', '122-00-1122334-5');
-        $b1Holder = get_system_setting('inv_bank1_holder', 'PT AkuAda Indonesia');
-
-        $b2Name = get_system_setting('inv_bank2_name', 'Bank BCA (Escrow)');
-        $b2No   = get_system_setting('inv_bank2_number', '535-088-9900');
-        $b2Holder = get_system_setting('inv_bank2_holder', 'PT AkuAda Indonesia');
-
-        $b3Name = get_system_setting('inv_bank3_name', 'Bank BNI Corporate VA');
-        $b3No   = get_system_setting('inv_bank3_number', '8809-1122-3344');
-        $b3Holder = get_system_setting('inv_bank3_holder', 'AkuAda - ' . ($order['po_number'] ?? 'PO'));
+        $payStatus   = $order['payment_status'] ?? 'unpaid';
+        $akuadaBanks = get_akuada_bank_accounts();
     ?>
 
     <?php if ($payStatus === 'paid'): ?>
@@ -378,59 +368,31 @@
                 </div>
             </div>
 
-            <!-- Rekening Bank Resmi AkuAda Grid -->
-            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
-                <!-- Mandiri -->
-                <div class="bg-white/10 rounded-2xl p-4 border border-white/15 flex flex-col justify-between space-y-2 hover:bg-white/15 transition">
-                    <div>
-                        <div class="flex items-center justify-between">
-                            <strong class="font-bold text-white"><?= esc($b1Name) ?></strong>
-                            <span class="px-2 py-0.5 rounded bg-blue-500/40 text-blue-200 font-mono text-[9px] font-bold">Escrow</span>
+            <!-- Rekening Bank Resmi AkuAda Grid (Dinamis sesuai pengaturan Admin) -->
+            <?php if (!empty($akuadaBanks)): ?>
+                <?php
+                    $bankCols = count($akuadaBanks) === 1 ? 'grid-cols-1' : (count($akuadaBanks) === 2 ? 'grid-cols-1 sm:grid-cols-2' : 'grid-cols-1 sm:grid-cols-3');
+                ?>
+                <div class="grid <?= $bankCols ?> gap-3 text-xs">
+                    <?php foreach ($akuadaBanks as $bank): ?>
+                        <div class="bg-white/10 rounded-2xl p-4 border border-white/15 flex flex-col justify-between space-y-2 hover:bg-white/15 transition">
+                            <div>
+                                <div class="flex items-center justify-between gap-2">
+                                    <strong class="font-bold text-white"><?= esc($bank['name']) ?></strong>
+                                    <span class="px-2 py-0.5 rounded bg-blue-500/40 text-blue-200 font-mono text-[9px] font-bold"><?= esc($bank['label'] ?: 'Escrow') ?></span>
+                                </div>
+                                <span class="text-[11px] text-purple-200 block mt-1">a/n <?= esc($bank['holder']) ?></span>
+                            </div>
+                            <div class="flex items-center justify-between pt-2 border-t border-white/10">
+                                <span class="font-mono font-bold text-base text-yellow-300"><?= esc($bank['number']) ?></span>
+                                <button type="button" onclick="copyText('<?= esc($bank['number']) ?>', 'No. Rekening <?= esc($bank['name']) ?>')" class="px-2 py-1 rounded-lg bg-white/20 hover:bg-white/30 text-white text-[11px] font-bold flex items-center gap-1">
+                                    <span class="material-symbols-outlined text-[14px]">content_copy</span> Salin
+                                </button>
+                            </div>
                         </div>
-                        <span class="text-[11px] text-purple-200 block mt-1"><?= esc($b1Holder) ?></span>
-                    </div>
-                    <div class="flex items-center justify-between pt-2 border-t border-white/10">
-                        <span class="font-mono font-bold text-base text-yellow-300"><?= esc($b1No) ?></span>
-                        <button type="button" onclick="copyText('<?= esc($b1No) ?>', 'No. Rekening Mandiri')" class="px-2 py-1 rounded-lg bg-white/20 hover:bg-white/30 text-white text-[11px] font-bold flex items-center gap-1">
-                            <span class="material-symbols-outlined text-[14px]">content_copy</span> Salin
-                        </button>
-                    </div>
+                    <?php endforeach; ?>
                 </div>
-
-                <!-- BCA -->
-                <div class="bg-white/10 rounded-2xl p-4 border border-white/15 flex flex-col justify-between space-y-2 hover:bg-white/15 transition">
-                    <div>
-                        <div class="flex items-center justify-between">
-                            <strong class="font-bold text-white"><?= esc($b2Name) ?></strong>
-                            <span class="px-2 py-0.5 rounded bg-blue-500/40 text-blue-200 font-mono text-[9px] font-bold">Escrow</span>
-                        </div>
-                        <span class="text-[11px] text-purple-200 block mt-1"><?= esc($b2Holder) ?></span>
-                    </div>
-                    <div class="flex items-center justify-between pt-2 border-t border-white/10">
-                        <span class="font-mono font-bold text-base text-yellow-300"><?= esc($b2No) ?></span>
-                        <button type="button" onclick="copyText('<?= esc($b2No) ?>', 'No. Rekening BCA')" class="px-2 py-1 rounded-lg bg-white/20 hover:bg-white/30 text-white text-[11px] font-bold flex items-center gap-1">
-                            <span class="material-symbols-outlined text-[14px]">content_copy</span> Salin
-                        </button>
-                    </div>
-                </div>
-
-                <!-- BNI Corporate VA -->
-                <div class="bg-white/10 rounded-2xl p-4 border border-white/15 flex flex-col justify-between space-y-2 hover:bg-white/15 transition">
-                    <div>
-                        <div class="flex items-center justify-between">
-                            <strong class="font-bold text-white"><?= esc($b3Name) ?></strong>
-                            <span class="px-2 py-0.5 rounded bg-pink-500/40 text-pink-200 font-mono text-[9px] font-bold">Virtual Account</span>
-                        </div>
-                        <span class="text-[11px] text-purple-200 block mt-1">Otomatis Terverifikasi</span>
-                    </div>
-                    <div class="flex items-center justify-between pt-2 border-t border-white/10">
-                        <span class="font-mono font-bold text-base text-yellow-300"><?= esc($b3No) ?></span>
-                        <button type="button" onclick="copyText('<?= esc($b3No) ?>', 'Virtual Account')" class="px-2 py-1 rounded-lg bg-white/20 hover:bg-white/30 text-white text-[11px] font-bold flex items-center gap-1">
-                            <span class="material-symbols-outlined text-[14px]">content_copy</span> Salin
-                        </button>
-                    </div>
-                </div>
-            </div>
+            <?php endif; ?>
 
             <!-- Action Buttons: Konfirmasi Bayar & Bayar Cepat Instan -->
             <div class="flex flex-col sm:flex-row items-center justify-between gap-3 pt-2">
@@ -1583,9 +1545,14 @@
             <div>
                 <label class="block text-xs font-bold text-slate-700 mb-1">Rekening Tujuan Resmi AkuAda: <span class="text-rose-500">*</span></label>
                 <select name="payment_bank" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-xs font-medium focus:border-purple-600">
-                    <option value="<?= esc($b1Name . ' - ' . $b1No . ' a/n ' . $b1Holder) ?>"><?= esc($b1Name . ' (' . $b1No . ')') ?></option>
-                    <option value="<?= esc($b2Name . ' - ' . $b2No . ' a/n ' . $b2Holder) ?>"><?= esc($b2Name . ' (' . $b2No . ')') ?></option>
-                    <option value="<?= esc($b3Name . ' - ' . $b3No . ' a/n ' . $b3Holder) ?>"><?= esc($b3Name . ' (' . $b3No . ')') ?></option>
+                    <?php if (!empty($akuadaBanks)): ?>
+                        <?php foreach ($akuadaBanks as $bank): ?>
+                            <?php $optVal = format_akuada_bank_option($bank); ?>
+                            <option value="<?= esc($optVal) ?>"><?= esc($bank['name'] . ($bank['number'] ? ' (' . $bank['number'] . ')' : '')) ?></option>
+                        <?php endforeach; ?>
+                    <?php else: ?>
+                        <option value="Rekening Escrow Resmi AkuAda">Rekening Escrow Resmi AkuAda</option>
+                    <?php endif; ?>
                 </select>
             </div>
 

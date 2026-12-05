@@ -1564,4 +1564,114 @@ if (!function_exists('get_portal_sidebar_badges')) {
     }
 }
 
+if (!function_exists('get_akuada_bank_accounts')) {
+    /**
+     * Ambil daftar rekening bank resmi AkuAda secara dinamis (0..N rekening).
+     * Hanya mengembalikan rekening yang benar-benar terisi (nama atau nomor rekening tidak kosong).
+     */
+    function get_akuada_bank_accounts(): array
+    {
+        $rawJson = get_system_setting('inv_bank_accounts', null);
+
+        if ($rawJson !== null && trim((string)$rawJson) !== '') {
+            $decoded = json_decode((string)$rawJson, true);
+            if (is_array($decoded)) {
+                $banks = [];
+                foreach ($decoded as $item) {
+                    if (!is_array($item)) {
+                        continue;
+                    }
+                    $name     = trim((string)($item['name'] ?? ''));
+                    $number   = trim((string)($item['number'] ?? ''));
+                    $holder   = trim((string)($item['holder'] ?? ''));
+                    $currency = trim((string)($item['currency'] ?? 'IDR')) ?: 'IDR';
+                    $label    = trim((string)($item['label'] ?? 'Escrow')) ?: 'Escrow';
+
+                    if ($name === '' && $number === '') {
+                        continue;
+                    }
+                    $banks[] = [
+                        'name'     => $name !== '' ? $name : 'Rekening Escrow',
+                        'number'   => $number,
+                        'holder'   => $holder !== '' ? $holder : get_system_setting('app_name', 'AkuAda'),
+                        'currency' => $currency,
+                        'label'    => $label,
+                    ];
+                }
+                return $banks;
+            }
+        }
+
+        // Fallback kompatibilitas legacy inv_bank1_* .. inv_bank3_*
+        $hasAnyLegacy = (
+            get_system_setting('inv_bank1_name', null) !== null ||
+            get_system_setting('inv_bank1_number', null) !== null ||
+            get_system_setting('inv_bank2_name', null) !== null ||
+            get_system_setting('inv_bank2_number', null) !== null ||
+            get_system_setting('inv_bank3_name', null) !== null ||
+            get_system_setting('inv_bank3_number', null) !== null
+        );
+
+        if (!$hasAnyLegacy) {
+            return [
+                [
+                    'name'     => 'Bank Mandiri (Escrow)',
+                    'number'   => '122-00-1122334-5',
+                    'holder'   => get_system_setting('app_name', 'AkuAda'),
+                    'currency' => 'IDR',
+                    'label'    => 'Escrow 1',
+                ],
+            ];
+        }
+
+        $banks = [];
+        $legacySlots = [
+            ['idx' => 1, 'default_label' => 'Escrow 1'],
+            ['idx' => 2, 'default_label' => 'Escrow 2'],
+            ['idx' => 3, 'default_label' => 'Virtual Account'],
+        ];
+        foreach ($legacySlots as $slot) {
+            $i        = $slot['idx'];
+            $name     = trim((string)get_system_setting("inv_bank{$i}_name", ''));
+            $number   = trim((string)get_system_setting("inv_bank{$i}_number", ''));
+            $holder   = trim((string)get_system_setting("inv_bank{$i}_holder", ''));
+            $currency = trim((string)get_system_setting("inv_bank{$i}_currency", 'IDR')) ?: 'IDR';
+
+            if ($name === '' && $number === '') {
+                continue;
+            }
+            $banks[] = [
+                'name'     => $name !== '' ? $name : "Rekening #{$i}",
+                'number'   => $number,
+                'holder'   => $holder !== '' ? $holder : get_system_setting('app_name', 'AkuAda'),
+                'currency' => $currency,
+                'label'    => $slot['default_label'],
+            ];
+        }
+
+        return $banks;
+    }
+}
+
+if (!function_exists('format_akuada_bank_option')) {
+    /**
+     * Format 1 item rekening bank AkuAda menjadi teks pilihan dropdown/display.
+     */
+    function format_akuada_bank_option(array $bank): string
+    {
+        $parts = [];
+        if (!empty($bank['name'])) {
+            $parts[] = $bank['name'];
+        }
+        if (!empty($bank['number'])) {
+            $parts[] = $bank['number'];
+        }
+        $str = implode(' - ', $parts);
+        if (!empty($bank['holder'])) {
+            $str .= ' a/n ' . $bank['holder'];
+        }
+        return trim($str);
+    }
+}
+
 

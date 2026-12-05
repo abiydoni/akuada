@@ -165,28 +165,63 @@ class CoaModel extends Model
 
     public static function syncBankCoaNamesWithSettings($db): void
     {
-        $b1Name = get_system_setting('inv_bank1_name', 'Bank Mandiri (Escrow)');
-        $b1Num  = get_system_setting('inv_bank1_number', '122-00-1122334-5');
-        $b2Name = get_system_setting('inv_bank2_name', 'Bank BCA (Escrow)');
-        $b2Num  = get_system_setting('inv_bank2_number', '535-088-9900');
-        $b3Name = get_system_setting('inv_bank3_name', 'Bank BNI Corporate VA');
-        $b3Num  = get_system_setting('inv_bank3_number', '8809-1122-3344');
+        $banks = function_exists('get_akuada_bank_accounts') ? get_akuada_bank_accounts() : [];
+        if (empty($banks)) {
+            return;
+        }
 
-        $db->table('acc_coa')->where('account_code', '111-001')->update([
-            'account_name'        => 'Kas Bank - ' . $b1Name,
-            'bank_name'           => $b1Name,
-            'bank_account_number' => $b1Num,
-        ]);
-        $db->table('acc_coa')->where('account_code', '111-002')->update([
-            'account_name'        => 'Kas Bank - ' . $b2Name,
-            'bank_name'           => $b2Name,
-            'bank_account_number' => $b2Num,
-        ]);
-        $db->table('acc_coa')->where('account_code', '111-003')->update([
-            'account_name'        => 'Kas Bank - ' . $b3Name,
-            'bank_name'           => $b3Name,
-            'bank_account_number' => $b3Num,
-        ]);
+        $now = date('Y-m-d H:i:s');
+        $activeCodes = [];
+
+        foreach ($banks as $idx => $bank) {
+            $code = '111-' . str_pad((string)($idx + 1), 3, '0', STR_PAD_LEFT);
+            $activeCodes[] = $code;
+            $bName = $bank['name'] ?: ('Bank Escrow #' . ($idx + 1));
+            $bNum  = $bank['number'] ?? '';
+
+            $exists = $db->table('acc_coa')->where('account_code', $code)->get()->getRowArray();
+            if ($exists) {
+                $db->table('acc_coa')->where('account_code', $code)->update([
+                    'account_name'        => 'Kas Bank - ' . $bName,
+                    'bank_name'           => $bName,
+                    'bank_account_number' => $bNum,
+                    'is_active'           => 1,
+                    'updated_at'          => $now,
+                ]);
+            } else {
+                $db->table('acc_coa')->insert([
+                    'account_code'        => $code,
+                    'account_name'        => 'Kas Bank - ' . $bName,
+                    'account_category'    => 'ASSET',
+                    'account_group'       => 'Kas & Setara Kas',
+                    'normal_balance'      => 'DEBIT',
+                    'report_position'     => 'NERACA',
+                    'is_cash_bank'        => 1,
+                    'bank_name'           => $bName,
+                    'bank_account_number' => $bNum,
+                    'opening_balance'     => 0.00,
+                    'is_system'           => 1,
+                    'is_active'           => 1,
+                    'description'         => 'Rekening penampungan resmi AkuAda (' . ($bank['label'] ?? 'Escrow') . ')',
+                    'created_at'          => $now,
+                    'updated_at'          => $now,
+                ]);
+            }
+        }
+
+        // Nonaktifkan akun bank 111-xxx yang sudah dihapus di Pengaturan (hanya jika belum pernah dipakai di jurnal)
+        $allBankCoas = $db->table('acc_coa')
+            ->like('account_code', '111-', 'after')
+            ->where('is_cash_bank', 1)
+            ->get()->getResultArray();
+        foreach ($allBankCoas as $bc) {
+            if (!in_array($bc['account_code'], $activeCodes, true)) {
+                $usedCount = $db->table('acc_journal_items')->where('coa_id', (int)$bc['id'])->countAllResults();
+                if ($usedCount === 0) {
+                    $db->table('acc_coa')->where('id', (int)$bc['id'])->update(['is_active' => 0, 'updated_at' => $now]);
+                }
+            }
+        }
     }
 
     protected static function seedDefaultCoa($db): void

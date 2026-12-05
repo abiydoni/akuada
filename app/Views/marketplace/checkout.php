@@ -397,7 +397,13 @@ $creditShortfall    = max(0, $grandTotal - $availableCredit);
                             <input type="radio" name="payment_method" value="bank_va" <?= $defaultVaChecked ? 'checked' : '' ?> onchange="toggleOverlimitBox()" class="mt-1 text-purple-600 focus:ring-purple-500">
                             <div class="flex-1">
                                 <div class="flex items-center justify-between">
-                                    <span class="font-bold text-slate-900 text-xs">Corporate Virtual Account (<?= esc(get_system_setting('inv_bank1_name', 'Bank Mandiri')) ?>, <?= esc(get_system_setting('inv_bank2_name', 'Bank BCA')) ?>, <?= esc(get_system_setting('inv_bank3_name', 'Bank BNI')) ?>)</span>
+                                    <?php
+                                        $checkoutBanks = get_akuada_bank_accounts();
+                                        $checkoutBankNames = !empty($checkoutBanks)
+                                            ? implode(', ', array_column($checkoutBanks, 'name'))
+                                            : 'Transfer Bank Escrow AkuAda';
+                                    ?>
+                                    <span class="font-bold text-slate-900 text-xs">Transfer Bank / Virtual Account (<?= esc($checkoutBankNames) ?>)</span>
                                     <span class="px-2.5 py-0.5 rounded bg-emerald-100 text-emerald-800 text-[10px] font-bold">Langsung Aktif & Bisa Digunakan (Non-Kredit)</span>
                                 </div>
                                 <p class="text-[11px] text-slate-500 mt-0.5">Bayar langsung melalui corporate internet banking tanpa memotong kuota kredit TOP perusahaan Anda. PO dan Faktur tetap diterbitkan resmi.</p>

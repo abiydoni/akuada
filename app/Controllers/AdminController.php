@@ -1812,9 +1812,27 @@ class AdminController extends BaseController
         $orderId = (int)($posts['order_id'] ?? 0);
         $orderShipAmt = $posts['order_shipping_amount'] ?? null;
         $activeTab = $posts['active_tab'] ?? '';
-        unset($posts['order_id'], $posts['order_shipping_amount'], $posts['active_tab']);
+        $bankSubmitted = !empty($posts['bank_accounts_submitted']);
+        $bankNames      = is_array($posts['bank_name'] ?? null) ? $posts['bank_name'] : [];
+        $bankNumbers    = is_array($posts['bank_number'] ?? null) ? $posts['bank_number'] : [];
+        $bankHolders    = is_array($posts['bank_holder'] ?? null) ? $posts['bank_holder'] : [];
+        $bankCurrencies = is_array($posts['bank_currency'] ?? null) ? $posts['bank_currency'] : [];
+        $bankLabels     = is_array($posts['bank_label'] ?? null) ? $posts['bank_label'] : [];
+
+        unset(
+            $posts['order_id'],
+            $posts['order_shipping_amount'],
+            $posts['active_tab'],
+            $posts['bank_accounts_submitted'],
+            $posts['bank_name'],
+            $posts['bank_number'],
+            $posts['bank_holder'],
+            $posts['bank_currency'],
+            $posts['bank_label']
+        );
+
         foreach ($posts as $key => $value) {
-            if ($key !== 'csrf_test_name') {
+            if ($key !== 'csrf_test_name' && !is_array($value)) {
                 $group = 'general';
                 $type = 'string';
 
@@ -1835,6 +1853,49 @@ class AdminController extends BaseController
 
                 $settingModel->updateValue($key, $value, $group, $type);
             }
+        }
+
+        // Simpan daftar rekening bank AkuAda dinamis (opsional 0..N rekening) & sinkronkan legacy + COA Bank
+        if ($bankSubmitted) {
+            $cleanBanks = [];
+            $maxRows = max(count($bankNames), count($bankNumbers), count($bankHolders));
+            for ($i = 0; $i < $maxRows; $i++) {
+                $bName     = trim((string)($bankNames[$i] ?? ''));
+                $bNumber   = trim((string)($bankNumbers[$i] ?? ''));
+                $bHolder   = trim((string)($bankHolders[$i] ?? ''));
+                $bCurrency = trim((string)($bankCurrencies[$i] ?? 'IDR')) ?: 'IDR';
+                $bLabel    = trim((string)($bankLabels[$i] ?? '')) ?: ('Escrow ' . (count($cleanBanks) + 1));
+
+                // Abaikan baris kosong sepenuhnya (bank bersifat opsional)
+                if ($bName === '' && $bNumber === '') {
+                    continue;
+                }
+                $cleanBanks[] = [
+                    'name'     => $bName !== '' ? $bName : ('Rekening #' . (count($cleanBanks) + 1)),
+                    'number'   => $bNumber,
+                    'holder'   => $bHolder !== '' ? $bHolder : get_system_setting('app_name', 'AkuAda'),
+                    'currency' => $bCurrency,
+                    'label'    => $bLabel,
+                ];
+            }
+
+            $settingModel->updateValue('inv_bank_accounts', json_encode($cleanBanks, JSON_UNESCAPED_UNICODE), 'invoice', 'json');
+
+            // Sinkronisasi legacy inv_bank1..3 agar kode lama tetap konsisten (kosongkan slot yang tidak dipakai)
+            for ($slot = 1; $slot <= 3; $slot++) {
+                $b = $cleanBanks[$slot - 1] ?? null;
+                $settingModel->updateValue("inv_bank{$slot}_name", $b ? $b['name'] : '', 'invoice', 'string');
+                $settingModel->updateValue("inv_bank{$slot}_number", $b ? $b['number'] : '', 'invoice', 'string');
+                $settingModel->updateValue("inv_bank{$slot}_holder", $b ? $b['holder'] : '', 'invoice', 'string');
+                $settingModel->updateValue("inv_bank{$slot}_currency", $b ? $b['currency'] : 'IDR', 'invoice', 'string');
+            }
+
+            if (function_exists('clear_system_settings_cache')) {
+                clear_system_settings_cache();
+            }
+            try {
+                \App\Models\CoaModel::syncBankCoaNamesWithSettings(\Config\Database::connect());
+            } catch (\Throwable $e) {}
         }
 
         // Sinkronisasi otomatis alamat kantor pusat AkuAda ke seluruh dokumen & footer

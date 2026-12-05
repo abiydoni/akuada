@@ -229,7 +229,18 @@
                         <li><strong>Harga Mengikat:</strong> Seluruh harga satuan yang tercantum mengikat selama masa penawaran berlaku (14 hari sejak tanggal terbit).</li>
                         <li><strong>Faktur Pajak e-Faktur:</strong> Harga barang dikenakan PPN <?= esc($ppnRateLabel) ?> resmi DJP dan faktur pajak elektronik akan diterbitkan atas nama perusahaan pemesan.</li>
                         <li><strong>Fasilitas Kredit TOP:</strong> Bagi Corporate Buyer terverifikasi, pembayaran dapat menggunakan fasilitas Term of Payment (TOP 14 / 30 / 60 / 90 hari) terhitung sejak Berita Acara Serah Terima (BAST) ditandatangani.</li>
-                        <li><strong>Rekening Escrow Resmi:</strong> Pembayaran sah ditransfer ke rekening penampung resmi: <strong>Bank Mandiri (122-00-1122334-5) a/n AkuAda</strong> atau <strong>Bank BCA (535-088-9900)</strong>.</li>
+                        <?php $quoteBanks = get_akuada_bank_accounts(); ?>
+                        <?php if (!empty($quoteBanks)): ?>
+                            <li>
+                                <strong>Rekening Escrow Resmi:</strong> Pembayaran sah ditransfer ke rekening penampung resmi:
+                                <?php
+                                    $formattedQuoteBanks = array_map(static function ($b) {
+                                        return '<strong>' . esc($b['name']) . ($b['number'] ? ' (' . esc($b['number']) . ')' : '') . ($b['holder'] ? ' a/n ' . esc($b['holder']) : '') . '</strong>';
+                                    }, $quoteBanks);
+                                    echo implode(' atau ', $formattedQuoteBanks);
+                                ?>.
+                            </li>
+                        <?php endif; ?>
                         <li><strong>Konfirmasi Pemesanan:</strong> Untuk melanjutkan penawaran ini menjadi pesanan resmi, silakan klik tombol <em>Lanjut Terbitkan PO</em> atau hubungi tim via <a href="<?= base_url('chat') ?>" target="_blank" class="text-purple-700 underline font-bold">Live Chat resmi di web portal AkuAda (<?= esc($appWebsite) ?>)</a>. Seluruh komunikasi &amp; negosiasi diproses melalui sistem chat terpadu platform.</li>
                     </ol>
                 </div>

@@ -342,94 +342,133 @@
 
             <!-- 5A. Rekening Pembayaran -->
             <div class="space-y-3">
-                <h3 class="text-xs font-extrabold uppercase tracking-wider text-slate-700 flex items-center gap-1.5">
-                    <span class="material-symbols-outlined text-[16px] text-blue-600">account_balance</span>
-                    <span>A. Rekening Bank Resmi & Instruksi Pembayaran AkuAda</span>
-                </h3>
-                <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-                    <!-- Bank 1 -->
-                    <div class="p-4 rounded-xl border border-blue-200 bg-blue-50/40 space-y-2.5">
-                        <div class="flex items-center justify-between">
-                            <span class="font-extrabold text-blue-900">Rekening Utama #1</span>
-                            <span class="px-2 py-0.5 rounded bg-blue-200 text-blue-900 text-[10px] font-bold">Escrow 1</span>
+                <?php $configuredBanks = get_akuada_bank_accounts(); ?>
+                <input type="hidden" name="bank_accounts_submitted" value="1">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                        <h3 class="text-xs font-extrabold uppercase tracking-wider text-slate-700 flex items-center gap-1.5">
+                            <span class="material-symbols-outlined text-[16px] text-blue-600">account_balance</span>
+                            <span>A. Rekening Bank Resmi &amp; Instruksi Pembayaran AkuAda</span>
+                        </h3>
+                        <p class="text-[11px] text-slate-500 mt-0.5">Opsional &amp; dinamis: hanya rekening yang diisi yang akan tampil di Invoice, PO, Checkout, dan Penawaran. Anda bisa menambah atau menghapus rekening sesuai kebutuhan.</p>
+                    </div>
+                    <button type="button" onclick="addSettingsBankCard()" class="px-3.5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs transition inline-flex items-center gap-1.5 shadow-sm">
+                        <span class="material-symbols-outlined text-[16px]">add_circle</span>
+                        <span>Tambah Rekening Bank</span>
+                    </button>
+                </div>
+
+                <div id="settingsBankList" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                    <?php foreach ($configuredBanks as $idx => $bank): ?>
+                        <?php
+                            $themes = [
+                                ['card' => 'border-blue-200 bg-blue-50/40', 'title' => 'text-blue-900', 'input' => 'border-blue-300'],
+                                ['card' => 'border-purple-200 bg-purple-50/40', 'title' => 'text-purple-900', 'input' => 'border-purple-300'],
+                                ['card' => 'border-emerald-200 bg-emerald-50/40', 'title' => 'text-emerald-900', 'input' => 'border-emerald-300'],
+                            ];
+                            $t = $themes[$idx % count($themes)];
+                        ?>
+                        <div class="settings-bank-card p-4 rounded-xl border <?= $t['card'] ?> space-y-2.5">
+                            <div class="flex items-center justify-between gap-2">
+                                <span class="bank-card-title font-extrabold <?= $t['title'] ?>">Rekening #<?= $idx + 1 ?></span>
+                                <div class="flex items-center gap-1.5">
+                                    <input type="text" name="bank_label[]" value="<?= esc($bank['label'] ?? ('Escrow ' . ($idx + 1))) ?>" placeholder="Escrow / VA"
+                                           class="w-24 px-2 py-0.5 rounded bg-white border <?= $t['input'] ?> text-[10px] font-bold text-slate-700 text-center">
+                                    <button type="button" onclick="removeSettingsBankCard(this)" class="p-1 rounded-lg bg-rose-100 hover:bg-rose-200 text-rose-700 transition" title="Hapus rekening ini">
+                                        <span class="material-symbols-outlined text-[14px]">delete</span>
+                                    </button>
+                                </div>
+                            </div>
+                            <div class="grid grid-cols-3 gap-2">
+                                <div class="col-span-2">
+                                    <label class="block font-bold text-slate-700 mb-1">Nama Bank:</label>
+                                    <input type="text" name="bank_name[]" value="<?= esc($bank['name'] ?? '') ?>" placeholder="Contoh: Bank Mandiri (Escrow)"
+                                           class="w-full px-3 py-2 rounded-lg border <?= $t['input'] ?> bg-white font-bold text-slate-900">
+                                </div>
+                                <div>
+                                    <label class="block font-bold text-slate-700 mb-1">Valuta:</label>
+                                    <input type="text" name="bank_currency[]" value="<?= esc($bank['currency'] ?? 'IDR') ?>" placeholder="IDR"
+                                           class="w-full px-2 py-2 rounded-lg border <?= $t['input'] ?> bg-white font-mono font-bold text-center">
+                                </div>
+                            </div>
+                            <div>
+                                <label class="block font-bold text-slate-700 mb-1">Nomor Rekening / VA:</label>
+                                <input type="text" name="bank_number[]" value="<?= esc($bank['number'] ?? '') ?>" placeholder="Contoh: 122-00-1122334-5"
+                                       class="w-full px-3 py-2 rounded-lg border <?= $t['input'] ?> bg-white font-mono font-bold text-slate-900">
+                            </div>
+                            <div>
+                                <label class="block font-bold text-slate-700 mb-1">Atas Nama (a/n):</label>
+                                <input type="text" name="bank_holder[]" value="<?= esc($bank['holder'] ?? '') ?>" placeholder="Contoh: PT AkuAda Indonesia"
+                                       class="w-full px-3 py-2 rounded-lg border <?= $t['input'] ?> bg-white font-semibold text-slate-800">
+                            </div>
+                        </div>
+                    <?php endforeach; ?>
+                </div>
+
+                <div id="settingsBankEmpty" class="<?= empty($configuredBanks) ? '' : 'hidden' ?> p-5 rounded-xl border border-dashed border-slate-300 bg-slate-50 text-center text-xs text-slate-500">
+                    Belum ada rekening bank yang ditambahkan. Klik <strong>+ Tambah Rekening Bank</strong> jika ingin menampilkan rekening di Invoice &amp; halaman pembayaran.
+                </div>
+
+                <script>
+                function refreshSettingsBankNumbers() {
+                    const cards = document.querySelectorAll('#settingsBankList .settings-bank-card');
+                    cards.forEach((card, i) => {
+                        const title = card.querySelector('.bank-card-title');
+                        if (title) title.textContent = 'Rekening #' + (i + 1);
+                    });
+                    const emptyBox = document.getElementById('settingsBankEmpty');
+                    if (emptyBox) {
+                        emptyBox.classList.toggle('hidden', cards.length > 0);
+                    }
+                }
+                function addSettingsBankCard() {
+                    const list = document.getElementById('settingsBankList');
+                    const count = list.querySelectorAll('.settings-bank-card').length + 1;
+                    const div = document.createElement('div');
+                    div.className = 'settings-bank-card p-4 rounded-xl border border-slate-200 bg-slate-50/70 space-y-2.5';
+                    div.innerHTML = `
+                        <div class="flex items-center justify-between gap-2">
+                            <span class="bank-card-title font-extrabold text-slate-800">Rekening #${count}</span>
+                            <div class="flex items-center gap-1.5">
+                                <input type="text" name="bank_label[]" value="Escrow ${count}" placeholder="Escrow / VA"
+                                       class="w-24 px-2 py-0.5 rounded bg-white border border-slate-300 text-[10px] font-bold text-slate-700 text-center">
+                                <button type="button" onclick="removeSettingsBankCard(this)" class="p-1 rounded-lg bg-rose-100 hover:bg-rose-200 text-rose-700 transition" title="Hapus rekening ini">
+                                    <span class="material-symbols-outlined text-[14px]">delete</span>
+                                </button>
+                            </div>
                         </div>
                         <div class="grid grid-cols-3 gap-2">
                             <div class="col-span-2">
                                 <label class="block font-bold text-slate-700 mb-1">Nama Bank:</label>
-                                <input type="text" name="inv_bank1_name" value="<?= esc($val($inv, 'inv_bank1_name', 'Bank Mandiri (Escrow)')) ?>"
-                                       class="w-full px-3 py-2 rounded-lg border border-blue-300 bg-white font-bold text-slate-900">
+                                <input type="text" name="bank_name[]" value="" placeholder="Contoh: Bank BCA (Escrow)"
+                                       class="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white font-bold text-slate-900">
                             </div>
                             <div>
                                 <label class="block font-bold text-slate-700 mb-1">Valuta:</label>
-                                <input type="text" name="inv_bank1_currency" value="<?= esc($val($inv, 'inv_bank1_currency', 'IDR')) ?>"
-                                       class="w-full px-2 py-2 rounded-lg border border-blue-300 bg-white font-mono font-bold text-center">
+                                <input type="text" name="bank_currency[]" value="IDR" placeholder="IDR"
+                                       class="w-full px-2 py-2 rounded-lg border border-slate-300 bg-white font-mono font-bold text-center">
                             </div>
-                        </div>
-                        <div>
-                            <label class="block font-bold text-slate-700 mb-1">Nomor Rekening:</label>
-                            <input type="text" name="inv_bank1_number" value="<?= esc($val($inv, 'inv_bank1_number', '122-00-1122334-5')) ?>"
-                                   class="w-full px-3 py-2 rounded-lg border border-blue-300 bg-white font-mono font-bold text-slate-900">
-                        </div>
-                        <div>
-                            <label class="block font-bold text-slate-700 mb-1">Atas Nama (a/n):</label>
-                            <input type="text" name="inv_bank1_holder" value="<?= esc($val($inv, 'inv_bank1_holder', 'AkuAda')) ?>"
-                                   class="w-full px-3 py-2 rounded-lg border border-blue-300 bg-white font-semibold text-slate-800">
-                        </div>
-                    </div>
-
-                    <!-- Bank 2 -->
-                    <div class="p-4 rounded-xl border border-purple-200 bg-purple-50/40 space-y-2.5">
-                        <div class="flex items-center justify-between">
-                            <span class="font-extrabold text-purple-900">Rekening Kedua #2</span>
-                            <span class="px-2 py-0.5 rounded bg-purple-200 text-purple-900 text-[10px] font-bold">Escrow 2</span>
-                        </div>
-                        <div class="grid grid-cols-3 gap-2">
-                            <div class="col-span-2">
-                                <label class="block font-bold text-slate-700 mb-1">Nama Bank:</label>
-                                <input type="text" name="inv_bank2_name" value="<?= esc($val($inv, 'inv_bank2_name', 'Bank BCA (Escrow)')) ?>"
-                                       class="w-full px-3 py-2 rounded-lg border border-purple-300 bg-white font-bold text-slate-900">
-                            </div>
-                            <div>
-                                <label class="block font-bold text-slate-700 mb-1">Valuta:</label>
-                                <input type="text" name="inv_bank2_currency" value="<?= esc($val($inv, 'inv_bank2_currency', 'IDR')) ?>"
-                                       class="w-full px-2 py-2 rounded-lg border border-purple-300 bg-white font-mono font-bold text-center">
-                            </div>
-                        </div>
-                        <div>
-                            <label class="block font-bold text-slate-700 mb-1">Nomor Rekening:</label>
-                            <input type="text" name="inv_bank2_number" value="<?= esc($val($inv, 'inv_bank2_number', '535-088-9900')) ?>"
-                                   class="w-full px-3 py-2 rounded-lg border border-purple-300 bg-white font-mono font-bold text-slate-900">
-                        </div>
-                        <div>
-                            <label class="block font-bold text-slate-700 mb-1">Atas Nama (a/n):</label>
-                            <input type="text" name="inv_bank2_holder" value="<?= esc($val($inv, 'inv_bank2_holder', 'AkuAda')) ?>"
-                                   class="w-full px-3 py-2 rounded-lg border border-purple-300 bg-white font-semibold text-slate-800">
-                        </div>
-                    </div>
-
-                    <!-- Bank 3 / Virtual Account -->
-                    <div class="p-4 rounded-xl border border-slate-200 bg-slate-50/70 space-y-2.5">
-                        <div class="flex items-center justify-between">
-                            <span class="font-extrabold text-slate-800">Rekening Ketiga #3 (VA)</span>
-                            <span class="px-2 py-0.5 rounded bg-slate-200 text-slate-800 text-[10px] font-bold">Opsi Bayar</span>
-                        </div>
-                        <div>
-                            <label class="block font-bold text-slate-700 mb-1">Nama Bank / Virtual Account:</label>
-                            <input type="text" name="inv_bank3_name" value="<?= esc($val($inv, 'inv_bank3_name', 'Bank BNI Corporate VA')) ?>"
-                                   class="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white font-bold text-slate-900">
                         </div>
                         <div>
                             <label class="block font-bold text-slate-700 mb-1">Nomor Rekening / VA:</label>
-                            <input type="text" name="inv_bank3_number" value="<?= esc($val($inv, 'inv_bank3_number', '8809-1122-3344')) ?>"
+                            <input type="text" name="bank_number[]" value="" placeholder="Contoh: 535-088-9900"
                                    class="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white font-mono font-bold text-slate-900">
                         </div>
                         <div>
                             <label class="block font-bold text-slate-700 mb-1">Atas Nama (a/n):</label>
-                            <input type="text" name="inv_bank3_holder" value="<?= esc($val($inv, 'inv_bank3_holder', 'AkuAda')) ?>"
+                            <input type="text" name="bank_holder[]" value="<?= esc(get_system_setting('app_name', 'AkuAda')) ?>" placeholder="Contoh: AkuAda"
                                    class="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white font-semibold text-slate-800">
                         </div>
-                    </div>
-                </div>
+                    `;
+                    list.appendChild(div);
+                    refreshSettingsBankNumbers();
+                }
+                function removeSettingsBankCard(btn) {
+                    const card = btn.closest('.settings-bank-card');
+                    if (card) card.remove();
+                    refreshSettingsBankNumbers();
+                }
+                </script>
 
                 <div class="grid grid-cols-1 md:grid-cols-3 gap-4 pt-1">
                     <div class="md:col-span-2">
