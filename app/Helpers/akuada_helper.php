@@ -626,8 +626,9 @@ if (!function_exists('process_buyer_order_cashback')) {
         }
 
         $cbPercent = (float)(($order['cashback_percent'] ?? 0) > 0 ? $order['cashback_percent'] : get_buyer_cashback_rate((int)$buyer['id']));
-        $totalAmount = (float)$order['total_amount'];
-        $cbAmount = (float)(($order['cashback_amount'] ?? 0) > 0 ? $order['cashback_amount'] : round(($totalAmount * $cbPercent) / 100, 2));
+        // Basis perhitungan cashback buyer: DPP (subtotal barang, sebelum PPN & ongkir) agar konsisten dengan basis Fee Platform
+        $dppAmount = (float)($order['subtotal'] ?? 0);
+        $cbAmount = (float)(($order['cashback_amount'] ?? 0) > 0 ? $order['cashback_amount'] : round(($dppAmount * $cbPercent) / 100, 2));
 
         $currentBalance = (float)($buyer['cashback_balance'] ?? 0);
         $newBalance = $currentBalance + $cbAmount;

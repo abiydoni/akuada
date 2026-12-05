@@ -584,7 +584,8 @@ class CustomerController extends BaseController
 
         $orderModel = new OrderModel();
         $buyerCashbackRate = get_buyer_cashback_rate($buyerId);
-        $estimatedCashback = round(($totalAmount * $buyerCashbackRate) / 100, 2);
+        // Cashback dihitung dari DPP (subtotal barang sebelum PPN & ongkir)
+        $estimatedCashback = round(($subtotal * $buyerCashbackRate) / 100, 2);
 
         $rfqHasDesign = !empty($rfq['design_specs']) || !empty($rfq['design_file_buyer']) || !empty($rfq['design_file_vendor']);
         $rfqDesignFile = $rfq['design_file_vendor'] ?: ($rfq['design_file_buyer'] ?? null);

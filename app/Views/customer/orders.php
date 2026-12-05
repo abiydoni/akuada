@@ -81,7 +81,7 @@
                                 <div class="mt-1"><?= badge_payment_method($o['payment_method']) ?></div>
                                 <?php
                                     $cbRate = (float)(($o['cashback_percent'] ?? 0) > 0 ? $o['cashback_percent'] : get_buyer_cashback_rate((int)($o['customer_company_id'] ?? 0)));
-                                    $cbVal = (float)(($o['cashback_amount'] ?? 0) > 0 ? $o['cashback_amount'] : round(((float)$o['total_amount'] * $cbRate) / 100, 2));
+                                    $cbVal = (float)(($o['cashback_amount'] ?? 0) > 0 ? $o['cashback_amount'] : round(((float)($o['subtotal'] ?? 0) * $cbRate) / 100, 2));
                                 ?>
                                 <?php if ($cbVal > 0): ?>
                                     <?php $isPaid = ($o['payment_status'] ?? '') === 'paid'; ?>

@@ -520,10 +520,10 @@
                 <?php endif; ?>
                 <?php
                     $bCbRate = (float)(($order['cashback_percent'] ?? 0) > 0 ? $order['cashback_percent'] : get_buyer_cashback_rate((int)($order['customer_company_id'] ?? 0)));
-                    $bCbVal = (float)(($order['cashback_amount'] ?? 0) > 0 ? $order['cashback_amount'] : round(((float)$order['total_amount'] * $bCbRate) / 100, 2));
+                    $bCbVal = (float)(($order['cashback_amount'] ?? 0) > 0 ? $order['cashback_amount'] : round(((float)($order['subtotal'] ?? 0) * $bCbRate) / 100, 2));
                 ?>
                 <div class="flex justify-between items-center text-[11px] pt-1.5 border-t border-slate-200">
-                    <span class="text-pink-700 font-bold">Reward Cashback Buyer (<?= esc($bCbRate) ?>%):</span>
+                    <span class="text-pink-700 font-bold">Reward Cashback Buyer (<?= esc($bCbRate) ?>% DPP):</span>
                     <span class="font-mono font-bold text-pink-700">
                         <?= format_rupiah($bCbVal) ?>
                         <span class="text-[9px] <?= ($order['payment_status'] === 'paid' && !empty($order['is_cashback_awarded'])) ? 'text-emerald-700 font-bold' : 'text-slate-400' ?>">

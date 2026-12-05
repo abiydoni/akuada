@@ -56,7 +56,7 @@ class AdminController extends BaseController
         $feeBasisAmount       = ($feeCalcBasis === 'gross') ? ($totalSubtotal + $totalPpn) : $totalSubtotal;
         $defaultFeeRate       = get_default_vendor_fee_rate();
         $effectiveFeePercent  = $feeBasisAmount > 0 ? round(($totalPlatformFee / $feeBasisAmount) * 100, 2) : $defaultFeeRate;
-        $effectiveCbPercent   = $totalGmv > 0 ? round(($totalBuyerCashback / $totalGmv) * 100, 2) : (float)get_system_setting('buyer_cashback_percent', 1.0);
+        $effectiveCbPercent   = $totalSubtotal > 0 ? round(($totalBuyerCashback / $totalSubtotal) * 100, 2) : (float)get_system_setting('buyer_cashback_percent', 1.0);
         $netPlatformProfit    = $totalPlatformFee - $totalBuyerCashback;
         $netMarginVsGmv       = $totalGmv > 0 ? round(($netPlatformProfit / $totalGmv) * 100, 2) : 0.0;
         $netMarginVsBasis     = $feeBasisAmount > 0 ? round(($netPlatformProfit / $feeBasisAmount) * 100, 2) : 0.0;
@@ -138,24 +138,30 @@ class AdminController extends BaseController
 
         $totalSubtotal        = 0.0;
         $totalPpn             = 0.0;
+        $totalShipping        = 0.0;
         $totalGmv             = 0.0;
         $feeBasisAmount       = 0.0;
         $totalPlatformFee     = 0.0;
+        $totalVendorPayout    = 0.0;
         $totalCashbackAwarded = 0.0;
         $totalCashbackPending = 0.0;
 
         foreach ($filteredOrders as $o) {
             $sub   = (float)($o['subtotal'] ?? 0);
             $ppn   = (float)($o['ppn_amount'] ?? 0);
+            $ship  = (float)($o['shipping_amount'] ?? 0);
             $gmv   = (float)($o['total_amount'] ?? 0);
             $fee   = (float)($o['total_vendor_fee'] ?? 0);
+            $vNet  = (float)($o['vendor_net_payout'] ?? max(0, $sub - $fee));
             $cb    = (float)($o['cashback_amount'] ?? 0);
 
-            $totalSubtotal    += $sub;
-            $totalPpn         += $ppn;
-            $totalGmv         += $gmv;
-            $feeBasisAmount   += ($feeCalcBasis === 'gross') ? ($sub + $ppn) : $sub;
-            $totalPlatformFee += $fee;
+            $totalSubtotal     += $sub;
+            $totalPpn          += $ppn;
+            $totalShipping     += $ship;
+            $totalGmv          += $gmv;
+            $feeBasisAmount    += ($feeCalcBasis === 'gross') ? ($sub + $ppn) : $sub;
+            $totalPlatformFee  += $fee;
+            $totalVendorPayout += $vNet;
 
             if (!empty($o['is_cashback_awarded'])) {
                 $totalCashbackAwarded += $cb;
@@ -166,10 +172,10 @@ class AdminController extends BaseController
 
         $totalBuyerCashback  = $totalCashbackAwarded + $totalCashbackPending;
         $effectiveFeePercent = $feeBasisAmount > 0 ? round(($totalPlatformFee / $feeBasisAmount) * 100, 2) : $defaultFeeRate;
-        $effectiveCbPercent  = $totalGmv > 0 ? round(($totalBuyerCashback / $totalGmv) * 100, 2) : (float)get_system_setting('buyer_cashback_percent', 1.0);
+        $effectiveCbPercent  = $totalSubtotal > 0 ? round(($totalBuyerCashback / $totalSubtotal) * 100, 2) : (float)get_system_setting('buyer_cashback_percent', 1.0);
         $netPlatformProfit   = $totalPlatformFee - $totalBuyerCashback;
+        $netMarginVsDpp      = $totalSubtotal > 0 ? round(($netPlatformProfit / $totalSubtotal) * 100, 2) : 0.0;
         $netMarginVsGmv      = $totalGmv > 0 ? round(($netPlatformProfit / $totalGmv) * 100, 2) : 0.0;
-        $netMarginVsBasis    = $feeBasisAmount > 0 ? round(($netPlatformProfit / $feeBasisAmount) * 100, 2) : 0.0;
         $netMarginVsFee      = $totalPlatformFee > 0 ? round(($netPlatformProfit / $totalPlatformFee) * 100, 2) : 0.0;
 
         return view('admin/platform_revenue', [
@@ -183,17 +189,19 @@ class AdminController extends BaseController
             'defaultFeeRate'       => $defaultFeeRate,
             'totalSubtotal'        => $totalSubtotal,
             'totalPpn'             => $totalPpn,
+            'totalShipping'        => $totalShipping,
             'totalGmv'             => $totalGmv,
             'feeBasisAmount'       => $feeBasisAmount,
             'effectiveFeePercent'  => $effectiveFeePercent,
             'totalPlatformFee'     => $totalPlatformFee,
+            'totalVendorPayout'    => $totalVendorPayout,
             'totalCashbackAwarded' => $totalCashbackAwarded,
             'totalCashbackPending' => $totalCashbackPending,
             'totalBuyerCashback'   => $totalBuyerCashback,
             'effectiveCbPercent'   => $effectiveCbPercent,
             'netPlatformProfit'    => $netPlatformProfit,
+            'netMarginVsDpp'       => $netMarginVsDpp,
             'netMarginVsGmv'       => $netMarginVsGmv,
-            'netMarginVsBasis'     => $netMarginVsBasis,
             'netMarginVsFee'       => $netMarginVsFee,
         ]);
     }

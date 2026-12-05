@@ -58,10 +58,10 @@
         $invoiceTooltip   = 'Invoice tagihan transfer pembayaran PO ke rekening escrow AkuAda.';
     }
 
-    // 3. Perhitungan Cashback Saldo Buyer (Otomatis Cair ke Saldo setelah Pembayaran Lunas)
+    // 3. Perhitungan Cashback Saldo Buyer (Otomatis Cair ke Saldo setelah Pembayaran Lunas — dihitung dari DPP)
     $buyerCompanyId = (int)($order['customer_company_id'] ?? 0);
     $cbRate = (float)(($order['cashback_percent'] ?? 0) > 0 ? $order['cashback_percent'] : get_buyer_cashback_rate($buyerCompanyId));
-    $cbVal = (float)(($order['cashback_amount'] ?? 0) > 0 ? $order['cashback_amount'] : round(((float)$order['total_amount'] * $cbRate) / 100, 2));
+    $cbVal = (float)(($order['cashback_amount'] ?? 0) > 0 ? $order['cashback_amount'] : round(((float)($order['subtotal'] ?? 0) * $cbRate) / 100, 2));
     $isCbAwarded = !empty($order['is_cashback_awarded']) && ($paymentStatus === 'paid');
 ?>
 

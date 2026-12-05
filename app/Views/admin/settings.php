@@ -295,7 +295,7 @@
                                class="w-full px-3.5 py-2.5 rounded-xl border border-purple-300 bg-white font-bold text-purple-950 font-mono">
                         <span class="text-purple-700 font-bold">%</span>
                     </div>
-                    <p class="text-[10px] text-purple-800 leading-relaxed">Persentase reward cashback dari nilai transaksi PO yang lunas. Masuk ke dompet saldo buyer korporat.</p>
+                    <p class="text-[10px] text-purple-800 leading-relaxed">Persentase reward cashback dari <strong>DPP (subtotal barang sebelum PPN &amp; ongkir)</strong> PO yang lunas. Masuk ke dompet saldo buyer korporat.</p>
                 </div>
 
                 <div class="p-4 rounded-xl border border-emerald-200 bg-emerald-50/40 space-y-1.5">

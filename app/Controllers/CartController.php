@@ -832,7 +832,8 @@ class CartController extends BaseController
 
         $orderModel = new OrderModel();
         $buyerCashbackRate = get_buyer_cashback_rate($buyerCompanyId);
-        $estimatedCashback = round(($grandTotal * $buyerCashbackRate) / 100, 2);
+        // Cashback dihitung dari DPP (subtotal barang sebelum PPN & ongkir)
+        $estimatedCashback = round(($subtotal * $buyerCashbackRate) / 100, 2);
 
         $orderId = $orderModel->insert([
             'order_number'         => $orderNumber,

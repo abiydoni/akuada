@@ -16,12 +16,12 @@
             <div class="flex flex-wrap items-center gap-2">
                 <span class="px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 text-[10px] font-bold border border-emerald-400/30 uppercase tracking-wider">Audit Margin Platform</span>
                 <span class="px-2.5 py-0.5 rounded-full bg-white/10 text-purple-200 text-[10px] font-bold border border-white/15">
-                    Basis Hitung Fee: <?= esc($basisLabel) ?>
+                    Basis Fee: <?= esc($basisLabel) ?> &middot; Basis Cashback: DPP Barang
                 </span>
             </div>
             <h1 class="text-xl sm:text-2xl font-black text-white tracking-tight">Kroscek Pendapatan &amp; Laba Bersih AkuAda</h1>
             <p class="text-xs text-slate-300 leading-relaxed">
-                Rekonsiliasi per transaksi: <strong>Total Transaksi &times; % Fee Platform = Fee Bruto &minus; Cashback Buyer = Laba Bersih AkuAda</strong>.
+                Rekonsiliasi utuh aliran dana: <strong>Buyer bayar (DPP + PPN + Ongkir)</strong> &rarr; <strong>Hak Vendor (DPP &minus; Fee)</strong> &rarr; <strong>Fee AkuAda &minus; Cashback Buyer (dari DPP) = Laba Bersih AkuAda</strong>.
             </p>
         </div>
         <div class="flex flex-wrap items-center gap-2 self-start lg:self-auto print:hidden">
@@ -43,25 +43,33 @@
     <!-- Compact 4-Step Formula Summary -->
     <div class="bg-white rounded-2xl border <?= $isNetPositive ? 'border-emerald-200' : 'border-rose-300' ?> shadow-sm p-5">
         <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-11 gap-3 items-stretch">
-            <!-- 1. Basis Transaksi x % Fee -->
+            <!-- 1. DPP & Rincian Bayar Buyer -->
             <div class="xl:col-span-3 p-4 rounded-xl bg-slate-50 border border-slate-200/80 flex flex-col justify-between">
                 <div class="flex items-center justify-between gap-2 mb-2">
-                    <span class="text-[11px] font-bold uppercase tracking-wider text-slate-600">1. Transaksi &times; % Fee</span>
+                    <span class="text-[11px] font-bold uppercase tracking-wider text-slate-600">1. DPP (Harga Barang)</span>
                     <span class="px-2 py-0.5 rounded-md bg-purple-100 text-purple-800 text-[10px] font-black font-mono">
                         &times; <?= number_format($effectiveFeePercent, 2, ',', '.') ?>%
                     </span>
                 </div>
                 <div class="text-lg font-black text-slate-900 font-mono tracking-tight break-words">
-                    <?= format_rupiah($feeBasisAmount) ?>
+                    <?= format_rupiah($totalSubtotal) ?>
                 </div>
-                <div class="mt-2 pt-2 border-t border-slate-200/80 text-[11px] text-slate-500 space-y-0.5">
+                <div class="mt-2 pt-2 border-t border-slate-200/80 text-[10px] text-slate-600 space-y-0.5 font-mono">
                     <div class="flex justify-between">
-                        <span>Basis <?= esc($basisShort) ?>:</span>
-                        <span class="font-mono font-bold text-slate-700"><?= format_rupiah($feeBasisAmount) ?></span>
+                        <span class="font-sans text-slate-500">+ PPN <?= esc(format_tax_rate()) ?>:</span>
+                        <span><?= format_rupiah($totalPpn) ?></span>
                     </div>
                     <div class="flex justify-between">
-                        <span>Total GMV (incl. PPN):</span>
-                        <span class="font-mono font-semibold text-slate-600"><?= format_rupiah($totalGmv) ?></span>
+                        <span class="font-sans text-slate-500">+ Ongkir:</span>
+                        <span><?= format_rupiah($totalShipping) ?></span>
+                    </div>
+                    <div class="flex justify-between pt-1 border-t border-slate-200 font-bold text-slate-800">
+                        <span class="font-sans">Total Dibayar Buyer:</span>
+                        <span><?= format_rupiah($totalGmv) ?></span>
+                    </div>
+                    <div class="flex justify-between text-indigo-700 font-bold">
+                        <span class="font-sans">Hak Bersih Vendor:</span>
+                        <span><?= format_rupiah($totalVendorPayout) ?></span>
                     </div>
                 </div>
             </div>
@@ -75,13 +83,15 @@
             <div class="xl:col-span-2 p-4 rounded-xl bg-emerald-50/70 border border-emerald-200 flex flex-col justify-between">
                 <div class="flex items-center justify-between gap-1 mb-2">
                     <span class="text-[11px] font-bold uppercase tracking-wider text-emerald-900">2. Fee Platform</span>
-                    <span class="material-symbols-outlined text-[16px] text-emerald-600">add_circle</span>
+                    <span class="px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800 text-[10px] font-black font-mono">
+                        <?= number_format($effectiveFeePercent, 2, ',', '.') ?>%
+                    </span>
                 </div>
                 <div class="text-lg font-black text-emerald-800 font-mono tracking-tight break-words">
                     <?= format_rupiah($totalPlatformFee) ?>
                 </div>
-                <div class="mt-2 pt-2 border-t border-emerald-200/70 text-[11px] text-emerald-800/90">
-                    Rata-rata <strong class="font-mono"><?= number_format($effectiveFeePercent, 2, ',', '.') ?>%</strong> dari <?= esc($basisShort) ?> (default <?= number_format($defaultFeeRate, 1, ',', '.') ?>%).
+                <div class="mt-2 pt-2 border-t border-emerald-200/70 text-[10px] text-emerald-900/90 leading-relaxed">
+                    Dipotong dari DPP Vendor (<strong class="font-mono"><?= format_rupiah($totalSubtotal) ?> &minus; <?= format_rupiah($totalPlatformFee) ?> = <?= format_rupiah($totalVendorPayout) ?></strong>).
                 </div>
             </div>
 
@@ -95,7 +105,7 @@
                 <div class="flex items-center justify-between gap-1 mb-2">
                     <span class="text-[11px] font-bold uppercase tracking-wider text-pink-950">3. Cashback Buyer</span>
                     <span class="px-1.5 py-0.5 rounded bg-pink-100 text-pink-800 text-[10px] font-black font-mono">
-                        <?= number_format($effectiveCbPercent, 2, ',', '.') ?>%
+                        <?= number_format($effectiveCbPercent, 2, ',', '.') ?>% DPP
                     </span>
                 </div>
                 <div class="text-lg font-black text-rose-700 font-mono tracking-tight break-words">
@@ -124,12 +134,12 @@
                 </div>
                 <div class="mt-2 pt-2 border-t border-white/20 text-[10px] text-white/90 space-y-0.5">
                     <div class="flex justify-between">
-                        <span>Margin vs GMV:</span>
-                        <strong class="font-mono"><?= number_format($netMarginVsGmv, 2, ',', '.') ?>%</strong>
+                        <span>Net % dari DPP:</span>
+                        <strong class="font-mono"><?= number_format($netMarginVsDpp, 2, ',', '.') ?>%</strong>
                     </div>
                     <div class="flex justify-between">
-                        <span>Margin vs <?= esc($basisShort) ?>:</span>
-                        <strong class="font-mono"><?= number_format($netMarginVsBasis, 2, ',', '.') ?>%</strong>
+                        <span>Net % dari GMV:</span>
+                        <strong class="font-mono"><?= number_format($netMarginVsGmv, 2, ',', '.') ?>%</strong>
                     </div>
                     <div class="flex justify-between">
                         <span>Retensi Fee:</span>
@@ -147,9 +157,9 @@
                 <span>=</span>
                 <span class="px-2 py-0.5 rounded bg-emerald-50 border border-emerald-200 text-emerald-800 font-bold"><?= format_rupiah($totalPlatformFee) ?></span>
                 <span>&minus;</span>
-                <span class="px-2 py-0.5 rounded bg-pink-50 border border-pink-200 text-rose-700 font-bold"><?= format_rupiah($totalBuyerCashback) ?></span>
+                <span class="px-2 py-0.5 rounded bg-pink-50 border border-pink-200 text-rose-700 font-bold"><?= format_rupiah($totalBuyerCashback) ?> (<?= number_format($effectiveCbPercent, 2, ',', '.') ?>% DPP)</span>
                 <span>=</span>
-                <span class="px-2 py-0.5 rounded <?= $isNetPositive ? 'bg-emerald-600 text-white' : 'bg-rose-600 text-white' ?> font-black"><?= ($netPlatformProfit < 0 ? '-' : '') . format_rupiah(abs($netPlatformProfit)) ?></span>
+                <span class="px-2 py-0.5 rounded <?= $isNetPositive ? 'bg-emerald-600 text-white' : 'bg-rose-600 text-white' ?> font-black"><?= ($netPlatformProfit < 0 ? '-' : '') . format_rupiah(abs($netPlatformProfit)) ?> (<?= number_format($netMarginVsDpp, 2, ',', '.') ?>% DPP)</span>
             </div>
             <?php if (!$isNetPositive): ?>
                 <span class="text-rose-700 font-bold flex items-center gap-1">
@@ -206,7 +216,7 @@
                 <span class="w-2.5 h-2.5 rounded-full bg-emerald-600"></span>
                 <div>
                     <h2 class="text-sm font-extrabold text-slate-900">Daftar Kroscek Pendapatan AkuAda per Transaksi</h2>
-                    <p class="text-[11px] text-slate-500">Klik nomor PO untuk membuka rincian item barang, faktur, dan log pembayaran.</p>
+                    <p class="text-[11px] text-slate-500">Menampilkan aliran dana lengkap: DPP + PPN + Ongkir (Total Buyer), Hak Vendor, Fee Platform, Cashback Buyer, hingga Laba Bersih AkuAda.</p>
                 </div>
             </div>
             <span class="px-3 py-1 rounded-full bg-purple-50 text-purple-800 border border-purple-200 text-xs font-bold">
@@ -218,14 +228,14 @@
             <table class="w-full text-xs text-left border-collapse">
                 <thead class="bg-slate-50 text-slate-600 font-bold uppercase text-[10px] tracking-wider border-b border-slate-200">
                     <tr>
-                        <th class="px-4 py-3.5 w-10 text-center">#</th>
-                        <th class="px-4 py-3.5">No. PO &amp; Tanggal</th>
-                        <th class="px-4 py-3.5">Buyer &amp; Vendor</th>
-                        <th class="px-4 py-3.5 text-right">Total Transaksi (<?= esc($basisShort) ?>)</th>
-                        <th class="px-4 py-3.5 text-right">Fee Platform (%)</th>
-                        <th class="px-4 py-3.5 text-right">Cashback Buyer (%)</th>
-                        <th class="px-4 py-3.5 text-right">Laba Bersih AkuAda</th>
-                        <th class="px-4 py-3.5 text-center">Status Bayar</th>
+                        <th class="px-3 py-3.5 w-8 text-center">#</th>
+                        <th class="px-3 py-3.5">No. PO &amp; Pihak</th>
+                        <th class="px-3 py-3.5 text-right">DPP &amp; Total Buyer</th>
+                        <th class="px-3 py-3.5 text-right">Hak Vendor</th>
+                        <th class="px-3 py-3.5 text-right">Fee Platform</th>
+                        <th class="px-3 py-3.5 text-right">Cashback Buyer</th>
+                        <th class="px-3 py-3.5 text-right">Laba Bersih AkuAda</th>
+                        <th class="px-3 py-3.5 text-center">Bayar</th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-slate-100 bg-white">
@@ -240,59 +250,67 @@
                             <?php
                                 $moSub       = (float)($mo['subtotal'] ?? 0);
                                 $moPpn       = (float)($mo['ppn_amount'] ?? 0);
+                                $moShip      = (float)($mo['shipping_amount'] ?? 0);
                                 $moGmv       = (float)($mo['total_amount'] ?? 0);
                                 $moBasis     = ($feeCalcBasis === 'gross') ? ($moSub + $moPpn) : $moSub;
                                 $moFee       = (float)($mo['total_vendor_fee'] ?? 0);
+                                $moVNet      = (float)($mo['vendor_net_payout'] ?? max(0, $moSub - $moFee));
                                 $moFeePct    = $moBasis > 0 ? round(($moFee / $moBasis) * 100, 2) : 0;
                                 $moCb        = (float)($mo['cashback_amount'] ?? 0);
-                                $moCbPct     = (float)($mo['cashback_percent'] ?? ($moGmv > 0 ? round(($moCb / $moGmv) * 100, 2) : 0));
+                                $moCbPct     = $moSub > 0 ? round(($moCb / $moSub) * 100, 2) : (float)($mo['cashback_percent'] ?? 0);
                                 $moNet       = $moFee - $moCb;
-                                $moNetPct    = $moGmv > 0 ? round(($moNet / $moGmv) * 100, 2) : 0;
+                                $moNetDppPct = $moSub > 0 ? round(($moNet / $moSub) * 100, 2) : 0;
                                 $moPaid      = (($mo['payment_status'] ?? '') === 'paid');
                                 $moCbAwarded = !empty($mo['is_cashback_awarded']);
                             ?>
                             <tr class="hover:bg-slate-50/80 transition-colors">
-                                <td class="px-4 py-3.5 align-middle text-center font-mono text-slate-400 font-bold"><?= $idx + 1 ?></td>
-                                <td class="px-4 py-3.5 align-middle">
+                                <td class="px-3 py-3.5 align-top text-center font-mono text-slate-400 font-bold"><?= $idx + 1 ?></td>
+                                <td class="px-3 py-3.5 align-top">
                                     <a href="<?= base_url('admin/orders/' . $mo['id']) ?>" class="font-mono font-bold text-purple-700 hover:text-purple-900 hover:underline block text-xs">
                                         <?= esc($mo['po_number'] ?? $mo['order_number']) ?>
                                     </a>
-                                    <span class="text-[10px] text-slate-400 font-mono block mt-0.5"><?= date('d/m/Y H:i', strtotime($mo['created_at'])) ?></span>
-                                </td>
-                                <td class="px-4 py-3.5 align-middle">
-                                    <div class="font-bold text-slate-900 leading-snug"><?= esc($mo['buyer_name'] ?? '-') ?></div>
-                                    <div class="text-[11px] text-slate-500 mt-0.5 flex items-center gap-1">
-                                        <span class="material-symbols-outlined text-[13px] text-slate-400">store</span>
+                                    <div class="font-bold text-slate-900 text-[11px] mt-0.5 leading-snug"><?= esc($mo['buyer_name'] ?? '-') ?></div>
+                                    <div class="text-[10px] text-slate-500 flex items-center gap-1">
+                                        <span class="material-symbols-outlined text-[12px] text-slate-400">store</span>
                                         <span><?= esc($mo['vendor_name'] ?? '-') ?></span>
                                     </div>
+                                    <span class="text-[10px] text-slate-400 font-mono block mt-0.5"><?= date('d/m/Y H:i', strtotime($mo['created_at'])) ?></span>
                                 </td>
-                                <td class="px-4 py-3.5 align-middle text-right font-mono">
-                                    <div class="font-bold text-slate-900"><?= format_rupiah($moBasis) ?></div>
-                                    <div class="text-[10px] text-slate-400">GMV: <?= format_rupiah($moGmv) ?></div>
+                                <td class="px-3 py-3.5 align-top text-right font-mono">
+                                    <div class="font-black text-slate-900">DPP: <?= format_rupiah($moSub) ?></div>
+                                    <div class="text-[10px] text-blue-600">+ PPN: <?= format_rupiah($moPpn) ?></div>
+                                    <?php if ($moShip > 0): ?>
+                                        <div class="text-[10px] text-slate-500">+ Ongkir: <?= format_rupiah($moShip) ?></div>
+                                    <?php endif; ?>
+                                    <div class="text-[10px] text-slate-700 font-bold border-t border-slate-100 pt-0.5 mt-0.5">Buyer: <?= format_rupiah($moGmv) ?></div>
                                 </td>
-                                <td class="px-4 py-3.5 align-middle text-right font-mono">
+                                <td class="px-3 py-3.5 align-top text-right font-mono">
+                                    <div class="font-bold text-indigo-800"><?= format_rupiah($moVNet) ?></div>
+                                    <div class="text-[10px] text-slate-400">DPP &minus; Fee</div>
+                                </td>
+                                <td class="px-3 py-3.5 align-top text-right font-mono">
                                     <div class="font-bold text-emerald-700">+ <?= format_rupiah($moFee) ?></div>
-                                    <div class="text-[10px] text-emerald-600 font-semibold">&times; <?= number_format($moFeePct, 2, ',', '.') ?>%</div>
+                                    <div class="text-[10px] text-emerald-600 font-semibold"><?= number_format($moFeePct, 2, ',', '.') ?>% <?= esc($basisShort) ?></div>
                                 </td>
-                                <td class="px-4 py-3.5 align-middle text-right font-mono">
+                                <td class="px-3 py-3.5 align-top text-right font-mono">
                                     <div class="font-bold text-rose-600">&minus; <?= format_rupiah($moCb) ?></div>
                                     <div class="text-[10px] text-slate-500">
-                                        <?= number_format($moCbPct, 2, ',', '.') ?>%
+                                        <?= number_format($moCbPct, 2, ',', '.') ?>% DPP
                                         &middot;
                                         <span class="<?= $moCbAwarded ? 'text-emerald-600 font-bold' : 'text-amber-600 font-semibold' ?>">
                                             <?= $moCbAwarded ? 'Cair' : 'Estimasi' ?>
                                         </span>
                                     </div>
                                 </td>
-                                <td class="px-4 py-3.5 align-middle text-right font-mono">
+                                <td class="px-3 py-3.5 align-top text-right font-mono">
                                     <div class="inline-flex flex-col items-end">
                                         <span class="px-2.5 py-0.5 rounded-lg font-black text-xs <?= $moNet >= 0 ? 'bg-emerald-50 text-emerald-800 border border-emerald-200' : 'bg-rose-50 text-rose-800 border border-rose-200' ?>">
                                             <?= ($moNet < 0 ? '-' : '') . format_rupiah(abs($moNet)) ?>
                                         </span>
-                                        <span class="text-[10px] text-slate-500 mt-0.5">Margin <?= number_format($moNetPct, 2, ',', '.') ?>% GMV</span>
+                                        <span class="text-[10px] text-slate-500 mt-0.5"><?= number_format($moNetDppPct, 2, ',', '.') ?>% DPP</span>
                                     </div>
                                 </td>
-                                <td class="px-4 py-3.5 align-middle text-center">
+                                <td class="px-3 py-3.5 align-top text-center">
                                     <div class="inline-flex flex-col items-center gap-1">
                                         <?php if ($moPaid): ?>
                                             <span class="px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-bold border border-emerald-200">Lunas</span>
@@ -309,28 +327,32 @@
                 <?php if (!empty($orders)): ?>
                     <tfoot class="bg-slate-900 text-white font-mono text-xs">
                         <tr>
-                            <td colspan="3" class="px-4 py-3.5 font-sans font-extrabold uppercase tracking-wider text-[11px]">
+                            <td colspan="2" class="px-3 py-3.5 font-sans font-extrabold uppercase tracking-wider text-[11px]">
                                 Total Keseluruhan (<?= count($orders) ?> PO)
                             </td>
-                            <td class="px-4 py-3.5 text-right">
-                                <div class="font-bold"><?= format_rupiah($feeBasisAmount) ?></div>
-                                <div class="text-[10px] text-slate-300">GMV: <?= format_rupiah($totalGmv) ?></div>
+                            <td class="px-3 py-3.5 text-right">
+                                <div class="font-bold">DPP: <?= format_rupiah($totalSubtotal) ?></div>
+                                <div class="text-[10px] text-slate-300">Buyer: <?= format_rupiah($totalGmv) ?></div>
                             </td>
-                            <td class="px-4 py-3.5 text-right">
+                            <td class="px-3 py-3.5 text-right">
+                                <div class="font-bold text-indigo-300"><?= format_rupiah($totalVendorPayout) ?></div>
+                                <div class="text-[10px] text-slate-300">Hak Vendor</div>
+                            </td>
+                            <td class="px-3 py-3.5 text-right">
                                 <div class="font-bold text-emerald-300">+ <?= format_rupiah($totalPlatformFee) ?></div>
-                                <div class="text-[10px] text-emerald-200/80">Avg <?= number_format($effectiveFeePercent, 2, ',', '.') ?>%</div>
+                                <div class="text-[10px] text-emerald-200/80"><?= number_format($effectiveFeePercent, 2, ',', '.') ?>% <?= esc($basisShort) ?></div>
                             </td>
-                            <td class="px-4 py-3.5 text-right">
+                            <td class="px-3 py-3.5 text-right">
                                 <div class="font-bold text-rose-300">&minus; <?= format_rupiah($totalBuyerCashback) ?></div>
-                                <div class="text-[10px] text-rose-200/80">Avg <?= number_format($effectiveCbPercent, 2, ',', '.') ?>%</div>
+                                <div class="text-[10px] text-rose-200/80"><?= number_format($effectiveCbPercent, 2, ',', '.') ?>% DPP</div>
                             </td>
-                            <td class="px-4 py-3.5 text-right">
+                            <td class="px-3 py-3.5 text-right">
                                 <div class="font-black text-sm <?= $isNetPositive ? 'text-emerald-300' : 'text-rose-300' ?>">
                                     <?= ($netPlatformProfit < 0 ? '-' : '') . format_rupiah(abs($netPlatformProfit)) ?>
                                 </div>
-                                <div class="text-[10px] text-slate-300"><?= number_format($netMarginVsGmv, 2, ',', '.') ?>% GMV</div>
+                                <div class="text-[10px] text-slate-300"><?= number_format($netMarginVsDpp, 2, ',', '.') ?>% DPP</div>
                             </td>
-                            <td class="px-4 py-3.5 text-center font-sans text-[10px] text-slate-300">Net</td>
+                            <td class="px-3 py-3.5 text-center font-sans text-[10px] text-slate-300">Net</td>
                         </tr>
                     </tfoot>
                 <?php endif; ?>
