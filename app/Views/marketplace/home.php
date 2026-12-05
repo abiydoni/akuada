@@ -39,33 +39,77 @@
     </div>
 </section>
 
-<!-- 2. Kategori Kebutuhan Operasional (Compact Strip) -->
-<section class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-4 pb-2">
-    <div class="bg-white rounded-xl shadow-xs border border-slate-200/80 px-4 py-3">
-        <div class="flex items-center justify-between mb-2.5">
-            <h2 class="text-xs sm:text-sm font-extrabold text-slate-900 flex items-center gap-1.5">
-                <span class="material-symbols-outlined text-purple-600 text-[18px]">category</span>
-                <span>Kategori Kebutuhan Operasional</span>
-            </h2>
-            <a href="<?= base_url('products') ?>" class="text-[11px] font-bold text-purple-700 hover:text-purple-800 flex items-center gap-0.5">
-                Lihat Semua <span class="material-symbols-outlined text-[14px]">chevron_right</span>
+<!-- 2. Kategori Kebutuhan Operasional -->
+<section class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-5 pb-2">
+    <div class="bg-white rounded-2xl shadow-xs border border-slate-200/80 p-4 sm:p-5">
+        <div class="flex items-center justify-between gap-3 mb-4">
+            <div class="flex items-center gap-2.5 min-w-0">
+                <div class="w-8 h-8 rounded-xl bg-gradient-to-tr from-purple-600 to-indigo-600 text-white flex items-center justify-center shadow-xs flex-shrink-0">
+                    <span class="material-symbols-outlined text-[18px]">category</span>
+                </div>
+                <div class="min-w-0">
+                    <div class="flex items-center gap-2">
+                        <h2 class="text-sm sm:text-base font-extrabold text-slate-900 tracking-tight truncate">
+                            Kategori Kebutuhan Operasional
+                        </h2>
+                        <span class="hidden sm:inline-flex items-center px-2 py-0.5 rounded-full bg-purple-50 border border-purple-100 text-[10px] font-bold text-purple-700">
+                            <?= count($categories) ?> Kategori
+                        </span>
+                    </div>
+                    <p class="text-[11px] text-slate-500 hidden sm:block">Pilih kategori pengadaan untuk menelusuri katalog B2B terkurasi.</p>
+                </div>
+            </div>
+            <a href="<?= base_url('products') ?>" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-purple-50 hover:bg-purple-100 text-[11px] font-bold text-purple-700 hover:text-purple-800 transition flex-shrink-0">
+                <span>Lihat Semua</span>
+                <span class="material-symbols-outlined text-[15px]">arrow_forward</span>
             </a>
         </div>
 
-        <div class="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-7 gap-2">
-            <?php foreach ($categories as $cat): ?>
-                <a href="<?= base_url('products?cat=' . $cat['id']) ?>" class="flex items-center gap-2 px-2.5 py-2 rounded-lg hover:bg-purple-50/70 border border-slate-100 hover:border-purple-200 transition group min-w-0">
-                    <div class="w-8 h-8 rounded-lg bg-gradient-to-tr from-purple-100 via-indigo-50 to-pink-100 flex items-center justify-center text-purple-700 group-hover:scale-105 transition-transform flex-shrink-0">
-                        <span class="material-symbols-outlined text-[18px]"><?= esc($cat['icon']) ?></span>
+        <?php
+            $catPalettes = [
+                ['bg' => 'from-purple-100 to-indigo-50',  'text' => 'text-purple-700',  'ring' => 'ring-purple-200/60',  'hover' => 'hover:border-purple-300/80'],
+                ['bg' => 'from-blue-100 to-sky-50',       'text' => 'text-blue-700',    'ring' => 'ring-blue-200/60',    'hover' => 'hover:border-blue-300/80'],
+                ['bg' => 'from-indigo-100 to-violet-50',  'text' => 'text-indigo-700',  'ring' => 'ring-indigo-200/60',  'hover' => 'hover:border-indigo-300/80'],
+                ['bg' => 'from-emerald-100 to-teal-50',   'text' => 'text-emerald-700', 'ring' => 'ring-emerald-200/60', 'hover' => 'hover:border-emerald-300/80'],
+                ['bg' => 'from-cyan-100 to-sky-50',       'text' => 'text-cyan-700',    'ring' => 'ring-cyan-200/60',    'hover' => 'hover:border-cyan-300/80'],
+                ['bg' => 'from-amber-100 to-orange-50',   'text' => 'text-amber-700',   'ring' => 'ring-amber-200/60',   'hover' => 'hover:border-amber-300/80'],
+                ['bg' => 'from-pink-100 to-rose-50',      'text' => 'text-pink-700',    'ring' => 'ring-pink-200/60',    'hover' => 'hover:border-pink-300/80'],
+                ['bg' => 'from-violet-100 to-fuchsia-50', 'text' => 'text-violet-700',  'ring' => 'ring-violet-200/60',  'hover' => 'hover:border-violet-300/80'],
+            ];
+        ?>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+            <?php foreach (array_values($categories) as $idx => $cat): ?>
+                <?php
+                    $pal = $catPalettes[$idx % count($catPalettes)];
+                    $prodCount = (int)($cat['product_count'] ?? 0);
+                ?>
+                <a href="<?= base_url('products?cat=' . $cat['id']) ?>"
+                   title="<?= esc($cat['name']) ?>"
+                   class="group relative flex items-center gap-3 p-3 rounded-xl bg-slate-50/60 hover:bg-white border border-slate-200/75 <?= $pal['hover'] ?> hover:shadow-md hover:-translate-y-0.5 transition-all duration-200 min-w-0">
+                    <div class="w-11 h-11 rounded-xl bg-gradient-to-br <?= $pal['bg'] ?> <?= $pal['text'] ?> ring-1 <?= $pal['ring'] ?> flex items-center justify-center group-hover:scale-105 transition-transform flex-shrink-0">
+                        <span class="material-symbols-outlined text-[22px]"><?= esc($cat['icon'] ?: 'category') ?></span>
                     </div>
                     <div class="min-w-0 flex-1">
-                        <span class="text-[11px] font-bold text-slate-700 group-hover:text-purple-800 block truncate leading-tight">
+                        <span class="text-xs font-bold text-slate-800 group-hover:text-purple-800 block leading-snug line-clamp-2">
                             <?= esc($cat['name']) ?>
                         </span>
-                        <span class="text-[10px] text-slate-400 block leading-tight">
-                            <?= (int)($cat['product_count'] ?? 0) ?> Produk
-                        </span>
+                        <div class="mt-1 flex items-center gap-1.5">
+                            <?php if ($prodCount > 0): ?>
+                                <span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-emerald-50 border border-emerald-200/80 text-[10px] font-bold text-emerald-700 leading-none">
+                                    <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+                                    <?= $prodCount ?> Produk
+                                </span>
+                            <?php else: ?>
+                                <span class="text-[10px] font-medium text-slate-400 leading-none">
+                                    0 Produk
+                                </span>
+                            <?php endif; ?>
+                        </div>
                     </div>
+                    <span class="material-symbols-outlined text-[16px] text-slate-300 group-hover:text-purple-600 group-hover:translate-x-0.5 transition-all flex-shrink-0">
+                        chevron_right
+                    </span>
                 </a>
             <?php endforeach; ?>
         </div>
