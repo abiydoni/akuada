@@ -31,9 +31,37 @@ class AdminController extends BaseController
         $rfqModel = new RfqModel();
 
         sync_orders_with_system_settings();
-        $totalGmv = $orderModel->selectSum('total_amount')->first()['total_amount'] ?? 0;
-        $totalPlatformFee = $orderModel->selectSum('total_vendor_fee')->first()['total_vendor_fee'] ?? 0;
-        $totalVendorPayout = $orderModel->selectSum('vendor_net_payout')->first()['vendor_net_payout'] ?? 0;
+        $activeOrderFilter = fn($m) => $m->where('order_status !=', 'cancelled');
+
+        $totalSubtotal     = (float)($activeOrderFilter(new OrderModel())->selectSum('subtotal')->first()['subtotal'] ?? 0);
+        $totalPpn          = (float)($activeOrderFilter(new OrderModel())->selectSum('ppn_amount')->first()['ppn_amount'] ?? 0);
+        $totalGmv          = (float)($activeOrderFilter(new OrderModel())->selectSum('total_amount')->first()['total_amount'] ?? 0);
+        $totalPlatformFee  = (float)($activeOrderFilter(new OrderModel())->selectSum('total_vendor_fee')->first()['total_vendor_fee'] ?? 0);
+        $totalVendorPayout = (float)($activeOrderFilter(new OrderModel())->selectSum('vendor_net_payout')->first()['vendor_net_payout'] ?? 0);
+
+        $totalCashbackAwarded = (float)($activeOrderFilter(new OrderModel())
+            ->where('is_cashback_awarded', 1)
+            ->selectSum('cashback_amount')
+            ->first()['cashback_amount'] ?? 0);
+        $totalCashbackPending = (float)($activeOrderFilter(new OrderModel())
+            ->groupStart()
+                ->where('is_cashback_awarded', 0)
+                ->orWhere('is_cashback_awarded IS NULL', null, false)
+            ->groupEnd()
+            ->selectSum('cashback_amount')
+            ->first()['cashback_amount'] ?? 0);
+        $totalBuyerCashback = $totalCashbackAwarded + $totalCashbackPending;
+
+        $feeCalcBasis         = get_system_setting('vendor_fee_calc_basis', 'dpp');
+        $feeBasisAmount       = ($feeCalcBasis === 'gross') ? ($totalSubtotal + $totalPpn) : $totalSubtotal;
+        $defaultFeeRate       = get_default_vendor_fee_rate();
+        $effectiveFeePercent  = $feeBasisAmount > 0 ? round(($totalPlatformFee / $feeBasisAmount) * 100, 2) : $defaultFeeRate;
+        $effectiveCbPercent   = $totalGmv > 0 ? round(($totalBuyerCashback / $totalGmv) * 100, 2) : (float)get_system_setting('buyer_cashback_percent', 1.0);
+        $netPlatformProfit    = $totalPlatformFee - $totalBuyerCashback;
+        $netMarginVsGmv       = $totalGmv > 0 ? round(($netPlatformProfit / $totalGmv) * 100, 2) : 0.0;
+        $netMarginVsBasis     = $feeBasisAmount > 0 ? round(($netPlatformProfit / $feeBasisAmount) * 100, 2) : 0.0;
+        $netMarginVsFee       = $totalPlatformFee > 0 ? round(($netPlatformProfit / $totalPlatformFee) * 100, 2) : 0.0;
+
         $totalOrders = $orderModel->countAllResults();
         $totalVendors = $companyModel->where('type', 'vendor')->countAllResults();
         $totalBuyers = $companyModel->where('type', 'buyer')->countAllResults();
@@ -41,22 +69,38 @@ class AdminController extends BaseController
         $totalRfqs = $rfqModel->countAllResults();
 
         $recentOrders = $orderModel->getDetailedOrders();
+        $marginOrders = array_values(array_filter($recentOrders, static fn($o) => ($o['order_status'] ?? '') !== 'cancelled'));
         $vendors = $companyModel->getVendors();
         $buyers = $companyModel->getBuyers();
 
         return view('admin/dashboard', [
-            'title'             => 'Dashboard Utama - Admin AkuAda',
-            'totalGmv'          => $totalGmv,
-            'totalPlatformFee'  => $totalPlatformFee,
-            'totalVendorPayout' => $totalVendorPayout,
-            'totalOrders'       => $totalOrders,
-            'totalVendors'      => $totalVendors,
-            'totalBuyers'       => $totalBuyers,
-            'totalProducts'     => $totalProducts,
-            'totalRfqs'         => $totalRfqs,
-            'recentOrders'      => array_slice($recentOrders, 0, 5),
-            'vendors'           => $vendors,
-            'buyers'            => $buyers,
+            'title'                 => 'Dashboard Utama - Admin AkuAda',
+            'totalGmv'              => $totalGmv,
+            'totalSubtotal'         => $totalSubtotal,
+            'totalPpn'              => $totalPpn,
+            'feeCalcBasis'          => $feeCalcBasis,
+            'feeBasisAmount'        => $feeBasisAmount,
+            'defaultFeeRate'        => $defaultFeeRate,
+            'effectiveFeePercent'   => $effectiveFeePercent,
+            'totalPlatformFee'      => $totalPlatformFee,
+            'totalCashbackAwarded'  => $totalCashbackAwarded,
+            'totalCashbackPending'  => $totalCashbackPending,
+            'totalBuyerCashback'    => $totalBuyerCashback,
+            'effectiveCbPercent'    => $effectiveCbPercent,
+            'netPlatformProfit'     => $netPlatformProfit,
+            'netMarginVsGmv'        => $netMarginVsGmv,
+            'netMarginVsBasis'      => $netMarginVsBasis,
+            'netMarginVsFee'        => $netMarginVsFee,
+            'totalVendorPayout'     => $totalVendorPayout,
+            'totalOrders'           => $totalOrders,
+            'totalVendors'          => $totalVendors,
+            'totalBuyers'           => $totalBuyers,
+            'totalProducts'         => $totalProducts,
+            'totalRfqs'             => $totalRfqs,
+            'recentOrders'          => array_slice($recentOrders, 0, 5),
+            'marginOrders'          => $marginOrders,
+            'vendors'               => $vendors,
+            'buyers'                => $buyers,
         ]);
     }
 
@@ -66,8 +110,9 @@ class AdminController extends BaseController
         $orders = $orderModel->getDetailedOrders();
 
         return view('admin/transactions', [
-            'title'  => 'Manajemen Transaksi & Purchase Order B2B - Admin AkuAda',
-            'orders' => $orders
+            'title'        => 'Manajemen Transaksi & Purchase Order B2B - Admin AkuAda',
+            'orders'       => $orders,
+            'feeCalcBasis' => get_system_setting('vendor_fee_calc_basis', 'dpp'),
         ]);
     }
 

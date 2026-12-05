@@ -88,13 +88,31 @@
                                 <div class="text-[11px] text-slate-400 mt-0.5">Mitra Pemasok</div>
                             </td>
 
-                            <!-- Financial Details (DPP, PPN, Fee, Total) -->
+                            <!-- Financial Details (DPP, PPN, Fee, Cashback, Net) -->
+                            <?php
+                                $ordBasis   = (($feeCalcBasis ?? 'dpp') === 'gross')
+                                    ? ((float)$ord['subtotal'] + (float)$ord['ppn_amount'])
+                                    : (float)$ord['subtotal'];
+                                $ordFee     = (float)($ord['total_vendor_fee'] ?? 0);
+                                $ordFeePct  = $ordBasis > 0 ? round(($ordFee / $ordBasis) * 100, 2) : 0;
+                                $ordCb      = (float)($ord['cashback_amount'] ?? 0);
+                                $ordCbPct   = (float)($ord['cashback_percent'] ?? 0);
+                                $ordNet     = $ordFee - $ordCb;
+                            ?>
                             <td class="px-4 py-3.5 align-top text-right font-mono">
                                 <div class="font-black text-slate-900 text-sm"><?= format_rupiah($ord['total_amount']) ?></div>
                                 <div class="text-[11px] text-slate-600 mt-0.5">DPP: <?= format_rupiah($ord['subtotal']) ?></div>
                                 <div class="text-[10px] text-blue-600 font-semibold">+ PPN <?= esc(format_tax_rate()) ?>: <?= format_rupiah($ord['ppn_amount']) ?></div>
-                                <div class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-800 font-bold text-[10px] border border-emerald-200 mt-1">
-                                    Fee AkuAda: <?= format_rupiah($ord['total_vendor_fee'] ?? 0) ?>
+                                <div class="mt-1 space-y-0.5">
+                                    <div class="text-[10px] text-emerald-700 font-bold">
+                                        Fee (<?= number_format($ordFeePct, 2, ',', '.') ?>%): + <?= format_rupiah($ordFee) ?>
+                                    </div>
+                                    <div class="text-[10px] text-rose-600 font-semibold">
+                                        Cashback (<?= number_format($ordCbPct, 2, ',', '.') ?>%): &minus; <?= format_rupiah($ordCb) ?>
+                                    </div>
+                                    <div class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded <?= $ordNet >= 0 ? 'bg-emerald-50 text-emerald-800 border-emerald-200' : 'bg-rose-50 text-rose-800 border-rose-200' ?> font-black text-[10px] border">
+                                        Laba Bersih: <?= ($ordNet < 0 ? '-' : '') . format_rupiah(abs($ordNet)) ?>
+                                    </div>
                                 </div>
                             </td>
 
