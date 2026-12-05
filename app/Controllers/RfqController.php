@@ -74,17 +74,14 @@ class RfqController extends BaseController
         $designFileBuyer = null;
         $fileDesign = $this->request->getFile('design_file');
         if ($fileDesign && $fileDesign->isValid() && !$fileDesign->hasMoved()) {
-            $ext = strtolower($fileDesign->getClientExtension());
-            $allowedExts = ['pdf', 'png', 'jpg', 'jpeg', 'webp', 'zip', 'rar', 'ai', 'cdr', 'psd', 'svg'];
-            if (in_array($ext, $allowedExts)) {
-                $uploadDir = FCPATH . 'uploads/designs';
-                if (!is_dir($uploadDir)) {
-                    mkdir($uploadDir, 0775, true);
-                }
-                $newFileName = 'design_rfq_' . date('YmdHis') . '_' . bin2hex(random_bytes(3)) . '.' . $ext;
-                $fileDesign->move($uploadDir, $newFileName);
-                $designFileBuyer = 'uploads/designs/' . $newFileName;
-            }
+            $designFileBuyer = save_validated_public_upload(
+                $fileDesign,
+                'designs',
+                'design_rfq',
+                ['pdf', 'png', 'jpg', 'jpeg', 'webp', 'zip', 'rar', 'ai', 'cdr', 'psd'],
+                [],
+                10
+            );
         }
         $designStatus = (!empty($designSpecs) || !empty($designFileBuyer)) ? 'forwarded_to_vendor' : 'none';
         
@@ -145,11 +142,29 @@ class RfqController extends BaseController
 
     public function detail($id)
     {
+        $isLoggedIn = !empty(session('is_logged_in')) && !empty(session('user_id'));
+        $userRole   = session('user_role') ?: (session('role') ?: '');
+        $companyId  = (int)session('company_id');
+
+        if (!$isLoggedIn || !in_array($userRole, ['customer', 'vendor', 'admin'], true)) {
+            session()->setFlashdata('error', 'Silakan masuk dengan akun resmi untuk melihat detail RFQ.');
+            return redirect()->to('/auth/login');
+        }
+
         $rfqModel = new RfqModel();
         $rfq = $rfqModel->getRfqWithItems($id);
 
         if (!$rfq) {
             throw \CodeIgniter\Exceptions\PageNotFoundException::forPageNotFound('RFQ tidak ditemukan');
+        }
+
+        if ($userRole === 'customer' && (int)$rfq['customer_company_id'] !== $companyId) {
+            session()->setFlashdata('error', 'Anda tidak memiliki hak akses untuk membuka dokumen RFQ ini.');
+            return redirect()->to('/customer/rfqs');
+        }
+        if ($userRole === 'vendor' && !empty($rfq['vendor_company_id']) && (int)$rfq['vendor_company_id'] !== $companyId) {
+            session()->setFlashdata('error', 'Dokumen RFQ ini ditujukan untuk vendor lain.');
+            return redirect()->to('/vendor/rfqs');
         }
 
         return view('rfq/detail', [
@@ -183,6 +198,16 @@ class RfqController extends BaseController
 
         if (!$rfq) {
             throw \CodeIgniter\Exceptions\PageNotFoundException::forPageNotFound('RFQ tidak ditemukan');
+        }
+
+        $sessionCompanyId = (int)session('company_id');
+        if ($userRole === 'customer' && (int)$rfq['customer_company_id'] !== $sessionCompanyId) {
+            session()->setFlashdata('error', 'Anda tidak memiliki hak akses untuk membuka Surat Penawaran RFQ ini.');
+            return redirect()->to('/customer/rfqs');
+        }
+        if ($userRole === 'vendor' && !empty($rfq['vendor_company_id']) && (int)$rfq['vendor_company_id'] !== $sessionCompanyId) {
+            session()->setFlashdata('error', 'Surat Penawaran RFQ ini milik vendor lain.');
+            return redirect()->to('/vendor/rfqs');
         }
 
         $companyModel = new CompanyModel();

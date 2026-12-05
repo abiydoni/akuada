@@ -65,11 +65,17 @@ class CustomerController extends BaseController
 
     public function orderDetail($id)
     {
+        $buyerId = (int)$this->getBuyerCompanyId();
         $orderModel = new OrderModel();
         $order = $orderModel->getOrderWithItems($id);
 
         if (!$order) {
             throw \CodeIgniter\Exceptions\PageNotFoundException::forPageNotFound('Purchase Order tidak ditemukan');
+        }
+
+        if (session('user_role') === 'customer' && (int)$order['customer_company_id'] !== $buyerId) {
+            session()->setFlashdata('error', 'Anda tidak memiliki hak akses untuk membuka Purchase Order ini.');
+            return redirect()->to('/customer/orders');
         }
 
         // Saring status_logs agar pencairan settlement/payout platform ke vendor tidak bocor ke Buyer
@@ -127,11 +133,17 @@ class CustomerController extends BaseController
 
     public function bast($id)
     {
+        $buyerId = (int)$this->getBuyerCompanyId();
         $orderModel = new OrderModel();
         $order = $orderModel->getOrderWithItems($id);
 
         if (!$order) {
             throw \CodeIgniter\Exceptions\PageNotFoundException::forPageNotFound('Dokumen BAST tidak ditemukan');
+        }
+
+        if (session('user_role') === 'customer' && (int)$order['customer_company_id'] !== $buyerId) {
+            session()->setFlashdata('error', 'Anda tidak memiliki hak akses untuk membuka dokumen BAST ini.');
+            return redirect()->to('/customer/orders');
         }
 
         return view('shared/bast_document', [
@@ -142,11 +154,17 @@ class CustomerController extends BaseController
 
     public function taxInvoice($id)
     {
+        $buyerId = (int)$this->getBuyerCompanyId();
         $orderModel = new OrderModel();
         $order = $orderModel->getOrderWithItems($id);
 
         if (!$order) {
             throw \CodeIgniter\Exceptions\PageNotFoundException::forPageNotFound('Faktur Pajak tidak ditemukan');
+        }
+
+        if (session('user_role') === 'customer' && (int)$order['customer_company_id'] !== $buyerId) {
+            session()->setFlashdata('error', 'Anda tidak memiliki hak akses untuk membuka Faktur Pajak ini.');
+            return redirect()->to('/customer/orders');
         }
 
         return view('shared/tax_invoice_document', [
@@ -221,10 +239,21 @@ class CustomerController extends BaseController
 
     public function signBast()
     {
+        $buyerId = (int)$this->getBuyerCompanyId();
         $orderId = (int)$this->request->getPost('order_id');
         $signerName = $this->request->getPost('signer_name') ?: session('user_name');
 
         $orderModel = new OrderModel();
+        $order = $orderModel->find($orderId);
+        if (!$order || ((int)$order['customer_company_id'] !== $buyerId && session('user_role') !== 'admin')) {
+            session()->setFlashdata('error', 'Akses pengesahan BAST tidak diizinkan.');
+            return redirect()->to('/customer/orders');
+        }
+        if (in_array($order['order_status'], ['completed', 'bast_signed', 'cancelled'], true)) {
+            session()->setFlashdata('error', 'Status pesanan sudah dikunci dan tidak dapat diubah lagi.');
+            return redirect()->back();
+        }
+
         $orderModel->update($orderId, [
             'order_status' => 'completed',
             'updated_at'   => date('Y-m-d H:i:s')
@@ -384,19 +413,26 @@ class CustomerController extends BaseController
             return redirect()->back();
         }
 
-        // Handle evidence photo upload
+        // Handle evidence photo upload (tervalidasi ketat: hanya gambar/PDF, maks 5MB)
         $photoUrl = null;
         $file = $this->request->getFile('evidence_photo');
         if ($file && $file->isValid() && !$file->hasMoved()) {
-            $newName = 'return_' . $orderId . '_' . time() . '.' . $file->getExtension();
-            $uploadPath = FCPATH . 'uploads/returns';
-            if (!is_dir($uploadPath)) {
-                mkdir($uploadPath, 0777, true);
+            $savedPath = save_validated_public_upload(
+                $file,
+                'returns',
+                'return_' . $orderId,
+                ['jpg', 'jpeg', 'png', 'webp', 'pdf'],
+                ['image/jpeg', 'image/png', 'image/webp', 'application/pdf'],
+                5
+            );
+            if (!$savedPath) {
+                session()->setFlashdata('error', 'Format foto bukti retur tidak valid. Gunakan JPG, PNG, WEBP, atau PDF maksimal 5MB.');
+                return redirect()->back();
             }
-            $file->move($uploadPath, $newName);
-            $photoUrl = base_url('uploads/returns/' . $newName);
+            $photoUrl = base_url($savedPath);
         } else {
-            $photoUrl = $this->request->getPost('evidence_photo_url') ?: null;
+            $fallbackUrl = trim((string)$this->request->getPost('evidence_photo_url'));
+            $photoUrl = (preg_match('#^https?://#i', $fallbackUrl) ? $fallbackUrl : null);
         }
 
         $returnModel = new OrderReturnModel();
@@ -478,12 +514,18 @@ class CustomerController extends BaseController
 
     public function acceptQuote($rfqId)
     {
+        $currentBuyerId = (int)$this->getBuyerCompanyId();
         $rfqModel = new RfqModel();
         $rfq = $rfqModel->getRfqWithItems($rfqId);
 
         if (!$rfq) {
             session()->setFlashdata('error', 'Dokumen RFQ tidak ditemukan.');
             return redirect()->back();
+        }
+
+        if (session('user_role') === 'customer' && (int)$rfq['customer_company_id'] !== $currentBuyerId) {
+            session()->setFlashdata('error', 'Anda tidak memiliki hak akses untuk menyetujui penawaran RFQ ini.');
+            return redirect()->to('/customer/rfqs');
         }
 
         // Check if PO was already generated for this RFQ
@@ -744,16 +786,29 @@ class CustomerController extends BaseController
             return redirect()->to('/customer/cashback');
         }
 
-        $amount = (float)$this->request->getPost('amount');
+        $amount = round((float)$this->request->getPost('amount'), 2);
         $currentBalance = (float)($company['cashback_balance'] ?? 0);
+
+        // Cegah double-withdraw: kurangi saldo dengan total pengajuan penarikan yang masih pending
+        $withdrawalModel = new \App\Models\BuyerWithdrawalModel();
+        $pendingRow = $withdrawalModel
+            ->selectSum('amount')
+            ->where('company_id', $buyerId)
+            ->where('status', 'pending')
+            ->first();
+        $pendingTotal = (float)($pendingRow['amount'] ?? 0);
+        $availableBalance = max(0.0, round($currentBalance - $pendingTotal, 2));
 
         if ($amount <= 0) {
             session()->setFlashdata('error', 'Nominal penarikan harus lebih besar dari Rp 0.');
             return redirect()->to('/customer/cashback');
         }
 
-        if ($amount > $currentBalance) {
-            session()->setFlashdata('error', 'Nominal penarikan (' . format_rupiah($amount) . ') melebihi saldo cashback Anda saat ini (' . format_rupiah($currentBalance) . ').');
+        if ($amount > $availableBalance) {
+            $extraNote = $pendingTotal > 0
+                ? ' (terdapat ' . format_rupiah($pendingTotal) . ' sedang diproses penarikan)'
+                : '';
+            session()->setFlashdata('error', 'Nominal penarikan (' . format_rupiah($amount) . ') melebihi saldo yang tersedia untuk ditarik (' . format_rupiah($availableBalance) . ')' . $extraNote . '.');
             return redirect()->to('/customer/cashback');
         }
 
@@ -776,8 +831,7 @@ class CustomerController extends BaseController
             ]);
         }
 
-        $withdrawalNumber = 'WD-' . date('Ym') . '-' . sprintf('%04d', rand(100, 9999));
-        $withdrawalModel = new \App\Models\BuyerWithdrawalModel();
+        $withdrawalNumber = 'WD-' . date('Ym') . '-' . sprintf('%04d', random_int(100, 9999));
         $withdrawalModel->insert([
             'withdrawal_number'   => $withdrawalNumber,
             'company_id'          => $buyerId,
@@ -896,24 +950,17 @@ class CustomerController extends BaseController
             'updated_at'          => date('Y-m-d H:i:s'),
         ];
 
-        // Upload berkas legalitas & KYB tambahan (Surat Kuasa Direksi, KTP Direksi, Selfie PIC+KTP, dll.)
+        // Upload berkas legalitas & KYB tambahan terenkripsi AES-256 di luar folder public/
         $docFields = [
             'npwp_file', 'nib_file', 'deed_file', 'id_card_file', 'sppkp_file',
             'power_of_attorney_file', 'director_ktp_file', 'pic_selfie_file',
         ];
-        $allowedExts = ['pdf', 'png', 'jpg', 'jpeg', 'webp'];
-        $uploadDir = FCPATH . 'uploads/kyb';
         foreach ($docFields as $field) {
             $file = $this->request->getFile($field);
             if ($file && $file->isValid() && !$file->hasMoved()) {
-                $ext = strtolower($file->getClientExtension());
-                if (in_array($ext, $allowedExts, true) && $file->getSizeByUnit('mb') <= 10) {
-                    if (!is_dir($uploadDir)) {
-                        mkdir($uploadDir, 0775, true);
-                    }
-                    $fname = $field . '_' . $buyerId . '_' . date('YmdHis') . '_' . bin2hex(random_bytes(2)) . '.' . $ext;
-                    $file->move($uploadDir, $fname);
-                    $updatePayload[$field] = 'uploads/kyb/' . $fname;
+                $encRoute = save_encrypted_kyb_document($file, 'c' . (int)$buyerId, $field, 5);
+                if ($encRoute) {
+                    $updatePayload[$field] = $encRoute;
                 }
             }
         }
@@ -1021,28 +1068,39 @@ class CustomerController extends BaseController
         $transferDate = $this->request->getPost('transfer_date') ?: date('Y-m-d');
         $paymentNotes = trim((string)$this->request->getPost('buyer_payment_notes'));
 
+        $buyerId = (int)$this->getBuyerCompanyId();
         $orderModel = new OrderModel();
         $order = $orderModel->find($orderId);
 
-        if (!$order) {
-            session()->setFlashdata('error', 'Tagihan PO tidak ditemukan.');
-            return redirect()->back();
+        if (!$order || ((int)$order['customer_company_id'] !== $buyerId && session('user_role') !== 'admin')) {
+            session()->setFlashdata('error', 'Tagihan PO tidak ditemukan atau bukan milik perusahaan Anda.');
+            return redirect()->to('/customer/payables');
+        }
+        if (($order['payment_status'] ?? '') === 'paid') {
+            session()->setFlashdata('info', 'Tagihan PO ini sudah berstatus LUNAS.');
+            return redirect()->to('/customer/payables');
         }
 
-        // Handle Payment Proof (File Upload or Fallback URL)
+        // Handle Payment Proof (validasi ketat gambar/PDF maks 5MB)
         $proofUrl = null;
         $file = $this->request->getFile('payment_proof_file');
         if ($file && $file->isValid() && !$file->hasMoved()) {
-            $ext = $file->getExtension();
-            $fileName = 'proof_' . $orderId . '_' . date('YmdHis') . '.' . $ext;
-            $uploadPath = FCPATH . 'uploads/payments';
-            if (!is_dir($uploadPath)) {
-                mkdir($uploadPath, 0777, true);
+            $savedProof = save_validated_public_upload(
+                $file,
+                'payments',
+                'proof_' . $orderId,
+                ['jpg', 'jpeg', 'png', 'webp', 'pdf'],
+                ['image/jpeg', 'image/png', 'image/webp', 'application/pdf'],
+                5
+            );
+            if (!$savedProof) {
+                session()->setFlashdata('error', 'Format bukti transfer tidak valid. Gunakan file JPG, PNG, WEBP, atau PDF maksimal 5MB.');
+                return redirect()->back();
             }
-            $file->move($uploadPath, $fileName);
-            $proofUrl = base_url('uploads/payments/' . $fileName);
+            $proofUrl = base_url($savedProof);
         } else {
-            $proofUrl = $this->request->getPost('payment_proof_url') ?: 'https://images.unsplash.com/photo-1554224155-8d04cb21cd6c?auto=format&fit=crop&w=600&q=80';
+            $fallbackProof = trim((string)$this->request->getPost('payment_proof_url'));
+            $proofUrl = preg_match('#^https?://#i', $fallbackProof) ? $fallbackProof : null;
         }
 
         $now = date('Y-m-d H:i:s');
@@ -1086,27 +1144,38 @@ class CustomerController extends BaseController
         $senderAccNo = trim((string)$this->request->getPost('buyer_sender_account_number')) ?: '-';
         $paymentNotes = trim((string)$this->request->getPost('buyer_payment_notes'));
 
+        $buyerId = (int)$this->getBuyerCompanyId();
         $orderModel = new OrderModel();
         $order = $orderModel->find($orderId);
 
-        if (!$order) {
-            session()->setFlashdata('error', 'Tagihan PO tidak ditemukan.');
-            return redirect()->back();
+        if (!$order || ((int)$order['customer_company_id'] !== $buyerId && session('user_role') !== 'admin')) {
+            session()->setFlashdata('error', 'Tagihan PO tidak ditemukan atau bukan milik perusahaan Anda.');
+            return redirect()->to('/customer/orders');
+        }
+        if (($order['payment_status'] ?? '') === 'paid') {
+            session()->setFlashdata('info', 'Tagihan PO ini sudah berstatus LUNAS.');
+            return redirect()->to('/customer/orders/' . $orderId);
         }
 
         $proofUrl = null;
         $file = $this->request->getFile('payment_proof_file');
         if ($file && $file->isValid() && !$file->hasMoved()) {
-            $ext = $file->getExtension();
-            $fileName = 'proof_' . $orderId . '_' . date('YmdHis') . '.' . $ext;
-            $uploadPath = FCPATH . 'uploads/payments';
-            if (!is_dir($uploadPath)) {
-                mkdir($uploadPath, 0777, true);
+            $savedProof = save_validated_public_upload(
+                $file,
+                'payments',
+                'proof_' . $orderId,
+                ['jpg', 'jpeg', 'png', 'webp', 'pdf'],
+                ['image/jpeg', 'image/png', 'image/webp', 'application/pdf'],
+                5
+            );
+            if (!$savedProof) {
+                session()->setFlashdata('error', 'Format bukti transfer tidak valid. Gunakan file JPG, PNG, WEBP, atau PDF maksimal 5MB.');
+                return redirect()->back();
             }
-            $file->move($uploadPath, $fileName);
-            $proofUrl = base_url('uploads/payments/' . $fileName);
+            $proofUrl = base_url($savedProof);
         } else {
-            $proofUrl = $this->request->getPost('payment_proof_url') ?: 'https://images.unsplash.com/photo-1554224155-8d04cb21cd6c?auto=format&fit=crop&w=600&q=80';
+            $fallbackProof = trim((string)$this->request->getPost('payment_proof_url'));
+            $proofUrl = preg_match('#^https?://#i', $fallbackProof) ? $fallbackProof : null;
         }
 
         $now = date('Y-m-d H:i:s');
@@ -1140,52 +1209,10 @@ class CustomerController extends BaseController
 
     public function simulatePayOrder()
     {
-        $orderId = (int)$this->request->getPost('order_id');
-        $orderModel = new OrderModel();
-        $order = $orderModel->find($orderId);
-
-        if (!$order) {
-            session()->setFlashdata('error', 'Pesanan tidak ditemukan.');
-            return redirect()->back();
-        }
-
-        $now = date('Y-m-d H:i:s');
-        $paymentBank = 'Bank Virtual Account (Instant Payment)';
-        $paymentRef = 'VA-AUTOPAID-' . date('YmdHis');
-
-        $orderModel->update($orderId, [
-            'payment_status'              => 'paid',
-            'buyer_paid_at'               => $now,
-            'buyer_payment_bank'          => $paymentBank,
-            'buyer_payment_ref'           => $paymentRef,
-            'buyer_payment_amount'        => (float)$order['total_amount'],
-            'payment_rejection_reason'    => null,
-            'updated_at'                  => $now,
-        ]);
-
-        $companyModel = new CompanyModel();
-        $company = $companyModel->find($order['customer_company_id']);
-        if ($company && (float)$company['credit_used_top'] > 0) {
-            $newUsed = max(0, (float)$company['credit_used_top'] - (float)$order['total_amount']);
-            $companyModel->update($company['id'], ['credit_used_top' => $newUsed]);
-        }
-
-        \App\Models\CoaModel::syncOrdersToJournals();
-
-        $logModel = new \App\Models\OrderStatusLogModel();
-        $logModel->logStatus(
-            $orderId,
-            $order['order_status'],
-            'Pembayaran Tagihan Lunas (Virtual Account)',
-            'Tagihan PO sebesar ' . format_rupiah($order['total_amount']) . ' telah dibayar lunas otomatis via ' . $paymentBank . ' (Ref: ' . $paymentRef . ').',
-            session('user_name') ?? 'Corporate Buyer'
-        );
-
-        $cbAmount = process_buyer_order_cashback($orderId);
-        $cbMsg = ($cbAmount && $cbAmount > 0) ? ' & Cashback ' . format_rupiah($cbAmount) . ' berhasil dikreditkan ke saldo akun Anda!' : '';
-
-        session()->setFlashdata('success', 'Pembayaran tagihan PO sebesar ' . format_rupiah($order['total_amount']) . ' berhasil diselesaikan & LUNAS!' . $cbMsg);
-        return redirect()->to('/customer/orders/' . $orderId);
+        // Dinonaktifkan secara permanen demi keamanan finansial:
+        // Pelunasan hanya sah melalui verifikasi mutasi bank oleh Admin Finance atau callback Payment Gateway resmi.
+        session()->setFlashdata('error', 'Fitur simulasi pelunasan instan dinonaktifkan demi keamanan transaksi. Silakan unggah bukti transfer resmi untuk diverifikasi tim Finance AkuAda.');
+        return redirect()->to('/customer/orders');
     }
 
     public function chatCenter()
@@ -1220,14 +1247,16 @@ class CustomerController extends BaseController
         $designFileBuyer = $order['design_file_buyer'] ?? null;
         $file = $this->request->getFile('design_file');
         if ($file && $file->isValid() && !$file->hasMoved()) {
-            $ext = strtolower($file->getClientExtension());
-            $allowedExts = ['pdf', 'png', 'jpg', 'jpeg', 'webp', 'zip', 'rar', 'ai', 'cdr', 'psd', 'svg'];
-            if (in_array($ext, $allowedExts)) {
-                $uploadDir = FCPATH . 'uploads/designs';
-                if (!is_dir($uploadDir)) mkdir($uploadDir, 0775, true);
-                $newFileName = 'buyer_design_' . $orderId . '_' . date('YmdHis') . '.' . $ext;
-                $file->move($uploadDir, $newFileName);
-                $designFileBuyer = 'uploads/designs/' . $newFileName;
+            $savedDesign = save_validated_public_upload(
+                $file,
+                'designs',
+                'buyer_design_' . $orderId,
+                ['pdf', 'png', 'jpg', 'jpeg', 'webp', 'zip', 'rar', 'ai', 'cdr', 'psd'],
+                [],
+                10
+            );
+            if ($savedDesign) {
+                $designFileBuyer = $savedDesign;
             }
         }
 

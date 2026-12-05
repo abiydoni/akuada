@@ -22,7 +22,7 @@ $routes->get('cart', 'CartController::index');
 $routes->post('cart/add', 'CartController::add');
 $routes->post('cart/update', 'CartController::update');
 $routes->get('cart/remove/(:segment)', 'CartController::remove/$1');
-$routes->match(['get', 'post'], 'cart/quotation', 'CartController::quotation');
+$routes->match(['GET', 'POST'], 'cart/quotation', 'CartController::quotation');
 $routes->get('checkout', 'CartController::checkout');
 $routes->post('checkout/process', 'CartController::processCheckout');
 
@@ -48,6 +48,9 @@ $routes->group('auth', function ($routes) {
 // 4b. Akses Khusus HP Kurir / Driver Armada Vendor (Berbasis Token Tanpa Perlu Login)
 $routes->get('delivery/(:segment)', 'DeliveryController::mobileView/$1');
 $routes->post('delivery/update/(:segment)', 'DeliveryController::mobileUpdate/$1');
+
+// 4c. Unduh / Preview Dokumen Legalitas KYB Terenkripsi (AES-256, Wajib Login Admin / Pemilik)
+$routes->get('secure-docs/kyb/(:segment)/(:segment)', 'DocumentController::serveKybDocument/$1/$2');
 
 // 5. Dashboard Admin (Platform Superadmin)
 $routes->group('admin', ['filter' => 'auth'], function ($routes) {

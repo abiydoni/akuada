@@ -143,11 +143,17 @@ class VendorController extends BaseController
 
     public function bast($id)
     {
+        $vendorId = (int)$this->getVendorCompanyId();
         $orderModel = new OrderModel();
         $order = $orderModel->getOrderWithItems($id);
 
         if (!$order) {
             throw \CodeIgniter\Exceptions\PageNotFoundException::forPageNotFound('Dokumen BAST tidak ditemukan');
+        }
+
+        if (session('user_role') === 'vendor' && (int)$order['vendor_company_id'] !== $vendorId) {
+            session()->setFlashdata('error', 'Anda tidak memiliki hak akses membuka dokumen BAST ini.');
+            return redirect()->to('/vendor/orders');
         }
 
         return view('shared/bast_document', [
@@ -158,11 +164,17 @@ class VendorController extends BaseController
 
     public function taxInvoice($id)
     {
+        $vendorId = (int)$this->getVendorCompanyId();
         $orderModel = new OrderModel();
         $order = $orderModel->getOrderWithItems($id);
 
         if (!$order) {
             throw \CodeIgniter\Exceptions\PageNotFoundException::forPageNotFound('Faktur Pajak tidak ditemukan');
+        }
+
+        if (session('user_role') === 'vendor' && (int)$order['vendor_company_id'] !== $vendorId) {
+            session()->setFlashdata('error', 'Anda tidak memiliki hak akses membuka Faktur Pajak ini.');
+            return redirect()->to('/vendor/orders');
         }
 
         return view('shared/tax_invoice_document', [
@@ -218,12 +230,17 @@ class VendorController extends BaseController
             $vendorInvoiceNumber = !empty($order['vendor_invoice_number']) ? $order['vendor_invoice_number'] : ('VINV/' . $ym . '/' . $seq);
         }
 
+        // Kunci ongkos kirim jika buyer sudah melunasi tagihan PO agar total tagihan tidak bisa dimanipulasi vendor
+        $effectiveShipping = (($order['payment_status'] ?? '') === 'paid')
+            ? (float)($order['shipping_amount'] ?? 0)
+            : (($shippingAmount !== null && $shippingAmount !== '') ? max(0, (float)$shippingAmount) : (float)($order['shipping_amount'] ?? 0));
+
         $updateData = [
             'order_status'          => $status,
             'bast_number'           => $bastNumber,
             'tax_invoice_number'    => $taxInvoiceNumber,
             'vendor_invoice_number' => $vendorInvoiceNumber,
-            'shipping_amount'       => ($shippingAmount !== null && $shippingAmount !== '') ? max(0, (float)$shippingAmount) : 0,
+            'shipping_amount'       => $effectiveShipping,
             'updated_at'            => date('Y-m-d H:i:s')
         ];
 
@@ -1456,14 +1473,16 @@ class VendorController extends BaseController
         $mockupFileVendor = $order['mockup_file_vendor'] ?? null;
         $file = $this->request->getFile('mockup_file');
         if ($file && $file->isValid() && !$file->hasMoved()) {
-            $ext = strtolower($file->getClientExtension());
-            $allowedExts = ['pdf', 'png', 'jpg', 'jpeg', 'webp', 'zip', 'rar', 'ai', 'cdr', 'psd', 'svg'];
-            if (in_array($ext, $allowedExts)) {
-                $uploadDir = FCPATH . 'uploads/designs';
-                if (!is_dir($uploadDir)) mkdir($uploadDir, 0775, true);
-                $newFileName = 'vendor_mockup_' . $orderId . '_' . date('YmdHis') . '.' . $ext;
-                $file->move($uploadDir, $newFileName);
-                $mockupFileVendor = 'uploads/designs/' . $newFileName;
+            $savedMockup = save_validated_public_upload(
+                $file,
+                'designs',
+                'vendor_mockup_' . $orderId,
+                ['pdf', 'png', 'jpg', 'jpeg', 'webp', 'zip', 'rar', 'ai', 'cdr', 'psd'],
+                [],
+                15
+            );
+            if ($savedMockup) {
+                $mockupFileVendor = $savedMockup;
             }
         }
 

@@ -74,7 +74,7 @@ class Filters extends BaseFilters
         ],
         'after' => [
             // 'honeypot',
-            // 'secureheaders',
+            'secureheaders', // Security Headers aktif (X-Frame-Options, X-Content-Type-Options, Referrer-Policy)
         ],
     ];
 

@@ -424,17 +424,14 @@ class ChatController extends BaseController
         $attachmentPath = null;
         $file = $this->request->getFile('attachment');
         if ($file && $file->isValid() && !$file->hasMoved()) {
-            $ext = strtolower($file->getClientExtension());
-            $allowedExts = ['pdf', 'png', 'jpg', 'jpeg', 'webp', 'zip', 'rar', 'ai', 'cdr', 'psd', 'svg'];
-            if (in_array($ext, $allowedExts, true)) {
-                $uploadDir = FCPATH . 'uploads/designs';
-                if (!is_dir($uploadDir)) {
-                    mkdir($uploadDir, 0775, true);
-                }
-                $newFileName = 'chat_file_' . date('YmdHis') . '_' . bin2hex(random_bytes(3)) . '.' . $ext;
-                $file->move($uploadDir, $newFileName);
-                $attachmentPath = 'uploads/designs/' . $newFileName;
-            }
+            $attachmentPath = save_validated_public_upload(
+                $file,
+                'designs',
+                'chat_file',
+                ['pdf', 'png', 'jpg', 'jpeg', 'webp', 'zip', 'rar', 'ai', 'cdr', 'psd'],
+                [],
+                10
+            );
         }
 
         if (empty($message) && !empty($attachmentPath)) {

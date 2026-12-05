@@ -80,6 +80,14 @@ class AuthController extends BaseController
             return redirect()->back()->withInput();
         }
 
+        // 4. Rate-limiting anti brute-force (maks 5 percobaan per menit per IP + email)
+        $throttler = \Config\Services::throttler();
+        $throttleKey = 'login_' . md5($this->request->getIPAddress() . '|' . strtolower($email));
+        if ($throttler->check($throttleKey, 5, MINUTE) === false) {
+            session()->setFlashdata('error', 'Terlalu banyak percobaan login gagal. Demi keamanan akun, silakan tunggu 1 menit sebelum mencoba kembali.');
+            return redirect()->back()->withInput();
+        }
+
         $userModel = new UserModel();
         $user = $userModel->select('users.*, companies.company_name, companies.legal_type, companies.npwp, companies.nib, companies.commission_rate, companies.credit_limit_top, companies.credit_used_top')
                           ->join('companies', 'companies.id = users.company_id', 'left')
@@ -285,35 +293,12 @@ class AuthController extends BaseController
     }
 
     /**
-     * Helper to safely save uploaded buyer documents
+     * Helper to safely encrypt & store uploaded buyer KYB documents outside public/ (AES-256)
      */
     private function saveBuyerDocument($file, string $prefix, string $companySlug): ?string
     {
-        if (!$file || !$file->isValid() || $file->hasMoved()) {
-            return null;
-        }
-
-        $allowedExts = ['pdf', 'jpg', 'jpeg', 'png'];
-        $ext = strtolower($file->getClientExtension());
-        if (!in_array($ext, $allowedExts, true)) {
-            return null;
-        }
-
-        // 5MB limit
-        if ($file->getSizeByUnit('mb') > 5) {
-            return null;
-        }
-
-        $targetDir = FCPATH . 'uploads/buyer_documents/';
-        if (!is_dir($targetDir)) {
-            mkdir($targetDir, 0755, true);
-        }
-
-        $safeSlug = preg_replace('/[^a-z0-9_-]/i', '_', substr($companySlug, 0, 25));
-        $filename = $prefix . '_' . $safeSlug . '_' . date('Ymd_His') . '_' . bin2hex(random_bytes(3)) . '.' . $ext;
-        $file->move($targetDir, $filename);
-
-        return 'uploads/buyer_documents/' . $filename;
+        $safeSlug = preg_replace('/[^a-z0-9_-]/i', '_', substr($companySlug, 0, 25)) ?: 'reg';
+        return save_encrypted_kyb_document($file, 'reg_' . $safeSlug, $prefix, 5);
     }
 
     /**

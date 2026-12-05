@@ -645,21 +645,18 @@ class CartController extends BaseController
             $shippingAddress = implode(', ', $addrParts);
         }
 
-        // Handle optional design file upload from Buyer
+        // Handle optional design file upload from Buyer (tervalidasi ketat, tanpa SVG)
         $designFileBuyer = null;
         $fileDesign = $this->request->getFile('design_file');
         if ($fileDesign && $fileDesign->isValid() && !$fileDesign->hasMoved()) {
-            $ext = strtolower($fileDesign->getClientExtension());
-            $allowedExts = ['pdf', 'png', 'jpg', 'jpeg', 'webp', 'zip', 'rar', 'ai', 'cdr', 'psd', 'svg'];
-            if (in_array($ext, $allowedExts)) {
-                $uploadDir = FCPATH . 'uploads/designs';
-                if (!is_dir($uploadDir)) {
-                    mkdir($uploadDir, 0775, true);
-                }
-                $newFileName = 'design_po_' . date('YmdHis') . '_' . bin2hex(random_bytes(3)) . '.' . $ext;
-                $fileDesign->move($uploadDir, $newFileName);
-                $designFileBuyer = 'uploads/designs/' . $newFileName;
-            }
+            $designFileBuyer = save_validated_public_upload(
+                $fileDesign,
+                'designs',
+                'design_po',
+                ['pdf', 'png', 'jpg', 'jpeg', 'webp', 'zip', 'rar', 'ai', 'cdr', 'psd'],
+                [],
+                10
+            );
         }
         $designStatus = (!empty($designSpecs) || !empty($designFileBuyer)) ? 'forwarded_to_vendor' : 'none';
 

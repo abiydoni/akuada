@@ -1674,4 +1674,106 @@ if (!function_exists('format_akuada_bank_option')) {
     }
 }
 
+if (!function_exists('save_validated_public_upload')) {
+    /**
+     * Validasi ketat (ekstensi whitelist, MIME server via finfo, batas ukuran, nama acak kriptografis)
+     * sebelum menyimpan file upload ke folder public/uploads/{subDir}.
+     */
+    function save_validated_public_upload($file, string $subDir, string $prefix, array $allowedExts, array $allowedMimes = [], int $maxMb = 5): ?string
+    {
+        if (!$file || !$file->isValid() || $file->hasMoved()) {
+            return null;
+        }
+
+        // Blokir keras ekstensi berbahaya/executable/XSS
+        $blockedExts = ['php', 'phtml', 'php3', 'php4', 'php5', 'php7', 'php8', 'phar', 'cgi', 'pl', 'py', 'sh', 'shtml', 'html', 'htm', 'svg', 'js', 'exe', 'bat', 'cmd'];
+        $ext = strtolower((string)$file->getClientExtension());
+        if ($ext === '' || in_array($ext, $blockedExts, true) || !in_array($ext, $allowedExts, true)) {
+            return null;
+        }
+
+        if ($file->getSizeByUnit('mb') > $maxMb) {
+            return null;
+        }
+
+        if (!empty($allowedMimes)) {
+            $realMime = strtolower((string)$file->getMimeType());
+            if ($realMime === '' || !in_array($realMime, $allowedMimes, true)) {
+                return null;
+            }
+        }
+
+        $safeSubDir = trim(preg_replace('/[^a-zA-Z0-9_\/-]/', '', $subDir), '/');
+        $uploadDir  = FCPATH . 'uploads' . DIRECTORY_SEPARATOR . $safeSubDir;
+        if (!is_dir($uploadDir)) {
+            mkdir($uploadDir, 0755, true);
+        }
+
+        $safePrefix = preg_replace('/[^a-zA-Z0-9_-]/', '_', $prefix);
+        $newName    = $safePrefix . '_' . date('YmdHis') . '_' . bin2hex(random_bytes(8)) . '.' . $ext;
+        $file->move($uploadDir, $newName);
+
+        return 'uploads/' . $safeSubDir . '/' . $newName;
+    }
+}
+
+if (!function_exists('save_encrypted_kyb_document')) {
+    /**
+     * Validasi dokumen legalitas KYB (PDF/JPG/PNG/WEBP, maks 5MB, cek MIME asli),
+     * enkripsi isinya menggunakan AES-256-CTR + HMAC (CI4 Encrypter), lalu simpan di luar public/
+     * (writable/uploads/kyb_encrypted/{folder}/{filename}.enc).
+     * Mengembalikan path route aman: secure-docs/kyb/{folder}/{filename}
+     */
+    function save_encrypted_kyb_document($file, string $folderKey, string $prefix, int $maxMb = 5): ?string
+    {
+        if (!$file || !$file->isValid() || $file->hasMoved()) {
+            return null;
+        }
+
+        $allowedExts  = ['pdf', 'jpg', 'jpeg', 'png', 'webp'];
+        $allowedMimes = ['application/pdf', 'image/jpeg', 'image/png', 'image/webp'];
+
+        $ext = strtolower((string)$file->getClientExtension());
+        if (!in_array($ext, $allowedExts, true)) {
+            return null;
+        }
+
+        if ($file->getSizeByUnit('mb') > $maxMb) {
+            return null;
+        }
+
+        $realMime = strtolower((string)$file->getMimeType());
+        if (!in_array($realMime, $allowedMimes, true)) {
+            return null;
+        }
+
+        $rawBytes = @file_get_contents($file->getTempName());
+        if ($rawBytes === false || $rawBytes === '') {
+            return null;
+        }
+
+        try {
+            $encrypter  = \Config\Services::encrypter();
+            $ciphertext = $encrypter->encrypt($rawBytes);
+        } catch (\Throwable $e) {
+            return null;
+        }
+
+        $safeFolder = preg_replace('/[^a-zA-Z0-9_-]/', '_', $folderKey) ?: 'general';
+        $safePrefix = preg_replace('/[^a-zA-Z0-9_-]/', '_', $prefix) ?: 'doc';
+        $targetDir  = WRITEPATH . 'uploads' . DIRECTORY_SEPARATOR . 'kyb_encrypted' . DIRECTORY_SEPARATOR . $safeFolder;
+        if (!is_dir($targetDir)) {
+            mkdir($targetDir, 0750, true);
+        }
+
+        $filename = $safePrefix . '_' . date('Ymd_His') . '_' . bin2hex(random_bytes(8)) . '.' . $ext;
+        $written  = file_put_contents($targetDir . DIRECTORY_SEPARATOR . $filename . '.enc', $ciphertext, LOCK_EX);
+        if ($written === false) {
+            return null;
+        }
+
+        return 'secure-docs/kyb/' . $safeFolder . '/' . $filename;
+    }
+}
+
 

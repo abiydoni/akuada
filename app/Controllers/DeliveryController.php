@@ -85,20 +85,20 @@ class DeliveryController extends BaseController
             $updateData['delivery_longitude'] = $longitude;
         }
 
-        // Handle Foto Bukti Serah Terima / Pengantaran (Proof of Delivery / POD)
+        // Handle Foto Bukti Serah Terima / Pengantaran (Proof of Delivery / POD - validasi MIME & maks 5MB)
         $photoFile = $this->request->getFile('delivery_proof');
         if ($photoFile && $photoFile->isValid() && !$photoFile->hasMoved()) {
-            $allowedExts = ['jpg', 'jpeg', 'png', 'webp'];
-            $ext = strtolower($photoFile->getClientExtension());
-            if (in_array($ext, $allowedExts, true)) {
-                $targetDir = FCPATH . 'uploads/delivery_proofs/';
-                if (!is_dir($targetDir)) {
-                    mkdir($targetDir, 0755, true);
-                }
-                $safePo = preg_replace('/[^a-zA-Z0-9_-]/', '_', $order['po_number'] ?? ('ord_' . $order['id']));
-                $fileName = 'pod_' . $safePo . '_' . date('Ymd_His') . '_' . bin2hex(random_bytes(3)) . '.' . $ext;
-                $photoFile->move($targetDir, $fileName);
-                $updateData['delivery_proof_photo'] = 'uploads/delivery_proofs/' . $fileName;
+            $safePo = preg_replace('/[^a-zA-Z0-9_-]/', '_', $order['po_number'] ?? ('ord_' . $order['id']));
+            $savedPod = save_validated_public_upload(
+                $photoFile,
+                'delivery_proofs',
+                'pod_' . $safePo,
+                ['jpg', 'jpeg', 'png', 'webp'],
+                ['image/jpeg', 'image/png', 'image/webp'],
+                5
+            );
+            if ($savedPod) {
+                $updateData['delivery_proof_photo'] = $savedPod;
             }
         }
 

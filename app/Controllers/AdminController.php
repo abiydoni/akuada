@@ -2380,16 +2380,8 @@ class AdminController extends BaseController
     {
         $file = $this->request->getFile($field);
         if ($file && $file->isValid() && !$file->hasMoved()) {
-            $allowedExts = ['pdf', 'jpg', 'jpeg', 'png'];
-            $ext = strtolower($file->getClientExtension());
-            if (in_array($ext, $allowedExts, true) && $file->getSizeByUnit('mb') <= 5) {
-                $targetDir = FCPATH . 'uploads/buyer_documents/';
-                if (!is_dir($targetDir)) mkdir($targetDir, 0755, true);
-                $safeSlug = preg_replace('/[^a-z0-9_-]/i', '_', substr($slug, 0, 25));
-                $filename = $prefix . '_' . $safeSlug . '_' . date('Ymd_His') . '_' . bin2hex(random_bytes(3)) . '.' . $ext;
-                $file->move($targetDir, $filename);
-                return 'uploads/buyer_documents/' . $filename;
-            }
+            $safeSlug = preg_replace('/[^a-z0-9_-]/i', '_', substr($slug, 0, 25)) ?: 'buyer';
+            return save_encrypted_kyb_document($file, $safeSlug, $prefix, 5);
         }
         return null;
     }
@@ -2413,14 +2405,16 @@ class AdminController extends BaseController
         $designFileVendor = $rfq['design_file_vendor'] ?: ($rfq['design_file_buyer'] ?? null);
         $file = $this->request->getFile('design_file_vendor');
         if ($file && $file->isValid() && !$file->hasMoved()) {
-            $ext = strtolower($file->getClientExtension());
-            $allowedExts = ['pdf', 'png', 'jpg', 'jpeg', 'webp', 'zip', 'rar', 'ai', 'cdr', 'psd', 'svg'];
-            if (in_array($ext, $allowedExts)) {
-                $uploadDir = FCPATH . 'uploads/designs';
-                if (!is_dir($uploadDir)) mkdir($uploadDir, 0775, true);
-                $newFileName = 'rfq_vendor_design_' . $rfqId . '_' . date('YmdHis') . '.' . $ext;
-                $file->move($uploadDir, $newFileName);
-                $designFileVendor = 'uploads/designs/' . $newFileName;
+            $savedDesign = save_validated_public_upload(
+                $file,
+                'designs',
+                'rfq_vendor_design_' . $rfqId,
+                ['pdf', 'png', 'jpg', 'jpeg', 'webp', 'zip', 'rar', 'ai', 'cdr', 'psd'],
+                [],
+                15
+            );
+            if ($savedDesign) {
+                $designFileVendor = $savedDesign;
             }
         }
 
@@ -2450,14 +2444,16 @@ class AdminController extends BaseController
         $designFileVendor = $order['design_file_vendor'] ?: ($order['design_file_buyer'] ?? null);
         $file = $this->request->getFile('design_file_vendor');
         if ($file && $file->isValid() && !$file->hasMoved()) {
-            $ext = strtolower($file->getClientExtension());
-            $allowedExts = ['pdf', 'png', 'jpg', 'jpeg', 'webp', 'zip', 'rar', 'ai', 'cdr', 'psd', 'svg'];
-            if (in_array($ext, $allowedExts)) {
-                $uploadDir = FCPATH . 'uploads/designs';
-                if (!is_dir($uploadDir)) mkdir($uploadDir, 0775, true);
-                $newFileName = 'po_vendor_design_' . $orderId . '_' . date('YmdHis') . '.' . $ext;
-                $file->move($uploadDir, $newFileName);
-                $designFileVendor = 'uploads/designs/' . $newFileName;
+            $savedDesign = save_validated_public_upload(
+                $file,
+                'designs',
+                'po_vendor_design_' . $orderId,
+                ['pdf', 'png', 'jpg', 'jpeg', 'webp', 'zip', 'rar', 'ai', 'cdr', 'psd'],
+                [],
+                15
+            );
+            if ($savedDesign) {
+                $designFileVendor = $savedDesign;
             }
         }
 
@@ -2515,14 +2511,16 @@ class AdminController extends BaseController
         $mockupFileBuyer = $order['mockup_file_buyer'] ?: ($order['mockup_file_vendor'] ?? null);
         $file = $this->request->getFile('mockup_file_buyer');
         if ($file && $file->isValid() && !$file->hasMoved()) {
-            $ext = strtolower($file->getClientExtension());
-            $allowedExts = ['pdf', 'png', 'jpg', 'jpeg', 'webp', 'zip', 'rar', 'ai', 'cdr', 'psd', 'svg'];
-            if (in_array($ext, $allowedExts)) {
-                $uploadDir = FCPATH . 'uploads/designs';
-                if (!is_dir($uploadDir)) mkdir($uploadDir, 0775, true);
-                $newFileName = 'po_buyer_mockup_' . $orderId . '_' . date('YmdHis') . '.' . $ext;
-                $file->move($uploadDir, $newFileName);
-                $mockupFileBuyer = 'uploads/designs/' . $newFileName;
+            $savedMockup = save_validated_public_upload(
+                $file,
+                'designs',
+                'po_buyer_mockup_' . $orderId,
+                ['pdf', 'png', 'jpg', 'jpeg', 'webp', 'zip', 'rar', 'ai', 'cdr', 'psd'],
+                [],
+                15
+            );
+            if ($savedMockup) {
+                $mockupFileBuyer = $savedMockup;
             }
         }
 

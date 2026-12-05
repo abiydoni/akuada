@@ -259,11 +259,17 @@
         <form action="<?= base_url('customer/cashback/withdraw') ?>" method="POST" class="space-y-4 text-xs">
             <?= csrf_field() ?>
 
+            <?php $availableToWithdraw = max(0, (float)$cashbackBalance - (float)($pendingWithdrawal ?? 0)); ?>
             <!-- Available Balance Info -->
             <div class="p-3.5 rounded-xl bg-purple-50/80 border border-purple-200 flex items-center justify-between">
                 <div>
-                    <span class="text-slate-500 text-[10px] block font-bold uppercase tracking-wider">Saldo Cashback Anda:</span>
-                    <strong class="font-mono text-base font-black text-purple-950"><?= format_rupiah($cashbackBalance) ?></strong>
+                    <span class="text-slate-500 text-[10px] block font-bold uppercase tracking-wider">Saldo Cashback Tersedia Ditarik:</span>
+                    <strong class="font-mono text-base font-black text-purple-950"><?= format_rupiah($availableToWithdraw) ?></strong>
+                    <?php if ((float)($pendingWithdrawal ?? 0) > 0): ?>
+                        <span class="block text-[10px] text-amber-700 font-semibold mt-0.5">
+                            (<?= format_rupiah($pendingWithdrawal) ?> sedang dalam antrean penarikan)
+                        </span>
+                    <?php endif; ?>
                 </div>
                 <span class="px-2 py-0.5 rounded bg-purple-200 text-purple-800 text-[10px] font-bold">Reward B2B</span>
             </div>
@@ -273,7 +279,7 @@
                 <label class="block font-bold text-slate-700 mb-1">Nominal yang Ingin Ditarik (Rp): <span class="text-rose-500">*</span></label>
                 <div class="relative">
                     <span class="absolute left-3.5 top-2.5 font-bold text-slate-400">Rp</span>
-                    <input type="number" id="withdrawAmountInput" name="amount" required min="1" max="<?= (float)$cashbackBalance ?>" step="any"
+                    <input type="number" id="withdrawAmountInput" name="amount" required min="1" max="<?= (float)$availableToWithdraw ?>" step="any"
                            placeholder="Masukkan nominal penarikan"
                            class="w-full pl-10 pr-3.5 py-2.5 rounded-xl border border-slate-300 font-mono font-bold text-slate-900 focus:border-pink-600">
                 </div>
@@ -339,11 +345,11 @@
 </div>
 
 <script>
-    const maxBalance = <?= (float)$cashbackBalance ?>;
+    const maxBalance = <?= (float)max(0, (float)$cashbackBalance - (float)($pendingWithdrawal ?? 0)) ?>;
 
     function openWithdrawModal() {
         if (maxBalance <= 0) {
-            AkuAdaAlert.error('Saldo Kosong', 'Saldo cashback Anda saat ini Rp 0. Lakukan pemesanan PO dan selesaikan pembayaran untuk mengumpulkan cashback!');
+            AkuAdaAlert.error('Saldo Belum Tersedia', 'Saldo cashback yang tersedia untuk ditarik saat ini Rp 0 (atau seluruh saldo sedang dalam antrean penarikan).');
             return;
         }
         document.getElementById('withdrawModal').classList.remove('hidden');

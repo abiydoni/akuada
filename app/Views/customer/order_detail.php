@@ -400,15 +400,6 @@
                     💡 Setelah transfer, klik tombol di bawah untuk mengirimkan konfirmasi:
                 </span>
                 <div class="flex items-center gap-2 w-full sm:w-auto">
-                    <!-- Quick Simulate Instant VA Button -->
-                    <form action="<?= base_url('customer/orders/simulate-pay') ?>" method="POST" data-confirm="Simulasikan pembayaran lunas otomatis untuk PO ini?"><?= csrf_field() ?>
-                        <input type="hidden" name="order_id" value="<?= $order['id'] ?>">
-                        <button type="submit" class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-xs transition flex items-center gap-1.5 shadow-md shadow-emerald-600/30">
-                            <span class="material-symbols-outlined text-[18px]">bolt</span>
-                            <span>Bayar Cepat (Simulasi Lunas)</span>
-                        </button>
-                    </form>
-
                     <!-- Open Upload Proof Modal -->
                     <button type="button" onclick="openDirectPaymentModal()" class="px-5 py-2.5 rounded-xl bg-gradient-to-r from-pink-500 to-purple-600 hover:from-pink-600 hover:to-purple-700 text-white font-extrabold text-xs transition flex items-center gap-1.5 shadow-md shadow-purple-600/30">
                         <span class="material-symbols-outlined text-[18px]">check_circle</span>
