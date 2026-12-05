@@ -25,7 +25,7 @@
             <a href="<?= base_url('admin/debts?tab=buyer') ?>"
                class="px-4 py-2 rounded-xl text-xs font-bold transition flex items-center gap-1.5 <?= $activeTab === 'buyer' ? 'bg-purple-600 text-white shadow' : 'text-slate-700 hover:text-slate-900' ?>">
                 <span class="material-symbols-outlined text-[16px]">call_received</span>
-                <span>1. Hutang Buyer ke AkuAda</span>
+                <span>1. Piutang Buyer ke AkuAda</span>
                 <?php if (!empty($buyerUnpaidCount)): ?>
                     <span class="px-1.5 py-0.2 rounded-full bg-amber-400 text-slate-900 text-[10px] font-black"><?= (int)$buyerUnpaidCount ?></span>
                 <?php endif; ?>
@@ -50,7 +50,7 @@
     </div>
 
     <?php if ($activeTab === 'buyer'): ?>
-        <!-- ================= TAB 1: HUTANG BUYER KE AKUADA (AR) ================= -->
+        <!-- ================= TAB 1: PIUTANG BUYER KE AKUADA (AR) ================= -->
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
             <div class="bg-gradient-to-br from-purple-50 via-white to-pink-50 rounded-2xl p-5 border-2 border-purple-300 shadow-sm">
                 <div class="flex items-center justify-between mb-2">
@@ -104,7 +104,7 @@
                 <div class="flex items-center gap-2">
                     <span class="w-2.5 h-2.5 rounded-full bg-purple-600"></span>
                     <div>
-                        <h3 class="font-bold text-slate-900 text-sm">Daftar Tagihan Hutang Buyer ke AkuAda & Verifikasi Pembayaran</h3>
+                        <h3 class="font-bold text-slate-900 text-sm">Daftar Tagihan Piutang Buyer ke AkuAda & Verifikasi Pembayaran</h3>
                         <p class="text-[11px] text-slate-500">Cocokkan nomor referensi dan bukti transfer bank pengirim dengan mutasi rekening koran escrow AkuAda.</p>
                     </div>
                 </div>

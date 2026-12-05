@@ -2006,7 +2006,7 @@ class AdminController extends BaseController
             $cbMsg = ($cbAmount && $cbAmount > 0) ? ' & Cashback ' . format_rupiah($cbAmount) . ' langsung dikreditkan ke saldo buyer!' : '';
         }
 
-        session()->setFlashdata('success', 'Pelunasan hutang dari Buyer berhasil dikonfirmasi & plafon kredit TOP buyer telah dipulihkan!' . ($cbMsg ?? ''));
+        session()->setFlashdata('success', 'Pelunasan piutang dari Buyer berhasil dikonfirmasi & plafon kredit TOP buyer telah dipulihkan!' . ($cbMsg ?? ''));
         return redirect()->to('/admin/debts');
     }
 
