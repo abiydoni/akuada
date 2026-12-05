@@ -8,6 +8,7 @@ $creditUsed      = $buyerInfo['credit_used_top'];
 $creditRemaining = max(0, $creditLimit - $creditUsed);
 $percentage      = $creditLimit > 0 ? round(($creditUsed / $creditLimit) * 100) : 0;
 $appName         = get_system_setting('app_name', 'AkuAda');
+$customerBadges  = get_portal_sidebar_badges('customer', (int)($buyerInfo['id'] ?? 0));
 ?>
 <div class="min-h-screen flex flex-col bg-slate-100">
 
@@ -171,13 +172,29 @@ $appName         = get_system_setting('app_name', 'AkuAda');
                                 <span class="material-symbols-outlined text-[18px]">support_agent</span>
                                 <span>Pusat Bantuan &amp; Tiket</span>
                             </div>
-                            <span class="px-1.5 py-0.2 rounded-full text-[9px] font-bold <?= str_contains(current_url(), 'customer/help-center') ? 'bg-purple-800 text-white' : 'bg-purple-100 text-purple-700' ?>">CARE</span>
+                            <?php if (!empty($customerBadges['tickets'])): ?>
+                                <span class="px-1.5 py-0.2 rounded-full bg-rose-600 text-white text-[10px] font-black"><?= (int)$customerBadges['tickets'] ?></span>
+                            <?php else: ?>
+                                <span class="px-1.5 py-0.2 rounded-full text-[9px] font-bold <?= str_contains(current_url(), 'customer/help-center') ? 'bg-purple-800 text-white' : 'bg-purple-100 text-purple-700' ?>">CARE</span>
+                            <?php endif; ?>
                         </a>
-                        <a href="<?= base_url('customer/orders') ?>" class="flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-semibold <?= str_contains(current_url(), 'customer/orders') ? 'bg-pink-600 text-white shadow-sm' : 'text-slate-700 hover:bg-slate-100' ?>">
-                            <span class="material-symbols-outlined text-[18px]">receipt_long</span> Purchase Order (PO) & BAST
+                        <a href="<?= base_url('customer/orders') ?>" class="flex items-center justify-between px-3 py-2 rounded-xl text-xs font-semibold <?= str_contains(current_url(), 'customer/orders') ? 'bg-pink-600 text-white shadow-sm' : 'text-slate-700 hover:bg-slate-100' ?>">
+                            <div class="flex items-center gap-2.5">
+                                <span class="material-symbols-outlined text-[18px]">receipt_long</span>
+                                <span>Purchase Order (PO) &amp; BAST</span>
+                            </div>
+                            <?php if (!empty($customerBadges['orders'])): ?>
+                                <span class="px-1.5 py-0.2 rounded-full bg-rose-600 text-white text-[10px] font-black"><?= (int)$customerBadges['orders'] ?></span>
+                            <?php endif; ?>
                         </a>
-                        <a href="<?= base_url('customer/payables') ?>" class="flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-semibold <?= str_contains(current_url(), 'customer/payables') ? 'bg-pink-600 text-white shadow-sm' : 'text-slate-700 hover:bg-slate-100' ?>">
-                            <span class="material-symbols-outlined text-[18px]">payments</span> Tagihan & Bayar Hutang TOP
+                        <a href="<?= base_url('customer/payables') ?>" class="flex items-center justify-between px-3 py-2 rounded-xl text-xs font-semibold <?= str_contains(current_url(), 'customer/payables') ? 'bg-pink-600 text-white shadow-sm' : 'text-slate-700 hover:bg-slate-100' ?>">
+                            <div class="flex items-center gap-2.5">
+                                <span class="material-symbols-outlined text-[18px]">payments</span>
+                                <span>Tagihan &amp; Bayar Hutang TOP</span>
+                            </div>
+                            <?php if (!empty($customerBadges['payables'])): ?>
+                                <span class="px-1.5 py-0.2 rounded-full bg-amber-500 text-white text-[10px] font-black"><?= (int)$customerBadges['payables'] ?></span>
+                            <?php endif; ?>
                         </a>
                         <a href="<?= base_url('customer/cashback') ?>" class="flex items-center justify-between px-3 py-2 rounded-xl text-xs font-semibold <?= str_contains(current_url(), 'customer/cashback') ? 'bg-pink-600 text-white shadow-sm' : 'text-slate-700 hover:bg-slate-100' ?>">
                             <div class="flex items-center gap-2.5">
@@ -187,8 +204,14 @@ $appName         = get_system_setting('app_name', 'AkuAda');
                             <span class="js-buyer-cashback-badge px-1.5 py-0.2 rounded-full bg-emerald-500 text-white text-[9px] font-mono font-black <?= (!empty($buyerInfo['cashback_balance']) && $buyerInfo['cashback_balance'] > 0) ? '' : 'hidden' ?>">ADA SALDO</span>
                         </a>
 
-                        <a href="<?= base_url('customer/rfqs') ?>" class="flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-semibold <?= str_contains(current_url(), 'customer/rfqs') ? 'bg-pink-600 text-white shadow-sm' : 'text-slate-700 hover:bg-slate-100' ?>">
-                            <span class="material-symbols-outlined text-[18px]">request_quote</span> Permintaan RFQ Saya
+                        <a href="<?= base_url('customer/rfqs') ?>" class="flex items-center justify-between px-3 py-2 rounded-xl text-xs font-semibold <?= str_contains(current_url(), 'customer/rfqs') ? 'bg-pink-600 text-white shadow-sm' : 'text-slate-700 hover:bg-slate-100' ?>">
+                            <div class="flex items-center gap-2.5">
+                                <span class="material-symbols-outlined text-[18px]">request_quote</span>
+                                <span>Permintaan RFQ Saya</span>
+                            </div>
+                            <?php if (!empty($customerBadges['rfqs'])): ?>
+                                <span class="px-1.5 py-0.2 rounded-full bg-amber-500 text-white text-[10px] font-black"><?= (int)$customerBadges['rfqs'] ?></span>
+                            <?php endif; ?>
                         </a>
                     </nav>
                 </div>

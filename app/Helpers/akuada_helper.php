@@ -1398,4 +1398,170 @@ if (!function_exists('get_default_chat_forbidden_keywords')) {
     }
 }
 
+if (!function_exists('get_portal_sidebar_badges')) {
+    /**
+     * Hitung angka notifikasi operasional untuk sidebar Admin, Vendor, dan Buyer.
+     * Hanya menghitung item aktif yang perlu tindakan operator agar badge otomatis hilang saat selesai.
+     */
+    function get_portal_sidebar_badges(string $role, int $companyId = 0): array
+    {
+        static $cache = [];
+        $cacheKey = $role . ':' . $companyId;
+        if (isset($cache[$cacheKey])) {
+            return $cache[$cacheKey];
+        }
+
+        $badges = [
+            'tickets'         => 0,
+            'orders'          => 0,
+            'debts'           => 0,
+            'deliveries'      => 0,
+            'settlements'     => 0,
+            'payables'        => 0,
+            'rfqs'            => 0,
+            'vendors_pending' => 0,
+            'buyers_pending'  => 0,
+            'withdrawals'     => 0,
+        ];
+
+        try {
+            $db = \Config\Database::connect();
+            $hasPpnRemit = $db->tableExists('orders') && $db->fieldExists('ppn_remitted_status', 'orders');
+
+            if ($role === 'admin') {
+                if ($db->tableExists('support_tickets')) {
+                    $badges['tickets'] = (int)$db->table('support_tickets')
+                        ->whereIn('status', ['open', 'in_progress'])
+                        ->countAllResults();
+                }
+
+                if ($db->tableExists('orders')) {
+                    $badges['orders'] = (int)$db->table('orders')
+                        ->whereNotIn('order_status', ['completed', 'cancelled'])
+                        ->countAllResults();
+
+                    $buyerUnpaid = (int)$db->table('orders')
+                        ->where('order_status !=', 'cancelled')
+                        ->where('payment_status !=', 'paid')
+                        ->countAllResults();
+
+                    $vendorUnpaid = (int)$db->table('orders')
+                        ->where('order_status !=', 'cancelled')
+                        ->groupStart()
+                            ->where('vendor_payout_status !=', 'paid')
+                            ->orWhere('vendor_payout_status IS NULL', null, false)
+                        ->groupEnd()
+                        ->countAllResults();
+
+                    $ppnUnpaid = 0;
+                    if ($hasPpnRemit) {
+                        $ppnUnpaid = (int)$db->table('orders')
+                            ->where('order_status !=', 'cancelled')
+                            ->where('ppn_amount >', 0)
+                            ->groupStart()
+                                ->where('ppn_remitted_status !=', 'paid')
+                                ->orWhere('ppn_remitted_status IS NULL', null, false)
+                            ->groupEnd()
+                            ->countAllResults();
+                    }
+                    $badges['debts'] = $buyerUnpaid + $vendorUnpaid + $ppnUnpaid;
+                }
+
+                if ($db->tableExists('companies')) {
+                    $badges['vendors_pending'] = (int)$db->table('companies')
+                        ->where('type', 'vendor')
+                        ->where('is_verified', 0)
+                        ->countAllResults();
+
+                    $badges['buyers_pending'] = (int)$db->table('companies')
+                        ->where('type', 'buyer')
+                        ->where('is_verified', 0)
+                        ->countAllResults();
+                }
+
+                if ($db->tableExists('buyer_withdrawals')) {
+                    $badges['withdrawals'] = (int)$db->table('buyer_withdrawals')
+                        ->where('status', 'pending')
+                        ->countAllResults();
+                }
+
+                if ($db->tableExists('rfqs')) {
+                    $badges['rfqs'] = (int)$db->table('rfqs')
+                        ->whereNotIn('status', ['accepted', 'converted', 'rejected', 'closed', 'cancelled'])
+                        ->countAllResults();
+                }
+            } elseif ($role === 'vendor' && $companyId > 0) {
+                if ($db->tableExists('support_tickets')) {
+                    $badges['tickets'] = (int)$db->table('support_tickets')
+                        ->where('company_id', $companyId)
+                        ->whereNotIn('status', ['resolved', 'closed'])
+                        ->countAllResults();
+                }
+
+                if ($db->tableExists('orders')) {
+                    $badges['orders'] = (int)$db->table('orders')
+                        ->where('vendor_company_id', $companyId)
+                        ->whereNotIn('order_status', ['completed', 'cancelled'])
+                        ->countAllResults();
+
+                    $badges['deliveries'] = (int)$db->table('orders')
+                        ->where('vendor_company_id', $companyId)
+                        ->whereIn('order_status', ['packaging', 'shipped'])
+                        ->countAllResults();
+
+                    $badges['settlements'] = (int)$db->table('orders')
+                        ->where('vendor_company_id', $companyId)
+                        ->where('order_status !=', 'cancelled')
+                        ->groupStart()
+                            ->where('vendor_payout_status !=', 'paid')
+                            ->orWhere('vendor_payout_status IS NULL', null, false)
+                        ->groupEnd()
+                        ->countAllResults();
+                }
+
+                if ($db->tableExists('rfqs')) {
+                    $badges['rfqs'] = (int)$db->table('rfqs')
+                        ->groupStart()
+                            ->where('vendor_company_id', $companyId)
+                            ->orWhere('vendor_company_id IS NULL', null, false)
+                        ->groupEnd()
+                        ->whereIn('status', ['open', 'pending', 'review'])
+                        ->countAllResults();
+                }
+            } elseif ($role === 'customer' && $companyId > 0) {
+                if ($db->tableExists('support_tickets')) {
+                    $badges['tickets'] = (int)$db->table('support_tickets')
+                        ->where('company_id', $companyId)
+                        ->whereNotIn('status', ['resolved', 'closed'])
+                        ->countAllResults();
+                }
+
+                if ($db->tableExists('orders')) {
+                    $badges['orders'] = (int)$db->table('orders')
+                        ->where('customer_company_id', $companyId)
+                        ->whereNotIn('order_status', ['completed', 'cancelled'])
+                        ->countAllResults();
+
+                    $badges['payables'] = (int)$db->table('orders')
+                        ->where('customer_company_id', $companyId)
+                        ->where('order_status !=', 'cancelled')
+                        ->where('payment_status !=', 'paid')
+                        ->countAllResults();
+                }
+
+                if ($db->tableExists('rfqs')) {
+                    $badges['rfqs'] = (int)$db->table('rfqs')
+                        ->where('customer_company_id', $companyId)
+                        ->whereNotIn('status', ['accepted', 'converted', 'rejected', 'closed', 'cancelled'])
+                        ->countAllResults();
+                }
+            }
+        } catch (\Throwable $e) {
+            // Keep default 0 counts on error
+        }
+
+        return $cache[$cacheKey] = $badges;
+    }
+}
+
 

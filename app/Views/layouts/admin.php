@@ -2,7 +2,8 @@
 
 <?= $this->section('content') ?>
 <?php
-$appName = get_system_setting('app_name', 'AkuAda');
+$appName     = get_system_setting('app_name', 'AkuAda');
+$adminBadges = get_portal_sidebar_badges('admin');
 ?>
 <div class="min-h-screen flex flex-col bg-slate-100">
 
@@ -72,22 +73,27 @@ $appName = get_system_setting('app_name', 'AkuAda');
                                 <span class="material-symbols-outlined text-[19px] text-pink-600">support_agent</span>
                                 <span>Tiket Bantuan &amp; Resolusi</span>
                             </div>
-                            <?php
-                                try {
-                                    $openTicketCount = (new \App\Models\SupportTicketModel())->where('status', 'open')->countAllResults();
-                                    if ($openTicketCount > 0):
-                            ?>
-                                <span class="px-1.5 py-0.2 rounded-full bg-rose-600 text-white text-[9px] font-black"><?= $openTicketCount ?></span>
-                            <?php
-                                    endif;
-                                } catch (\Throwable $e) {}
-                            ?>
+                            <?php if (!empty($adminBadges['tickets'])): ?>
+                                <span class="px-1.5 py-0.2 rounded-full bg-rose-600 text-white text-[10px] font-black"><?= (int)$adminBadges['tickets'] ?></span>
+                            <?php endif; ?>
                         </a>
-                        <a href="<?= base_url('admin/transactions') ?>" class="flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-semibold <?= str_contains(current_url(), 'admin/transactions') ? 'bg-purple-600 text-white shadow-sm' : 'text-slate-700 hover:bg-slate-100' ?>">
-                            <span class="material-symbols-outlined text-[18px]">receipt_long</span> Transaksi & PO Masuk
+                        <a href="<?= base_url('admin/transactions') ?>" class="flex items-center justify-between px-3 py-2 rounded-xl text-xs font-semibold <?= str_contains(current_url(), 'admin/transactions') ? 'bg-purple-600 text-white shadow-sm' : 'text-slate-700 hover:bg-slate-100' ?>">
+                            <div class="flex items-center gap-2.5">
+                                <span class="material-symbols-outlined text-[18px]">receipt_long</span>
+                                <span>Transaksi &amp; PO Masuk</span>
+                            </div>
+                            <?php if (!empty($adminBadges['orders'])): ?>
+                                <span class="px-1.5 py-0.2 rounded-full bg-rose-600 text-white text-[10px] font-black"><?= (int)$adminBadges['orders'] ?></span>
+                            <?php endif; ?>
                         </a>
-                        <a href="<?= base_url('admin/debts') ?>" class="flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-semibold <?= str_contains(current_url(), 'admin/debts') ? 'bg-purple-600 text-white shadow-sm' : 'text-slate-700 hover:bg-slate-100' ?>">
-                            <span class="material-symbols-outlined text-[18px]">account_balance_wallet</span> Hutang Piutang & Aging
+                        <a href="<?= base_url('admin/debts') ?>" class="flex items-center justify-between px-3 py-2 rounded-xl text-xs font-semibold <?= str_contains(current_url(), 'admin/debts') ? 'bg-purple-600 text-white shadow-sm' : 'text-slate-700 hover:bg-slate-100' ?>">
+                            <div class="flex items-center gap-2.5">
+                                <span class="material-symbols-outlined text-[18px]">account_balance_wallet</span>
+                                <span>Hutang Piutang &amp; Aging</span>
+                            </div>
+                            <?php if (!empty($adminBadges['debts'])): ?>
+                                <span class="px-1.5 py-0.2 rounded-full bg-amber-500 text-white text-[10px] font-black"><?= (int)$adminBadges['debts'] ?></span>
+                            <?php endif; ?>
                         </a>
                         <a href="<?= base_url('admin/platform-revenue') ?>" class="flex items-center justify-between px-3 py-2 rounded-xl text-xs font-semibold <?= str_contains(current_url(), 'admin/platform-revenue') ? 'bg-purple-600 text-white shadow-sm' : 'text-slate-700 hover:bg-emerald-50 hover:text-emerald-800' ?>">
                             <div class="flex items-center gap-2.5">
@@ -135,27 +141,32 @@ $appName = get_system_setting('app_name', 'AkuAda');
                 <div class="pt-3 border-t border-slate-100">
                     <span class="text-[10px] font-bold uppercase tracking-wider text-slate-600 px-3">Kelola Ekosistem B2B</span>
                     <nav class="mt-1.5 space-y-1">
-                        <a href="<?= base_url('admin/vendors') ?>" class="flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-semibold <?= str_contains(current_url(), 'admin/vendors') ? 'bg-purple-600 text-white shadow-sm' : 'text-slate-700 hover:bg-slate-100' ?>">
-                            <span class="material-symbols-outlined text-[18px]">store</span> Verifikasi Mitra Vendor
+                        <a href="<?= base_url('admin/vendors') ?>" class="flex items-center justify-between px-3 py-2 rounded-xl text-xs font-semibold <?= str_contains(current_url(), 'admin/vendors') ? 'bg-purple-600 text-white shadow-sm' : 'text-slate-700 hover:bg-slate-100' ?>">
+                            <div class="flex items-center gap-2.5">
+                                <span class="material-symbols-outlined text-[18px]">store</span>
+                                <span>Verifikasi Mitra Vendor</span>
+                            </div>
+                            <?php if (!empty($adminBadges['vendors_pending'])): ?>
+                                <span class="px-1.5 py-0.2 rounded-full bg-amber-500 text-white text-[10px] font-black"><?= (int)$adminBadges['vendors_pending'] ?></span>
+                            <?php endif; ?>
                         </a>
-                        <a href="<?= base_url('admin/buyers') ?>" class="flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-semibold <?= str_contains(current_url(), 'admin/buyers') ? 'bg-purple-600 text-white shadow-sm' : 'text-slate-700 hover:bg-slate-100' ?>">
-                            <span class="material-symbols-outlined text-[18px]">corporate_fare</span> Buyer & Saldo Cashback
+                        <a href="<?= base_url('admin/buyers') ?>" class="flex items-center justify-between px-3 py-2 rounded-xl text-xs font-semibold <?= str_contains(current_url(), 'admin/buyers') ? 'bg-purple-600 text-white shadow-sm' : 'text-slate-700 hover:bg-slate-100' ?>">
+                            <div class="flex items-center gap-2.5">
+                                <span class="material-symbols-outlined text-[18px]">corporate_fare</span>
+                                <span>Buyer &amp; Saldo Cashback</span>
+                            </div>
+                            <?php if (!empty($adminBadges['buyers_pending'])): ?>
+                                <span class="px-1.5 py-0.2 rounded-full bg-amber-500 text-white text-[10px] font-black"><?= (int)$adminBadges['buyers_pending'] ?></span>
+                            <?php endif; ?>
                         </a>
                         <a href="<?= base_url('admin/buyer-withdrawals') ?>" class="flex items-center justify-between px-3 py-2 rounded-xl text-xs font-semibold <?= str_contains(current_url(), 'admin/buyer-withdrawals') ? 'bg-purple-600 text-white shadow-sm' : 'text-slate-700 hover:bg-slate-100' ?>">
                             <div class="flex items-center gap-2.5">
                                 <span class="material-symbols-outlined text-[18px]">savings</span>
                                 <span>Pencairan Cashback Buyer</span>
                             </div>
-                            <?php 
-                                try {
-                                    $pendingWdCount = (new \App\Models\BuyerWithdrawalModel())->where('status', 'pending')->countAllResults();
-                                    if ($pendingWdCount > 0): 
-                            ?>
-                                <span class="px-1.5 py-0.2 rounded-full bg-amber-500 text-white text-[10px] font-extrabold"><?= $pendingWdCount ?></span>
-                            <?php 
-                                    endif;
-                                } catch (\Throwable $e) {}
-                            ?>
+                            <?php if (!empty($adminBadges['withdrawals'])): ?>
+                                <span class="px-1.5 py-0.2 rounded-full bg-amber-500 text-white text-[10px] font-black"><?= (int)$adminBadges['withdrawals'] ?></span>
+                            <?php endif; ?>
                         </a>
                         <a href="<?= base_url('admin/products') ?>" class="flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-semibold <?= str_contains(current_url(), 'admin/products') ? 'bg-purple-600 text-white shadow-sm' : 'text-slate-700 hover:bg-slate-100' ?>">
                             <span class="material-symbols-outlined text-[18px]">inventory_2</span> Katalog & Master Barang
@@ -163,8 +174,14 @@ $appName = get_system_setting('app_name', 'AkuAda');
                         <a href="<?= base_url('admin/categories') ?>" class="flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-semibold <?= str_contains(current_url(), 'admin/categories') ? 'bg-purple-600 text-white shadow-sm' : 'text-slate-700 hover:bg-slate-100' ?>">
                             <span class="material-symbols-outlined text-[18px]">category</span> Master Kategori
                         </a>
-                        <a href="<?= base_url('admin/rfqs') ?>" class="flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-semibold <?= str_contains(current_url(), 'admin/rfqs') ? 'bg-purple-600 text-white shadow-sm' : 'text-slate-700 hover:bg-slate-100' ?>">
-                            <span class="material-symbols-outlined text-[18px]">request_quote</span> Pengawasan RFQ
+                        <a href="<?= base_url('admin/rfqs') ?>" class="flex items-center justify-between px-3 py-2 rounded-xl text-xs font-semibold <?= str_contains(current_url(), 'admin/rfqs') ? 'bg-purple-600 text-white shadow-sm' : 'text-slate-700 hover:bg-slate-100' ?>">
+                            <div class="flex items-center gap-2.5">
+                                <span class="material-symbols-outlined text-[18px]">request_quote</span>
+                                <span>Pengawasan RFQ</span>
+                            </div>
+                            <?php if (!empty($adminBadges['rfqs'])): ?>
+                                <span class="px-1.5 py-0.2 rounded-full bg-amber-500 text-white text-[10px] font-black"><?= (int)$adminBadges['rfqs'] ?></span>
+                            <?php endif; ?>
                         </a>
                     </nav>
                 </div>
