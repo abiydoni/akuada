@@ -178,20 +178,24 @@
 
                             <!-- Status Kredit TOP & Kuota Nota Per Perusahaan -->
                             <?php
+                                $globalDefaultLimit = (float)get_system_setting('default_credit_limit', 100000000);
+                                $globalMaxNotes     = get_max_unpaid_notes_limit();
                                 $topInfo = get_buyer_top_eligibility($b, 0);
                                 $bTopApproved = $topInfo['top_approved'];
                                 $bUnpaid = $topInfo['unpaid_notes'];
                                 $bMaxNotes = $topInfo['max_notes'];
                                 $bOverdue = $topInfo['overdue_count'];
                                 $bPaidCbd = $topInfo['paid_cbd_count'];
+                                $bCreditLimit = (float)$topInfo['credit_limit'];
+                                $bCreditUsed  = (float)$topInfo['credit_used'];
                                 $bQuotaOk = $bTopApproved && !$topInfo['has_overdue'] && ($bUnpaid < $bMaxNotes);
                                 $topModalPayload = [
                                     'id'                     => (int)$b['id'],
                                     'company_name'           => $b['company_name'] ?? '-',
                                     'is_verified'            => !empty($b['is_verified']),
                                     'top_approved'           => $bTopApproved,
-                                    'max_unpaid_notes'       => $bMaxNotes > 0 ? $bMaxNotes : 1,
-                                    'credit_limit_top'       => (float)($b['credit_limit_top'] ?? 10000000),
+                                    'max_unpaid_notes'       => ((int)($b['max_unpaid_notes'] ?? 0) > 0) ? (int)$b['max_unpaid_notes'] : $globalMaxNotes,
+                                    'credit_limit_top'       => ((float)($b['credit_limit_top'] ?? 0) > 0) ? (float)$b['credit_limit_top'] : $globalDefaultLimit,
                                     'paid_cbd_count'         => $bPaidCbd,
                                     'overdue_count'          => $bOverdue,
                                     'official_address'       => $topInfo['official_address'],
@@ -210,8 +214,13 @@
                                     <div class="font-extrabold text-sm mt-1 <?= $bQuotaOk ? 'text-emerald-700' : 'text-rose-700' ?>">
                                         <?= $bUnpaid ?> / <?= $bMaxNotes ?> Nota
                                     </div>
-                                    <?php if ($limit > 0): ?>
-                                        <div class="text-[10px] text-slate-500">Plafon: <strong class="text-slate-800"><?= format_rupiah($limit) ?></strong></div>
+                                    <?php if ($bCreditLimit > 0): ?>
+                                        <div class="text-[10px] text-slate-500">
+                                            Terpakai: <strong class="text-slate-700"><?= format_rupiah($bCreditUsed) ?></strong>
+                                        </div>
+                                        <div class="text-[10px] text-slate-500">
+                                            Plafon: <strong class="text-slate-800"><?= format_rupiah($bCreditLimit) ?></strong>
+                                        </div>
                                     <?php endif; ?>
                                     <div class="w-full bg-slate-100 rounded-full h-1.5 mt-1 overflow-hidden">
                                         <div class="<?= $bQuotaOk ? 'bg-purple-600' : 'bg-rose-600' ?> h-1.5 rounded-full" style="width: <?= $bMaxNotes > 0 ? min(100, round(($bUnpaid / $bMaxNotes) * 100)) : 0 ?>%"></div>
@@ -569,22 +578,22 @@
                     <?php endforeach; ?>
                 </div>
 
+                <?php
+                    $modalDefLimit = (float)get_system_setting('default_credit_limit', 100000000);
+                    $modalDefNotes = get_max_unpaid_notes_limit();
+                ?>
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
-                        <label class="block font-bold text-slate-800 mb-1">Batas Maksimal Nota TOP Aktif *</label>
-                        <select name="max_unpaid_notes" id="top_modal_max_notes" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white font-bold text-slate-900">
-                            <option value="1">1 Nota Aktif (Disarankan untuk Buyer TOP Pemula)</option>
-                            <option value="2">2 Nota Aktif (Menengah)</option>
-                            <option value="3">3 Nota Aktif (Korporat Teruji)</option>
-                            <option value="5">5 Nota Aktif (Enterprise Khusus)</option>
-                        </select>
-                        <p class="text-[10px] text-slate-500 mt-1">Mulai dari 1 nota dulu untuk membatasi risiko kredit awal.</p>
+                        <label class="block font-bold text-slate-800 mb-1">Batas Maksimal Nota TOP Aktif (Khusus Buyer Ini) *</label>
+                        <input type="number" name="max_unpaid_notes" id="top_modal_max_notes" min="1" max="20" step="1" required
+                               class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white font-mono font-bold text-slate-900">
+                        <p class="text-[10px] text-slate-500 mt-1">Default global sistem: <strong><?= $modalDefNotes ?> Nota</strong>. Bebas diatur (1–20 nota) sesuai rekam jejak buyer.</p>
                     </div>
                     <div>
-                        <label class="block font-bold text-slate-800 mb-1">Plafon Limit Kredit TOP (Rp) *</label>
-                        <input type="number" name="credit_limit_top" id="top_modal_credit_limit" min="0" step="500000" required
+                        <label class="block font-bold text-slate-800 mb-1">Plafon Limit Kredit TOP (Khusus Buyer Ini, Rp) *</label>
+                        <input type="number" name="credit_limit_top" id="top_modal_credit_limit" min="1000000" step="500000" required
                                class="w-full px-3.5 py-2.5 rounded-xl border border-purple-300 font-mono font-bold text-purple-900">
-                        <p class="text-[10px] text-slate-500 mt-1">Isi batas maksimal nominal yang sanggup ditanggung (mis. 10000000 = Rp 10 Juta).</p>
+                        <p class="text-[10px] text-slate-500 mt-1">Default global sistem: <strong><?= format_rupiah($modalDefLimit) ?></strong>. Bebas dinaikkan/diturunkan per perusahaan.</p>
                     </div>
                 </div>
 
@@ -636,8 +645,8 @@ function openTopApprovalModal(data) {
         ? '<span class="text-emerald-700">✓ Legalitas Terverifikasi</span>'
         : '<span class="text-rose-700">✕ Belum Verif Legalitas (Verif dulu)</span>';
 
-    document.getElementById('top_modal_max_notes').value = String(data.max_unpaid_notes || 1);
-    document.getElementById('top_modal_credit_limit').value = data.credit_limit_top || 10000000;
+    document.getElementById('top_modal_max_notes').value = String(data.max_unpaid_notes || <?= (int)get_max_unpaid_notes_limit() ?>);
+    document.getElementById('top_modal_credit_limit').value = data.credit_limit_top || <?= (float)get_system_setting('default_credit_limit', 100000000) ?>;
     document.getElementById('top_modal_notes').value = data.top_verification_notes || '';
 
     const savedChecks = Array.isArray(data.kyb_checklist) ? data.kyb_checklist : [];
