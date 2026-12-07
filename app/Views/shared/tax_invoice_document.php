@@ -20,12 +20,18 @@
 <body class="bg-slate-100 text-slate-900 py-8 px-4">
 <?php
 $appName       = get_system_setting('app_name', 'AkuAda');
-$companyEntity = get_system_setting('company_legal_name', 'PT AkuAda Solusi Pengadaan Indonesia');
-$companyNpwp   = get_system_setting('company_npwp', '01.334.556.8-091.000');
-$hqAddress     = get_system_setting('support_office_address', 'Gedung AkuAda Procurement Tower Lt. 18, Jl. Jend. Sudirman Kav. 52-53, Jakarta Selatan');
-$signerName    = get_system_setting('inv_akuada_signer_name', 'Dra. Maya Anggraini, Ak., CA.');
-$signerTitle   = get_system_setting('inv_akuada_signer_title', 'Finance & Treasury Director');
-$nsfp          = $order['tax_invoice_number'] ?: ('010.002-' . date('y', strtotime($order['created_at'])) . '.' . str_pad((string)($order['id'] + 48291000), 8, '0', STR_PAD_LEFT));
+$companyEntity = get_system_setting('inv_issuer_name') ?: $appName;
+$companyNpwp   = get_system_setting('inv_issuer_npwp') ?: '-';
+$hqAddress     = get_system_setting('inv_issuer_address')
+    ?: trim(get_system_setting('inv_issuer_address_1', '') . ', ' . get_system_setting('inv_issuer_address_2', ''), ', ')
+    ?: get_system_setting('office_address', '-');
+$signerName    = get_system_setting('inv_sign_name') ?: $companyEntity;
+$signerTitle   = get_system_setting('inv_sign_title') ?: get_system_setting('inv_sign_division', 'Finance & Treasury');
+$issuerCityRaw = trim((string)get_system_setting('inv_issuer_address_2', ''));
+$issuerCity    = preg_replace('/\s*\d{5}\s*$/', '', $issuerCityRaw);
+$issuerCity    = trim($issuerCity) ?: '';
+$nsfpPrefix    = get_system_setting('tax_nsfp_prefix', '010.002-' . date('y') . '.');
+$nsfp          = $order['tax_invoice_number'] ?: ($nsfpPrefix . str_pad((string)($order['id'] + 48291000), 8, '0', STR_PAD_LEFT));
 $taxRateLabel  = format_tax_rate(isset($order['ppn_rate']) ? (float)$order['ppn_rate'] : null);
 ?>
 
@@ -197,7 +203,7 @@ $taxRateLabel  = format_tax_rate(isset($order['ppn_rate']) ? (float)$order['ppn_
 
             <div class="text-center sm:text-right space-y-8 pr-2">
                 <div>
-                    <p class="font-semibold text-slate-700">Jakarta, <?= date('d F Y', strtotime($order['created_at'])) ?></p>
+                    <p class="font-semibold text-slate-700"><?= $issuerCity !== '' ? (esc($issuerCity) . ', ') : '' ?><?= date('d F Y', strtotime($order['created_at'])) ?></p>
                     <p class="text-[11px] text-slate-500">Pejabat Penandatangan e-Faktur Pajak,</p>
                 </div>
                 <div>

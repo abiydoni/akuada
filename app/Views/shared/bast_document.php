@@ -19,14 +19,25 @@
 </head>
 <body class="bg-slate-100 text-slate-800 py-8 px-4">
 <?php
-$appName       = get_system_setting('app_name', 'AkuAda');
-$companyEntity = get_system_setting('company_legal_name', 'PT AkuAda Solusi Pengadaan Indonesia');
-$hqAddress     = get_system_setting('support_office_address', 'Gedung AkuAda Procurement Tower Lt. 18, Jakarta Selatan');
-$hqPhone       = get_system_setting('support_phone', '(021) 5088-9900');
-$bastNo        = $order['bast_number'] ?: ('BAST/' . strtoupper($appName) . '/' . date('Ym', strtotime($order['created_at'])) . '/' . str_pad($order['id'], 4, '0', STR_PAD_LEFT));
-$doNo          = 'DO/' . date('Ym', strtotime($order['created_at'])) . '/' . str_pad($order['id'], 4, '0', STR_PAD_LEFT);
-$poNo          = $order['po_number'] ?? $order['order_number'];
-$isBastSigned  = in_array($order['order_status'], ['bast_signed', 'completed'], true);
+$appName        = get_system_setting('app_name', 'AkuAda');
+$issuerName     = get_system_setting('inv_issuer_name') ?: $appName;
+$issuerSubtitle = get_system_setting('inv_issuer_subtitle', 'Marketplace B2B & Solusi Pengadaan Terpadu');
+$issuerNpwp     = trim((string)get_system_setting('inv_issuer_npwp', ''));
+$hqAddress      = get_system_setting('inv_issuer_address')
+    ?: trim(get_system_setting('inv_issuer_address_1', '') . ', ' . get_system_setting('inv_issuer_address_2', ''), ', ')
+    ?: get_system_setting('office_address', '');
+$hqPhone        = get_system_setting('inv_billing_phone') ?: get_system_setting('contact_phone', '');
+$akuadaSigner   = get_system_setting('inv_sign_name') ?: $issuerName;
+$akuadaTitle    = get_system_setting('inv_sign_title') ?: get_system_setting('inv_sign_division', 'Operations & Fulfillment');
+$akuadaSealText = trim(get_system_setting('inv_seal_text', $appName) . ' · ' . get_system_setting('inv_seal_subtext', 'OFFICIAL SEAL'));
+$bastNo         = $order['bast_number'] ?: ('BAST/' . strtoupper($appName) . '/' . date('Ym', strtotime($order['created_at'])) . '/' . str_pad((string)$order['id'], 4, '0', STR_PAD_LEFT));
+$doNo           = 'DO/' . date('Ym', strtotime($order['created_at'])) . '/' . str_pad((string)$order['id'], 4, '0', STR_PAD_LEFT);
+$poNo           = $order['po_number'] ?? $order['order_number'];
+$isBastSigned   = in_array($order['order_status'], ['bast_signed', 'completed'], true);
+
+$viewerRoleBast = session('user_role') ?: (session('role') ?: 'customer');
+$isVendorView   = ($viewerRoleBast === 'vendor');
+$isAdminView    = ($viewerRoleBast === 'admin');
 
 // Token & QR Code untuk Akses HP Driver Pengirim
 $deliveryToken = $order['delivery_token'] ?? '';
@@ -48,6 +59,15 @@ $qrCodeDriverUrl = 'https://api.qrserver.com/v1/create-qr-code/?size=180x180&dat
             <p>
                 <strong>DOKUMEN DRAFT (TAHAP PO):</strong> Pesanan ini masih dalam tahap Purchase Order (PO) dan menunggu proses pengiriman oleh vendor. Dokumen Surat Jalan dan BAST resmi baru berlaku sah secara hukum setelah fisik barang diberangkatkan dan serah terima diperiksa di lokasi pembeli.
             </p>
+        </div>
+    <?php endif; ?>
+
+    <?php if ($isAdminView && !empty($order['vendor_name'])): ?>
+        <div class="max-w-4xl mx-auto mb-3 px-4 py-2.5 rounded-2xl bg-slate-800 text-slate-100 text-[11px] flex flex-wrap items-center justify-between gap-2 no-print shadow-xs">
+            <div class="flex items-center gap-2">
+                <span class="material-symbols-outlined text-amber-400 text-[16px]">admin_panel_settings</span>
+                <span><strong>Catatan Internal Admin (Tidak Tercetak di PDF):</strong> Mitra Vendor Pemenuhan adalah <strong class="text-amber-300"><?= esc($order['vendor_name']) ?></strong><?= !empty($order['vendor_pic']) ? ' (PIC: ' . esc($order['vendor_pic']) . ')' : '' ?>. Identitas vendor otomatis disembunyikan pada lembar BAST ini (Anti-Bypass).</span>
+            </div>
         </div>
     <?php endif; ?>
 
@@ -84,22 +104,26 @@ $qrCodeDriverUrl = 'https://api.qrserver.com/v1/create-qr-code/?size=180x180&dat
         <div class="flex flex-col sm:flex-row justify-between items-start gap-4 pb-6 border-b-2 border-slate-900">
             <div class="space-y-1">
                 <div class="flex items-center gap-2.5">
-                    <img src="<?= base_url('apple-touch-icon.png') ?>" alt="AkuAda" class="w-10 h-10 rounded-xl object-contain shadow-sm">
+                    <img src="<?= base_url('apple-touch-icon.png') ?>" alt="<?= esc($appName) ?>" class="w-10 h-10 rounded-xl object-contain shadow-sm">
                     <div>
                         <span class="text-xl font-black text-slate-900 tracking-tight font-sans">
-                            <span class="text-purple-700">Aku</span><span class="text-blue-600">Ada</span><span class="text-pink-600 font-black">.</span>
+                            <?php if (strtolower($appName) === 'akuada'): ?>
+                                <span class="text-purple-700">Aku</span><span class="text-blue-600">Ada</span><span class="text-pink-600 font-black">.</span>
+                            <?php else: ?>
+                                <span class="text-purple-700"><?= esc($appName) ?></span><span class="text-pink-600 font-black">.</span>
+                            <?php endif; ?>
                         </span>
-                        <span class="block text-[10px] uppercase font-extrabold text-purple-700 tracking-wider"><?= esc($companyEntity) ?></span>
+                        <span class="block text-[10px] uppercase font-extrabold text-purple-700 tracking-wider"><?= esc($issuerName) ?> — <?= esc($issuerSubtitle) ?></span>
                     </div>
                 </div>
                 <p class="text-[11px] text-slate-500 max-w-md pt-1">
-                    <?= esc($hqAddress) ?> | Telp: <?= esc($hqPhone) ?>
+                    <?= esc($hqAddress ?: '-') ?><?= $hqPhone !== '' ? (' | Telp: ' . esc($hqPhone)) : '' ?>
                 </p>
             </div>
 
             <div class="flex items-start sm:items-center gap-3.5 self-stretch sm:self-auto justify-between sm:justify-end">
                 <div class="text-left sm:text-right space-y-1">
-                    <span class="px-2.5 py-0.5 rounded bg-slate-900 text-white text-[10px] font-extrabold uppercase tracking-widest">Berita Acara Serah Terima & Surat Jalan</span>
+                    <span class="inline-block whitespace-nowrap px-2.5 py-0.5 rounded bg-slate-900 text-white text-[10px] font-extrabold uppercase tracking-wider">Berita Acara Serah Terima &amp; Surat Jalan</span>
                     <h1 class="text-base sm:text-lg font-black font-mono text-purple-950 pt-0.5"><?= esc($bastNo) ?></h1>
                     <p class="text-[11px] font-mono text-slate-500">No. Surat Jalan: <strong><?= esc($doNo) ?></strong></p>
                     <p class="text-[11px] font-mono text-slate-500">Ref. Purchase Order: <strong><?= esc($poNo) ?></strong></p>
@@ -115,48 +139,80 @@ $qrCodeDriverUrl = 'https://api.qrserver.com/v1/create-qr-code/?size=180x180&dat
 
         <!-- Pernyataan Pembuka BAST -->
         <div class="bg-slate-50 p-4 rounded-2xl border border-slate-200 text-xs leading-relaxed text-slate-700">
-            Pada hari ini, tanggal <strong><?= date('d F Y', strtotime($order['updated_at'] ?? $order['created_at'])) ?></strong>, bertempat di lokasi gudang/kantor penerima, yang bertanda tangan di bawah ini telah melaksanakan pemeriksaan fisik, uji fungsi/spesifikasi (Quality Control), serta serah terima barang pengadaan korporat berdasarkan Surat Pesanan (Purchase Order) Nomor <strong class="font-mono text-purple-800"><?= esc($poNo) ?></strong> antara:
+            Pada hari ini, tanggal <strong><?= date('d F Y', strtotime($order['delivered_at'] ?? $order['updated_at'] ?? $order['created_at'])) ?></strong>, bertempat di lokasi gudang/kantor penerima, yang bertanda tangan di bawah ini telah melaksanakan pemeriksaan fisik, uji fungsi/spesifikasi (Quality Control), serta serah terima barang pengadaan korporat berdasarkan Surat Pesanan (Purchase Order) Nomor <strong class="font-mono text-purple-800"><?= esc($poNo) ?></strong> antara:
         </div>
 
         <?php
-            $viewerRoleBast = session('user_role') ?: (session('role') ?: 'customer');
-            $maskVendorInBast = ($viewerRoleBast !== 'admin' && $viewerRoleBast !== 'vendor');
-            $maskBuyerInBast  = ($viewerRoleBast === 'vendor');
+            // Anti-Bypass 2 Arah & 100% Data dari Tabel (system_settings, orders, companies):
+            // - Tampilan Buyer / Admin (Dokumen Resmi ke Pembeli): PIHAK PERTAMA = AkuAda (dari system_settings), PIHAK KEDUA = Buyer (dari companies/orders). Identitas Vendor 0% tampil.
+            // - Tampilan Vendor: PIHAK PERTAMA = Vendor (dari companies), PIHAK KEDUA = AkuAda (mewakili titik pengiriman Buyer yang disamarkan).
+            if ($isVendorView) {
+                $pihak1Name  = $order['vendor_name'] ?? '-';
+                $pihak1Npwp  = !empty($order['vendor_npwp']) ? $order['vendor_npwp'] : '-';
+                $pihak1Addr  = trim(($order['vendor_address'] ?? '') . (!empty($order['vendor_city']) ? ', ' . $order['vendor_city'] : ''), ', ') ?: '-';
+                $pihak1Pic   = $order['vendor_pic'] ?: '-';
+                $pihak1Phone = $order['vendor_phone'] ?: '-';
+                $pihak1Title = get_system_setting('inv_vendor_default_title', 'Head of Corporate Sales');
 
-            $bastVendorName  = $maskVendorInBast ? get_company_masked_name($order['vendor_company_id'] ?? 0, 'vendor') : ($order['vendor_name'] ?? 'Mitra Supplier');
-            $bastVendorNpwp  = $maskVendorInBast ? 'Terverifikasi Resmi AkuAda (Dilindungi)' : ($order['vendor_npwp'] ?? '-');
-            $bastVendorAddr  = $maskVendorInBast ? ('Hub Pengiriman ' . ($order['vendor_city'] ?? 'Indonesia') . ' (via AkuAda)') : (($order['vendor_address'] ?? '-') . ', ' . ($order['vendor_city'] ?? ''));
-            $bastVendorPic   = $maskVendorInBast ? mask_vendor_pic($order['vendor_company_id'] ?? 0) : ($order['vendor_pic'] ?? 'Head of Logistics & Fulfillment');
-            $bastVendorPhone = $maskVendorInBast ? 'Live Chat PO AkuAda' : ($order['vendor_phone'] ?? '-');
+                $pihak2Name  = $issuerName . ' (c.q. ' . get_company_masked_name((int)($order['customer_company_id'] ?? 0), 'buyer') . ')';
+                $pihak2Npwp  = $issuerNpwp !== '' ? $issuerNpwp : '-';
+                $pihak2Addr  = $order['shipping_address'] ?: ($order['buyer_address'] ?: '-');
+                $pihak2Pic   = !empty($order['recipient_name']) ? $order['recipient_name'] : mask_buyer_pic((int)($order['customer_company_id'] ?? 0));
+                $pihak2Phone = !empty($order['recipient_phone']) ? $order['recipient_phone'] : ($hqPhone ?: '-');
+                $pihak2Title = get_system_setting('inv_buyer_default_title', 'Senior Procurement Manager');
+            } else {
+                $pihak1Name  = $issuerName;
+                $pihak1Npwp  = $issuerNpwp !== '' ? $issuerNpwp : '-';
+                $pihak1Addr  = $hqAddress ?: '-';
+                $pihak1Pic   = $akuadaSigner;
+                $pihak1Phone = $hqPhone ?: '-';
+                $pihak1Title = $akuadaTitle;
 
-            $bastBuyerName  = $maskBuyerInBast ? get_company_masked_name($order['customer_company_id'] ?? 0, 'buyer') : ($order['buyer_name'] ?? 'Corporate Buyer');
-            $bastBuyerNpwp  = $maskBuyerInBast ? 'Terverifikasi Resmi AkuAda (Dilindungi)' : ($order['buyer_npwp'] ?? '-');
-            $bastBuyerPic   = $maskBuyerInBast ? mask_buyer_pic($order['customer_company_id'] ?? 0) : ($order['buyer_pic'] ?? 'Procurement & Receiving Manager');
-            $bastBuyerPhone = $maskBuyerInBast ? 'Live Chat PO AkuAda' : ($order['buyer_phone'] ?? '-');
+                $pihak2Name  = $order['buyer_name'] ?? '-';
+                $pihak2Npwp  = !empty($order['buyer_npwp']) ? $order['buyer_npwp'] : '-';
+                $pihak2Addr  = $order['shipping_address'] ?: ($order['buyer_address'] ?: '-');
+                $pihak2Pic   = !empty($order['bast_signed_by'])
+                    ? $order['bast_signed_by']
+                    : (!empty($order['recipient_name']) ? $order['recipient_name'] : ($order['buyer_pic'] ?? '-'));
+                $pihak2Phone = !empty($order['recipient_phone']) ? $order['recipient_phone'] : ($order['buyer_phone'] ?? '-');
+                $pihak2Title = get_system_setting('inv_buyer_default_title', 'Senior Procurement Manager');
+            }
+
+            $isExpeditionDoc = (($order['delivery_method'] ?? '') === 'expedition') || !empty($order['tracking_number']);
+            $courierOrgLabel = $isExpeditionDoc
+                ? ($order['courier_name'] ?: 'Ekspedisi / Logistik Kargo')
+                : ('Armada Logistik ' . $appName);
+            $courierPersonName = $isExpeditionDoc
+                ? (!empty($order['delivered_by_name']) ? $order['delivered_by_name'] : ('Kurir ' . ($order['courier_name'] ?: 'Ekspedisi')))
+                : (!empty($order['delivered_by_name']) ? $order['delivered_by_name'] : (!empty($order['driver_name']) ? $order['driver_name'] : '( Nama Pengirim / Kurir )'));
+            $courierSubInfo = $isExpeditionDoc
+                ? trim((!empty($order['expedition_service']) ? $order['expedition_service'] : 'Ekspedisi') . (!empty($order['tracking_number']) ? ' · Resi: ' . $order['tracking_number'] : ''))
+                : (!empty($order['vehicle_plate']) ? ('Armada · Plat: ' . $order['vehicle_plate']) : 'Pengiriman Armada Langsung');
         ?>
         <!-- Identitas Pihak Pertama & Pihak Kedua -->
         <div class="grid grid-cols-1 md:grid-cols-2 gap-6 text-xs">
             <div class="p-4 rounded-2xl border border-blue-200 bg-blue-50/40 space-y-1.5">
-                <span class="text-[10px] font-extrabold uppercase tracking-wider text-blue-800 block">PIHAK PERTAMA (PENYEDIA / PENGIRIM BARANG):</span>
-                <h3 class="text-sm font-black text-slate-900"><?= esc($bastVendorName) ?></h3>
-                <p class="text-slate-600">NPWP Badan: <strong class="font-mono"><?= esc($bastVendorNpwp) ?></strong></p>
-                <p class="text-slate-600">Alamat Asal: <?= esc($bastVendorAddr) ?></p>
-                <p class="text-slate-600">Penanggung Jawab: <strong><?= esc($bastVendorPic) ?></strong> (<?= esc($bastVendorPhone) ?>)</p>
+                <span class="text-[10px] font-extrabold uppercase tracking-wider text-blue-800 block">PIHAK PERTAMA (PENYEDIA RESMI):</span>
+                <h3 class="text-sm font-black text-slate-900"><?= esc($pihak1Name) ?></h3>
+                <?php if ($pihak1Npwp !== '-'): ?>
+                    <p class="text-slate-600">NPWP Badan: <strong class="font-mono"><?= esc($pihak1Npwp) ?></strong></p>
+                <?php endif; ?>
+                <p class="text-slate-600">Alamat: <?= esc($pihak1Addr) ?></p>
+                <p class="text-slate-600">Penanggung Jawab: <strong><?= esc($pihak1Pic) ?></strong><?= $pihak1Phone !== '-' ? (' (' . esc($pihak1Phone) . ')') : '' ?></p>
             </div>
 
             <div class="p-4 rounded-2xl border border-purple-200 bg-purple-50/40 space-y-1.5">
                 <span class="text-[10px] font-extrabold uppercase tracking-wider text-purple-800 block">PIHAK KEDUA (PEMBELI / PENERIMA BARANG):</span>
-                <h3 class="text-sm font-black text-slate-900"><?= esc($bastBuyerName) ?></h3>
-                <p class="text-slate-600">NPWP Badan: <strong class="font-mono"><?= esc($bastBuyerNpwp) ?></strong></p>
-                <p class="text-slate-600">Alamat Serah Terima: <strong><?= esc($order['shipping_address'] ?: $order['buyer_address']) ?></strong></p>
-                <p class="text-slate-600">PIC Penerima: <strong><?= esc($bastBuyerPic) ?></strong> (<?= esc($bastBuyerPhone) ?>)</p>
+                <h3 class="text-sm font-black text-slate-900"><?= esc($pihak2Name) ?></h3>
+                <?php if ($pihak2Npwp !== '-'): ?>
+                    <p class="text-slate-600">NPWP Badan: <strong class="font-mono"><?= esc($pihak2Npwp) ?></strong></p>
+                <?php endif; ?>
+                <p class="text-slate-600">Alamat Serah Terima: <strong><?= esc($pihak2Addr) ?></strong></p>
+                <p class="text-slate-600">PIC Penerima: <strong><?= esc($pihak2Pic) ?></strong><?= $pihak2Phone !== '-' ? (' (' . esc($pihak2Phone) . ')') : '' ?></p>
             </div>
         </div>
 
         <!-- Rincian Metode & Jalur Pengiriman -->
-        <?php 
-            $isExpeditionDoc = (($order['delivery_method'] ?? '') === 'expedition') || !empty($order['tracking_number']);
-        ?>
         <div class="px-4 py-2.5 rounded-xl border border-slate-200 bg-slate-50 flex flex-wrap items-center justify-between gap-3 text-xs">
             <div class="flex items-center gap-2">
                 <span class="material-symbols-outlined text-[18px] text-purple-700">local_shipping</span>
@@ -164,7 +220,7 @@ $qrCodeDriverUrl = 'https://api.qrserver.com/v1/create-qr-code/?size=180x180&dat
                     <?php if ($isExpeditionDoc): ?>
                         Ekspedisi / Logistik Kargo: <strong class="text-slate-900"><?= esc($order['courier_name'] ?: 'Ekspedisi') ?></strong> <?= !empty($order['expedition_service']) ? '('.esc($order['expedition_service']).')' : '' ?>
                     <?php else: ?>
-                        Armada Vendor Sendiri (Driver: <strong class="text-slate-900"><?= esc($order['driver_name'] ?: '-') ?></strong> | Plat: <strong class="font-mono"><?= esc($order['vehicle_plate'] ?: '-') ?></strong>)
+                        Armada Logistik <?= esc($appName) ?> (Driver: <strong class="text-slate-900"><?= esc($order['driver_name'] ?: '-') ?></strong> | Plat: <strong class="font-mono"><?= esc($order['vehicle_plate'] ?: '-') ?></strong>)
                     <?php endif; ?>
                 </span>
             </div>
@@ -220,49 +276,61 @@ $qrCodeDriverUrl = 'https://api.qrserver.com/v1/create-qr-code/?size=180x180&dat
             </ol>
         </div>
 
-        <!-- 3 Kolom Tanda Tangan Resmi -->
+        <!-- 3 Kolom Tanda Tangan Resmi (Opsi B: Penyedia · Pengirim/Ekspedisi · Penerima) -->
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-5 pt-4 text-xs text-center">
-            <div class="border border-slate-200 rounded-2xl p-4 flex flex-col justify-between min-h-[165px]">
+            <!-- Kolom 1: PIHAK PERTAMA (Penyedia Resmi — AkuAda dari system_settings) -->
+            <div class="border border-slate-200 rounded-2xl p-4 flex flex-col justify-between min-h-[175px]">
                 <div>
                     <span class="text-[10px] font-bold uppercase text-slate-400 block">Diserahkan Oleh (PIHAK PERTAMA)</span>
-                    <strong class="text-slate-800 text-[11px] block mt-0.5"><?= esc($bastVendorName) ?></strong>
+                    <strong class="text-slate-800 text-[11px] block mt-0.5"><?= esc($pihak1Name) ?></strong>
                 </div>
                 <div class="my-3 flex items-center justify-center">
-                    <span class="px-2.5 py-1 rounded-lg bg-blue-50 text-blue-700 border border-blue-200 font-mono text-[10px] font-bold">
-                        SURAT JALAN TERVERIFIKASI
+                    <span class="px-2.5 py-1 rounded-lg bg-purple-50 text-purple-800 border border-purple-200 font-mono text-[10px] font-bold uppercase">
+                        <?= esc($isVendorView ? 'SURAT JALAN TERVERIFIKASI' : $akuadaSealText) ?>
                     </span>
                 </div>
                 <div>
-                    <strong class="underline text-slate-900 block"><?= esc($bastVendorPic) ?></strong>
-                    <span class="text-[10px] text-slate-500"><?= esc(get_system_setting('inv_vendor_default_title', 'Head of Corporate Sales')) ?></span>
+                    <strong class="underline text-slate-900 block"><?= esc($pihak1Pic) ?></strong>
+                    <span class="text-[10px] text-slate-500"><?= esc($pihak1Title) ?></span>
                 </div>
             </div>
 
-            <div class="border border-slate-200 rounded-2xl p-4 flex flex-col justify-between min-h-[165px]">
+            <!-- Kolom 2: PENGIRIM / KURIR / EKSPEDISI (Dari tabel orders) -->
+            <div class="border border-blue-200 bg-blue-50/20 rounded-2xl p-4 flex flex-col justify-between min-h-[175px]">
                 <div>
-                    <span class="text-[10px] font-bold uppercase text-slate-400 block">Mengetahui / Verifikator Escrow</span>
-                    <strong class="text-slate-800 text-[11px] block mt-0.5"><?= esc($companyEntity) ?></strong>
+                    <span class="text-[10px] font-bold uppercase text-blue-700 block">Pengirim / Kurir / Ekspedisi</span>
+                    <strong class="text-slate-800 text-[11px] block mt-0.5"><?= esc($courierOrgLabel) ?></strong>
                 </div>
-                <div class="my-3 flex items-center justify-center">
-                    <span class="px-2.5 py-1 rounded-lg bg-purple-50 text-purple-700 border border-purple-200 font-mono text-[10px] font-bold">
-                        <?= esc(get_system_setting('inv_akuada_seal_text', 'AKUADA OFFICIAL SEAL')) ?>
-                    </span>
+                <div class="my-3 flex flex-col items-center justify-center gap-1">
+                    <?php if (!empty($order['delivered_at']) || in_array($order['order_status'], ['delivered', 'bast_signed', 'completed'], true)): ?>
+                        <span class="px-2.5 py-1 rounded-lg bg-blue-100 text-blue-800 border border-blue-200 font-mono text-[10px] font-bold">
+                            ✓ TELAH DISERAHKAN
+                        </span>
+                        <?php if (!empty($order['delivered_at'])): ?>
+                            <span class="text-[9px] text-slate-500 font-mono"><?= date('d M Y, H:i', strtotime($order['delivered_at'])) ?> WIB</span>
+                        <?php endif; ?>
+                    <?php else: ?>
+                        <span class="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-500 border border-dashed border-slate-300 font-mono text-[9.5px] font-semibold">
+                            Paraf / Cap Kurir Pengantar
+                        </span>
+                    <?php endif; ?>
                 </div>
                 <div>
-                    <strong class="underline text-slate-900 block"><?= esc(get_system_setting('inv_akuada_signer_name', 'Dra. Maya Anggraini, Ak., CA.')) ?></strong>
-                    <span class="text-[10px] text-slate-500">Quality & Fulfillment Assurance</span>
+                    <strong class="underline text-slate-900 block"><?= esc($courierPersonName) ?></strong>
+                    <span class="text-[10px] text-slate-500"><?= esc($courierSubInfo) ?></span>
                 </div>
             </div>
 
-            <div class="border-2 <?= $isBastSigned ? 'border-emerald-300 bg-emerald-50/20' : 'border-amber-300 bg-amber-50/20' ?> rounded-2xl p-4 flex flex-col justify-between min-h-[165px]">
+            <!-- Kolom 3: PIHAK KEDUA (Penerima Barang — Buyer dari companies/orders) -->
+            <div class="border-2 <?= $isBastSigned ? 'border-emerald-300 bg-emerald-50/20' : 'border-amber-300 bg-amber-50/20' ?> rounded-2xl p-4 flex flex-col justify-between min-h-[175px]">
                 <div>
-                    <span class="text-[10px] font-bold uppercase text-purple-800 block">Diterima & Disahkan (PIHAK KEDUA)</span>
-                    <strong class="text-slate-800 text-[11px] block mt-0.5"><?= esc($bastBuyerName) ?></strong>
+                    <span class="text-[10px] font-bold uppercase text-purple-800 block">Diterima &amp; Disahkan (PIHAK KEDUA)</span>
+                    <strong class="text-slate-800 text-[11px] block mt-0.5"><?= esc($pihak2Name) ?></strong>
                 </div>
                 <div class="my-3 flex items-center justify-center">
                     <?php if ($isBastSigned): ?>
                         <div class="px-3 py-1.5 rounded-xl bg-emerald-100 text-emerald-800 border border-emerald-300 font-extrabold text-[10px] uppercase tracking-wider">
-                            ✓ BAST SAH & TERVERIFIKASI DIGITAL
+                            ✓ BAST SAH &amp; TERVERIFIKASI DIGITAL
                         </div>
                     <?php else: ?>
                         <div class="px-3 py-1.5 rounded-xl bg-amber-100 text-amber-800 border border-amber-300 font-bold text-[10px] uppercase">
@@ -271,8 +339,8 @@ $qrCodeDriverUrl = 'https://api.qrserver.com/v1/create-qr-code/?size=180x180&dat
                     <?php endif; ?>
                 </div>
                 <div>
-                    <strong class="underline text-slate-900 block"><?= esc($bastBuyerPic) ?></strong>
-                    <span class="text-[10px] text-slate-500"><?= esc(get_system_setting('inv_buyer_default_title', 'Senior Procurement Manager')) ?></span>
+                    <strong class="underline text-slate-900 block"><?= esc($pihak2Pic) ?></strong>
+                    <span class="text-[10px] text-slate-500"><?= esc($pihak2Title) ?></span>
                 </div>
             </div>
         </div>
