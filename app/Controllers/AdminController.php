@@ -812,7 +812,8 @@ class AdminController extends BaseController
         $nibPath    = $this->saveUploadedFile('nib_file', 'nib', $slug);
         $deedPath   = $this->saveUploadedFile('deed_file', 'akta', $slug);
         $idCardPath = $this->saveUploadedFile('id_card_file', 'ktp', $slug);
-        $sppkpPath  = $this->saveUploadedFile('sppkp_file', 'sppkp', $slug);
+        $sppkpPath     = $this->saveUploadedFile('sppkp_file', 'sppkp', $slug);
+        $surveyPksPath = $this->saveUploadedFile('survey_pks_file', 'survei_pks', $slug);
 
         $now = date('Y-m-d H:i:s');
 
@@ -844,6 +845,7 @@ class AdminController extends BaseController
             'deed_file'        => $deedPath,
             'id_card_file'     => $idCardPath,
             'sppkp_file'       => $sppkpPath,
+            'survey_pks_file'  => $surveyPksPath,
             'created_at'       => $now,
             'updated_at'       => $now,
         ]);
@@ -961,7 +963,8 @@ class AdminController extends BaseController
         $nibPath    = $this->saveUploadedFile('nib_file', 'nib', $slug) ?: ($buyer['nib_file'] ?? null);
         $deedPath   = $this->saveUploadedFile('deed_file', 'akta', $slug) ?: ($buyer['deed_file'] ?? null);
         $idCardPath = $this->saveUploadedFile('id_card_file', 'ktp', $slug) ?: ($buyer['id_card_file'] ?? null);
-        $sppkpPath  = $this->saveUploadedFile('sppkp_file', 'sppkp', $slug) ?: ($buyer['sppkp_file'] ?? null);
+        $sppkpPath     = $this->saveUploadedFile('sppkp_file', 'sppkp', $slug) ?: ($buyer['sppkp_file'] ?? null);
+        $surveyPksPath = $this->saveUploadedFile('survey_pks_file', 'survei_pks', $slug) ?: ($buyer['survey_pks_file'] ?? null);
 
         $now = date('Y-m-d H:i:s');
 
@@ -988,6 +991,7 @@ class AdminController extends BaseController
             'deed_file'        => $deedPath,
             'id_card_file'     => $idCardPath,
             'sppkp_file'       => $sppkpPath,
+            'survey_pks_file'  => $surveyPksPath,
             'updated_at'       => $now,
         ]);
 

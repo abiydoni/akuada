@@ -39,7 +39,7 @@ class DocumentController extends BaseController
                 // Cek apakah kolom file pada perusahaan buyer ini memang merujuk ke dokumen ini (mis. dokumen pendaftaran awal)
                 $company = $companyId > 0 ? (new CompanyModel())->find($companyId) : null;
                 $docFields = [
-                    'npwp_file', 'nib_file', 'deed_file', 'id_card_file', 'sppkp_file',
+                    'npwp_file', 'nib_file', 'deed_file', 'id_card_file', 'sppkp_file', 'survey_pks_file',
                     'power_of_attorney_file', 'director_ktp_file', 'pic_selfie_file',
                 ];
                 $ownsDoc = false;

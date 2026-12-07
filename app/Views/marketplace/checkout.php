@@ -47,9 +47,13 @@ $creditShortfall    = max(0, $grandTotal - $availableCredit);
                             <span class="material-symbols-outlined text-purple-600">domain</span>
                             <h2 class="text-sm font-bold text-slate-800">1. Identitas Perusahaan Pembeli (Corporate Buyer)</h2>
                         </div>
-                        <?php if (!empty($hasCompany) && !empty($isVerified)): ?>
+                        <?php if (!empty($hasCompany) && !empty($isVerified) && !empty($isTopApproved)): ?>
                             <span class="px-2.5 py-0.5 rounded bg-emerald-100 text-emerald-800 font-bold text-[10px] flex items-center gap-1">
-                                <span class="material-symbols-outlined text-[14px]">verified</span> Terverifikasi & Fasilitas Kredit Aktif
+                                <span class="material-symbols-outlined text-[14px]">verified</span> Terverifikasi &amp; Fasilitas Kredit TOP Aktif
+                            </span>
+                        <?php elseif (!empty($hasCompany) && !empty($isVerified)): ?>
+                            <span class="px-2.5 py-0.5 rounded bg-indigo-100 text-indigo-800 font-bold text-[10px] flex items-center gap-1">
+                                <span class="material-symbols-outlined text-[14px]">verified</span> Legalitas Terverifikasi (Mode Tunai / VA)
                             </span>
                         <?php elseif (!empty($hasCompany) && empty($isVerified)): ?>
                             <span class="px-2.5 py-0.5 rounded bg-amber-100 text-amber-800 font-bold text-[10px] flex items-center gap-1">
@@ -74,7 +78,7 @@ $creditShortfall    = max(0, $grandTotal - $availableCredit);
                                     </p>
                                     <p class="text-amber-800 leading-relaxed font-medium">
                                         &bull; <strong>Tetap Bisa Bertransaksi:</strong> Anda dapat melanjutkan transaksi penerbitan PO ini menggunakan metode pembayaran <strong>Corporate Virtual Account (Non-Kredit)</strong>.<br>
-                                        &bull; <strong>Fasilitas Kredit Tempo (TOP 14–90 Hari):</strong> Akan langsung aktif otomatis segera setelah Superadmin AkuAda menyetujui verifikasi legalitas perusahaan Anda.
+                                        &bull; <strong>Fasilitas Kredit Tempo (TOP <?= $minTopDays ?>–<?= $maxTopDays ?> Hari):</strong> Dapat diaktifkan khusus oleh Admin AkuAda setelah verifikasi legalitas &amp; kunjungan langsung (survei on-site) ke perusahaan Anda.
                                     </p>
                                 </div>
                             </div>

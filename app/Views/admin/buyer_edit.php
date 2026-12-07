@@ -274,7 +274,7 @@
                 </div>
 
                 <!-- SPPKP File -->
-                <div class="p-3.5 rounded-xl border border-slate-200 bg-slate-50 space-y-1.5 md:col-span-2">
+                <div class="p-3.5 rounded-xl border border-slate-200 bg-slate-50 space-y-1.5">
                     <div class="flex items-center justify-between">
                         <label class="font-bold text-slate-800">Surat Pengukuhan Pengusaha Kena Pajak (SPPKP - Opsional):</label>
                         <?php if (!empty($buyer['sppkp_file'])): ?>
@@ -284,6 +284,20 @@
                         <?php endif; ?>
                     </div>
                     <input type="file" name="sppkp_file" accept=".pdf,.jpg,.jpeg,.png" class="w-full text-xs">
+                </div>
+
+                <!-- Foto Survei Kunjungan & PKS Fisik Bermeterai -->
+                <div class="p-3.5 rounded-xl border border-purple-200 bg-purple-50/50 space-y-1.5">
+                    <div class="flex items-center justify-between">
+                        <label class="font-bold text-purple-950">Foto Survei Kunjungan / Scan PKS Fisik Bermeterai:</label>
+                        <?php if (!empty($buyer['survey_pks_file'])): ?>
+                            <a href="<?= base_url($buyer['survey_pks_file']) ?>" target="_blank" class="text-purple-700 font-bold hover:underline flex items-center gap-0.5 text-[10px]">
+                                <span class="material-symbols-outlined text-[13px]">visibility</span> Lihat Arsip
+                            </a>
+                        <?php endif; ?>
+                    </div>
+                    <input type="file" name="survey_pks_file" accept=".pdf,.jpg,.jpeg,.png,.webp" class="w-full text-xs">
+                    <p class="text-[10px] text-purple-700/80">Arsip internal bukti kunjungan lapangan (foto kantor/plang PT) atau scan PKS pembukaan kredit TOP.</p>
                 </div>
             </div>
         </div>

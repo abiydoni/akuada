@@ -15,7 +15,7 @@ class CompanyModel extends Model
         'credit_limit_top', 'credit_used_top', 'cashback_balance', 'cashback_rate', 'commission_rate', 'is_verified',
         'top_approved', 'max_unpaid_notes', 'top_approved_at', 'top_approved_by',
         'top_kyb_checklist', 'top_verification_notes',
-        'npwp_file', 'nib_file', 'deed_file', 'id_card_file', 'sppkp_file',
+        'npwp_file', 'nib_file', 'deed_file', 'id_card_file', 'sppkp_file', 'survey_pks_file',
         'power_of_attorney_file', 'director_ktp_file', 'pic_selfie_file',
     ];
     protected $useTimestamps = true;
@@ -56,6 +56,9 @@ class CompanyModel extends Model
             }
             if (!$this->db->fieldExists('top_verification_notes', 'companies')) {
                 $alter[] = "ADD COLUMN `top_verification_notes` TEXT NULL DEFAULT NULL";
+            }
+            if (!$this->db->fieldExists('survey_pks_file', 'companies')) {
+                $alter[] = "ADD COLUMN `survey_pks_file` VARCHAR(255) NULL DEFAULT NULL AFTER `sppkp_file`";
             }
             if (!$this->db->fieldExists('power_of_attorney_file', 'companies')) {
                 $alter[] = "ADD COLUMN `power_of_attorney_file` VARCHAR(255) NULL DEFAULT NULL";

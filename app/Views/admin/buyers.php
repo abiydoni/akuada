@@ -113,7 +113,8 @@
                                                 + (!empty($b['nib_file']) ? 1 : 0)
                                                 + (!empty($b['deed_file']) ? 1 : 0)
                                                 + (!empty($b['id_card_file']) ? 1 : 0)
-                                                + (!empty($b['sppkp_file']) ? 1 : 0);
+                                                + (!empty($b['sppkp_file']) ? 1 : 0)
+                                                + (!empty($b['survey_pks_file']) ? 1 : 0);
                                             $docsPayload = [
                                                 'company_name'           => $b['company_name'] ?? '-',
                                                 'is_verified'            => !empty($b['is_verified']),
@@ -123,6 +124,7 @@
                                                 'deed_file'              => $b['deed_file'] ?? '',
                                                 'id_card_file'           => $b['id_card_file'] ?? '',
                                                 'sppkp_file'             => $b['sppkp_file'] ?? '',
+                                                'survey_pks_file'        => $b['survey_pks_file'] ?? '',
                                                 'sector'                 => $b['business_field'] ?? '-',
                                                 'city'                   => $b['city'] ?? '-',
                                                 'province'               => $b['province'] ?? '-',
@@ -137,7 +139,7 @@
                                                     onclick='openDocsModal(<?= json_encode($docsPayload, JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_UNICODE) ?>)'
                                                     class="px-2 py-0.5 rounded-lg <?= $docCount > 0 ? 'bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200' : 'bg-slate-100 text-slate-500' ?> text-[10px] font-bold inline-flex items-center gap-1 transition cursor-pointer">
                                                 <span class="material-symbols-outlined text-[13px]">folder_open</span>
-                                                <span>Berkas Legalitas (<?= $docCount ?>/5 Dok)</span>
+                                                <span>Berkas Legalitas &amp; Survei (<?= $docCount ?>/6 Dok)</span>
                                             </button>
                                             <?php if ($b['is_verified']): ?>
                                                 <a href="<?= base_url('admin/buyers/contract/' . $b['id']) ?>"
@@ -463,6 +465,18 @@
                     <div id="docsSppkpBtn"></div>
                 </div>
 
+                <!-- 6. Foto Survei Kunjungan & PKS Fisik Bermeterai -->
+                <div class="p-3 rounded-xl border border-purple-200 bg-purple-50/40 flex items-center justify-between gap-3">
+                    <div class="flex items-center gap-2.5">
+                        <span class="material-symbols-outlined text-purple-700 text-xl">fact_check</span>
+                        <div>
+                            <div class="font-bold text-slate-900">6. Foto Survei Kunjungan / Scan PKS Fisik Bermeterai</div>
+                            <span class="text-[10px] text-slate-500">Arsip internal bukti kunjungan lapangan &amp; persetujuan Kredit TOP</span>
+                        </div>
+                    </div>
+                    <div id="docsSurveyPksBtn"></div>
+                </div>
+
                 <!-- Info Rekening Bank PT -->
                 <div class="p-3 rounded-xl bg-emerald-50/60 border border-emerald-200 text-[11px]">
                     <strong class="text-emerald-950 block">Rekening Bank Resmi Perusahaan (Untuk Uji Transfer Atas Nama PT):</strong>
@@ -661,6 +675,7 @@ function openDocsModal(d) {
     document.getElementById('docsDeedBtn').innerHTML = renderDocBtn(d.deed_file, 'Akta');
     document.getElementById('docsIdCardBtn').innerHTML = renderDocBtn(d.id_card_file, 'KTP PIC');
     document.getElementById('docsSppkpBtn').innerHTML = renderDocBtn(d.sppkp_file, 'SPPKP');
+    document.getElementById('docsSurveyPksBtn').innerHTML = renderDocBtn(d.survey_pks_file, 'Survei/PKS');
 
     const toggleBtn = document.getElementById('docsModalToggleLink');
     toggleBtn.href = d.toggle_url;
