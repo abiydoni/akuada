@@ -226,22 +226,55 @@
             </div>
 
             <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-                <div class="p-4 rounded-xl border-2 border-purple-400 bg-purple-50/70 space-y-1.5 md:col-span-3">
-                    <div class="flex items-center justify-between">
-                        <label class="block font-black text-purple-950 text-sm flex items-center gap-1.5">
-                            <span class="material-symbols-outlined text-purple-700 text-lg">receipt_long</span>
-                            Batas Maksimal Nota Belum Terbayar per Bulan (Kredit TOP):
-                        </label>
-                        <span class="px-2.5 py-0.5 rounded-full bg-purple-200 text-purple-900 text-[10px] font-extrabold">Normal: 3 Nota / Bulan</span>
+                <!-- Default Global Kebijakan TOP (Batas Nota + Plafon Kredit) -->
+                <div class="p-4 rounded-xl border-2 border-purple-300 bg-purple-50/60 space-y-3 md:col-span-3">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <div class="font-black text-purple-950 text-sm flex items-center gap-1.5">
+                            <span class="material-symbols-outlined text-purple-700 text-lg">credit_score</span>
+                            <span>Standar Default Kredit TOP (Berlaku Bila Belum Diatur Khusus per Buyer)</span>
+                        </div>
+                        <span class="px-2.5 py-0.5 rounded-full bg-purple-200 text-purple-900 text-[10px] font-extrabold">Fallback Global · Tanpa DP</span>
                     </div>
-                    <div class="flex items-center gap-2 max-w-xs">
-                        <input type="number" min="1" max="100" name="max_unpaid_notes_limit" 
-                               value="<?= esc($val($pay, 'max_unpaid_notes_limit', '3')) ?>"
-                               class="w-full px-3.5 py-2.5 rounded-xl border border-purple-300 bg-white font-mono font-black text-purple-950 text-base">
-                        <span class="font-bold text-purple-900 text-xs whitespace-nowrap">Nota / PO</span>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
+                        <div class="bg-white p-3 rounded-xl border border-purple-200 space-y-1">
+                            <label class="block font-bold text-purple-950 text-[11px]">Default Batas Nota TOP Aktif:</label>
+                            <div class="flex items-center gap-1.5">
+                                <input type="number" min="1" max="20" name="max_unpaid_notes_limit"
+                                       value="<?= esc($val($pay, 'max_unpaid_notes_limit', '3')) ?>"
+                                       class="w-full px-3 py-2 rounded-lg border border-purple-300 bg-white font-mono font-black text-purple-950 text-sm">
+                                <span class="font-bold text-purple-800 text-[11px] whitespace-nowrap">Nota</span>
+                            </div>
+                            <p class="text-[10px] text-slate-500">Maksimal PO TOP belum lunas secara bersamaan.</p>
+                        </div>
+
+                        <div class="bg-white p-3 rounded-xl border border-purple-200 space-y-1">
+                            <label class="block font-bold text-purple-950 text-[11px]">Default Plafon Kredit TOP (Rp):</label>
+                            <input type="number" min="0" step="1000000" name="default_credit_limit"
+                                   value="<?= esc($val($pay, 'default_credit_limit', '100000000')) ?>"
+                                   class="w-full px-3 py-2 rounded-lg border border-purple-300 bg-white font-mono font-black text-purple-950 text-sm">
+                            <p class="text-[10px] text-slate-500">Otomatis dipakai jika plafon buyer belum disetup khusus.</p>
+                        </div>
+
+                        <div class="bg-white p-3 rounded-xl border border-indigo-200 space-y-1">
+                            <label class="block font-bold text-indigo-950 text-[11px]">Plafon Maksimal Pengajuan (Rp):</label>
+                            <input type="number" min="0" step="5000000" name="max_credit_limit"
+                                   value="<?= esc($val($pay, 'max_credit_limit', '500000000')) ?>"
+                                   class="w-full px-3 py-2 rounded-lg border border-indigo-300 bg-white font-mono font-bold text-indigo-950 text-sm">
+                            <p class="text-[10px] text-slate-500">Batas atas pengajuan naik plafon oleh Buyer.</p>
+                        </div>
+
+                        <div class="bg-white p-3 rounded-xl border border-indigo-200 space-y-1">
+                            <label class="block font-bold text-indigo-950 text-[11px]">Kelipatan Kenaikan Plafon (Rp):</label>
+                            <input type="number" min="1000000" step="1000000" name="credit_step_amount"
+                                   value="<?= esc($val($pay, 'credit_step_amount', '25000000')) ?>"
+                                   class="w-full px-3 py-2 rounded-lg border border-indigo-300 bg-white font-mono font-bold text-indigo-950 text-sm">
+                            <p class="text-[10px] text-slate-500">Langkah kelipatan saat naik plafon / approve over-limit.</p>
+                        </div>
                     </div>
+
                     <p class="text-[10px] text-purple-900 leading-relaxed">
-                        Fasilitas transaksi kredit tempo <strong>diatur berdasarkan jumlah akumulasi nota yang belum lunas dalam satu bulan berjalan</strong> (bukan nominal rupiah plafon). Jika buyer mencapai batas nota belum terbayar ini, fasilitas kredit tempo otomatis terkunci sampai dilakukan pembayaran.
+                        <strong>Aturan Sistem:</strong> Jika di menu <a href="<?= base_url('admin/buyers') ?>" class="underline font-bold">Buyer &amp; Saldo Cashback</a> suatu perusahaan sudah diatur plafon &amp; batas nota tersendiri, maka sistem memakai nilai khusus buyer tersebut. Jika belum diisi, otomatis mengambil default di atas. Pembayaran <strong>tidak mengenal DP</strong> — Buyer yang belum memenuhi syarat TOP wajib bayar penuh 100% melalui Bank VA.
                     </p>
                 </div>
 
