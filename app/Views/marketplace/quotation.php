@@ -67,7 +67,12 @@
                 <span>Cetak / Unduh PDF (Ctrl+P)</span>
             </button>
 
-            <a href="<?= base_url('checkout') ?>" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs flex items-center gap-1.5 shadow-md transition">
+            <?php
+                $checkoutQuery = !empty($selectedItemKeys)
+                    ? ('?items=' . implode(',', array_map('urlencode', $selectedItemKeys)))
+                    : '';
+            ?>
+            <a href="<?= base_url('checkout' . $checkoutQuery) ?>" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs flex items-center gap-1.5 shadow-md transition">
                 <span class="material-symbols-outlined text-[16px]">assignment_turned_in</span>
                 <span>Lanjut Terbitkan PO</span>
             </a>
@@ -141,11 +146,16 @@
                 </p>
             </div>
             <div class="space-y-1 sm:border-l sm:border-slate-200 sm:pl-4">
-                <span class="text-[10px] font-extrabold uppercase text-slate-400 tracking-wider block">Alamat Pengiriman Kebutuhan:</span>
+                <span class="text-[10px] font-extrabold uppercase text-slate-400 tracking-wider block">Mitra Pemasok Resmi &amp; Tujuan Pengiriman:</span>
                 <h4 class="text-sm font-black text-slate-900 flex items-center gap-1.5">
                     <span class="material-symbols-outlined text-[16px] text-purple-600">storefront</span>
                     <span><?= esc($vendor['company_name'] ?? ($items[0]['vendor_name'] ?? 'Mitra Vendor Pemasok AkuAda')) ?></span>
                 </h4>
+                <?php if (!empty($buyer['address'])): ?>
+                    <p class="text-[11px] text-slate-600 leading-snug">
+                        <strong>Alamat Pengiriman:</strong> <?= esc($buyer['address']) ?>
+                    </p>
+                <?php endif; ?>
                 <div class="pt-1 text-[11px] text-purple-700 font-bold flex items-center gap-1">
                     <span class="material-symbols-outlined text-[14px]">local_shipping</span>
                     <span>Wilayah Layanan: <?= esc(get_system_setting('free_shipping_region', 'Jabodetabek & Nasional')) ?></span>
@@ -228,7 +238,7 @@
                     <ol class="text-[11px] text-purple-900 space-y-1 list-decimal list-inside leading-relaxed">
                         <li><strong>Harga Mengikat:</strong> Seluruh harga satuan yang tercantum mengikat selama masa penawaran berlaku (14 hari sejak tanggal terbit).</li>
                         <li><strong>Faktur Pajak e-Faktur:</strong> Harga barang dikenakan PPN <?= esc($ppnRateLabel) ?> resmi DJP dan faktur pajak elektronik akan diterbitkan atas nama perusahaan pemesan.</li>
-                        <li><strong>Fasilitas Kredit TOP:</strong> Bagi Corporate Buyer terverifikasi, pembayaran dapat menggunakan fasilitas Term of Payment (TOP 14 / 30 / 60 / 90 hari) terhitung sejak Berita Acara Serah Terima (BAST) ditandatangani.</li>
+                        <li><strong>Fasilitas Kredit TOP:</strong> Bagi Corporate Buyer terverifikasi, pembayaran dapat menggunakan fasilitas Term of Payment (TOP <?= esc(implode(' / ', get_allowed_top_terms())) ?> hari) terhitung sejak Berita Acara Serah Terima (BAST) ditandatangani.</li>
                         <?php $quoteBanks = get_akuada_bank_accounts(); ?>
                         <?php if (!empty($quoteBanks)): ?>
                             <li>
@@ -241,7 +251,7 @@
                                 ?>.
                             </li>
                         <?php endif; ?>
-                        <li><strong>Konfirmasi Pemesanan:</strong> Untuk melanjutkan penawaran ini menjadi pesanan resmi, silakan klik tombol <em>Lanjut Terbitkan PO</em> atau hubungi tim via <a href="<?= base_url('chat') ?>" target="_blank" class="text-purple-700 underline font-bold">Live Chat resmi di web portal AkuAda (<?= esc($appWebsite) ?>)</a>. Seluruh komunikasi &amp; negosiasi diproses melalui sistem chat terpadu platform.</li>
+                        <li><strong>Konfirmasi Pemesanan:</strong> Harga di atas merupakan harga resmi katalog sesuai jumlah pesanan (termasuk diskon volume bertingkat). Untuk melanjutkan menjadi pesanan resmi, klik tombol <em>Lanjut Terbitkan PO</em> atau koordinasi spesifikasi via <a href="<?= base_url('chat') ?>" target="_blank" class="text-purple-700 underline font-bold">Live Chat resmi di web portal AkuAda (<?= esc($appWebsite) ?>)</a>.</li>
                     </ol>
                 </div>
             </div>

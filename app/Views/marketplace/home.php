@@ -30,9 +30,9 @@
                     <span class="material-symbols-outlined text-[16px]">shopping_bag</span>
                     <span>Katalog B2B</span>
                 </a>
-                <a href="<?= base_url('rfq/create') ?>" class="px-3.5 py-2 rounded-lg bg-white/10 hover:bg-white/20 text-white font-semibold text-xs border border-white/25 backdrop-blur transition inline-flex items-center gap-1.5">
+                <a href="<?= base_url('cart') ?>" class="px-3.5 py-2 rounded-lg bg-white/10 hover:bg-white/20 text-white font-semibold text-xs border border-white/25 backdrop-blur transition inline-flex items-center gap-1.5">
                     <span class="material-symbols-outlined text-[16px] text-pink-300">request_quote</span>
-                    <span>Minta RFQ</span>
+                    <span>Cetak Penawaran</span>
                 </a>
             </div>
         </div>
@@ -260,24 +260,24 @@
     </div>
 </section>
 
-<!-- 5. RFQ Direct Banner (Compact) -->
+<!-- 5. Instant Official Quotation Banner (Compact) -->
 <section class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-5 pb-8">
     <div class="bg-gradient-to-r from-purple-800 via-indigo-700 to-pink-600 rounded-2xl p-6 sm:p-7 text-white shadow-xl relative overflow-hidden flex flex-col md:flex-row md:items-center md:justify-between gap-4">
         <div class="relative z-10 max-w-2xl space-y-1.5">
             <span class="px-2.5 py-0.5 rounded-full bg-white/20 text-white text-[10px] font-bold uppercase tracking-wider backdrop-blur">
-                Layanan Pengadaan Khusus &amp; Tender
+                Penawaran Harga Katalog Resmi &amp; Instan
             </span>
             <h2 class="text-lg sm:text-xl font-extrabold tracking-tight">
-                Punya Daftar Kebutuhan Barang dalam Jumlah Besar?
+                Butuh Surat Penawaran Resmi untuk Approval Pengadaan?
             </h2>
             <p class="text-purple-100 text-xs leading-relaxed">
-                Kirimkan daftar barang Anda melalui <strong>Request for Quotation (RFQ)</strong> untuk harga korporat, negosiasi termin TOP, dan pengiriman multi-cabang.
+                Pilih barang dari katalog sesuai vendor dan jumlah pesanan Anda. Sistem otomatis menghitung <strong>harga grosir bertingkat &amp; PPN resmi</strong>, lalu unduh <strong>Surat Penawaran (Quotation) ber-KOP</strong> siap cetak tanpa menunggu negosiasi manual.
             </p>
         </div>
         <div class="relative z-10 flex-shrink-0">
-            <a href="<?= base_url('rfq/create') ?>" class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-white text-purple-900 font-bold text-xs shadow-lg hover:bg-purple-50 transition">
-                <span class="material-symbols-outlined text-[18px] text-pink-600">post_add</span>
-                <span>Buat Permintaan RFQ Sekarang</span>
+            <a href="<?= base_url('cart') ?>" class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-white text-purple-900 font-bold text-xs shadow-lg hover:bg-purple-50 transition">
+                <span class="material-symbols-outlined text-[18px] text-pink-600">request_quote</span>
+                <span>Buka Keranjang &amp; Cetak Penawaran</span>
             </a>
         </div>
     </div>

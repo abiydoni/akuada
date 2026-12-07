@@ -26,10 +26,6 @@
                 <span class="material-symbols-outlined text-[18px]">add_box</span>
                 <span>+ Tambah Barang Baru</span>
             </a>
-            <a href="<?= base_url('vendor/rfqs') ?>" class="px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 border border-white/20 text-white font-bold text-xs transition flex items-center gap-1.5">
-                <span class="material-symbols-outlined text-[18px]">price_change</span>
-                <span>Cek Tender RFQ (<?= $totalRfqs ?>)</span>
-            </a>
         </div>
     </div>
 
@@ -94,7 +90,7 @@
             <div class="space-y-1">
                 <div class="text-xl font-black text-slate-900 font-mono tracking-tight"><?= $totalProducts ?> SKU</div>
                 <div class="text-[11px] text-indigo-600 font-medium">
-                    <?= $totalRfqs ?> Permintaan RFQ Masuk
+                    Harga Tetap &amp; Tiering Aktif
                 </div>
             </div>
         </div>

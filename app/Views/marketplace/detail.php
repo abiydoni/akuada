@@ -41,10 +41,10 @@
                         <span class="w-full py-2 px-3 rounded-lg bg-slate-100 text-slate-400 font-medium text-center">Sample Tidak Tersedia</span>
                     <?php endif; ?>
                     
-                    <a href="<?= base_url('rfq/create?product_id=' . $product['id']) ?>" class="w-full py-2 px-3 rounded-lg border border-pink-300 text-pink-700 hover:bg-pink-50 font-semibold flex items-center justify-center gap-1.5 transition text-center">
+                    <button type="button" onclick="submitDirectQuotation()" class="w-full py-2 px-3 rounded-lg border border-pink-300 text-pink-700 hover:bg-pink-50 font-semibold flex items-center justify-center gap-1.5 transition text-center cursor-pointer">
                         <span class="material-symbols-outlined text-[16px]">request_quote</span>
-                        <span>Minta Nego / RFQ</span>
-                    </a>
+                        <span>Cetak Penawaran</span>
+                    </button>
                 </div>
             </div>
 
@@ -355,6 +355,7 @@
                     <?= csrf_field() ?>
                     <input type="hidden" name="product_id" value="<?= $product['id'] ?>">
                     <input type="hidden" name="variant_id" id="selectedVariantId" value="<?= (int)($defaultVariant['id'] ?? 0) ?>">
+                    <input type="hidden" name="redirect_to" id="cartRedirectTo" value="">
 
                     <?php if (!empty($variants)): ?>
                         <div class="p-2.5 rounded-xl bg-purple-50 border border-purple-200/80 text-[11px] flex items-center justify-between gap-2">
@@ -410,9 +411,15 @@
                     </div>
 
                     <!-- Add to PO Cart Button -->
-                    <button type="submit" id="addToCartBtn" class="w-full py-3 px-4 rounded-xl bg-gradient-to-r from-purple-700 via-indigo-700 to-pink-600 hover:from-purple-800 hover:to-pink-700 text-white font-extrabold text-xs shadow-md shadow-purple-600/25 transition-all flex items-center justify-center gap-2 cursor-pointer active:scale-[0.99]">
+                    <button type="submit" id="addToCartBtn" onclick="document.getElementById('cartRedirectTo').value='';" class="w-full py-3 px-4 rounded-xl bg-gradient-to-r from-purple-700 via-indigo-700 to-pink-600 hover:from-purple-800 hover:to-pink-700 text-white font-extrabold text-xs shadow-md shadow-purple-600/25 transition-all flex items-center justify-center gap-2 cursor-pointer active:scale-[0.99]">
                         <span class="material-symbols-outlined text-[18px]">add_shopping_cart</span>
                         <span id="addToCartBtnText">Tambah ke Keranjang PO</span>
+                    </button>
+
+                    <!-- Direct Official Quotation PDF Button -->
+                    <button type="button" id="directQuotationBtn" onclick="submitDirectQuotation()" class="w-full py-2.5 px-4 rounded-xl border-2 border-purple-600 bg-white hover:bg-purple-50 text-purple-800 font-bold text-xs transition-all flex items-center justify-center gap-2 cursor-pointer">
+                        <span class="material-symbols-outlined text-[17px]">request_quote</span>
+                        <span>Unduh Penawaran Resmi (PDF)</span>
                     </button>
                 </form>
 
@@ -483,15 +490,24 @@
             if (imgEl && vImg) imgEl.src = vImg;
             if (qtyInput) qtyInput.max = Math.max(moq, vStock);
 
+            const quoteBtn = document.getElementById('directQuotationBtn');
             if (addBtn && addBtnText) {
                 if (vStock <= 0) {
                     addBtn.disabled = true;
                     addBtn.classList.add('opacity-50', 'cursor-not-allowed');
                     addBtnText.textContent = 'Stok Varian Habis';
+                    if (quoteBtn) {
+                        quoteBtn.disabled = true;
+                        quoteBtn.classList.add('opacity-50', 'cursor-not-allowed');
+                    }
                 } else {
                     addBtn.disabled = false;
                     addBtn.classList.remove('opacity-50', 'cursor-not-allowed');
                     addBtnText.textContent = 'Tambah ke Keranjang PO';
+                    if (quoteBtn) {
+                        quoteBtn.disabled = false;
+                        quoteBtn.classList.remove('opacity-50', 'cursor-not-allowed');
+                    }
                 }
             }
         } else {
@@ -664,6 +680,16 @@
         document.getElementById('calcSubtotal').textContent = formatRupiahJs(subtotal);
         document.getElementById('calcPpn').textContent = formatRupiahJs(ppn);
         document.getElementById('calcGrandTotal').textContent = formatRupiahJs(grandTotal);
+    }
+
+    function submitDirectQuotation() {
+        const form = document.getElementById('purchaseForm');
+        const redirectInput = document.getElementById('cartRedirectTo');
+        const addBtn = document.getElementById('addToCartBtn');
+        if (!form || !redirectInput) return;
+        if (addBtn && addBtn.disabled) return;
+        redirectInput.value = 'quotation';
+        form.submit();
     }
 
     function requestSample(productId) {

@@ -155,6 +155,12 @@ class CartController extends BaseController
         ];
 
         session()->set('cart', $cart);
+
+        $redirectTo = trim((string)($this->request->getPost('redirect_to') ?? ''));
+        if ($redirectTo === 'quotation') {
+            return redirect()->to('/cart/quotation?items=' . urlencode($cartKey));
+        }
+
         session()->setFlashdata('toast', 'Barang' . ($variantLabel ? ' (' . $variantLabel . ')' : '') . ' ditambahkan ke Keranjang Pengadaan PO!');
         return redirect()->to('/cart');
     }
@@ -275,10 +281,16 @@ class CartController extends BaseController
         $productModel = new ProductModel();
 
         $vendorList = [];
+        $vendorIdSet = [];
+        $selectedCartKeys = [];
         $primaryVendor = null;
 
         foreach ($cart as $cartKey => $item) {
             if (empty($selectedIds) || in_array((string)$cartKey, $selectedIds, true)) {
+                $itemVendorId = (int)($item['vendor_company_id'] ?? 0);
+                $vendorIdSet[$itemVendorId] = true;
+                $selectedCartKeys[] = (string)$cartKey;
+
                 $vendorName = 'Mitra Pemasok AkuAda';
                 if (!empty($item['vendor_company_id'])) {
                     $vComp = $companyModel->find($item['vendor_company_id']);
@@ -326,6 +338,11 @@ class CartController extends BaseController
 
         if (empty($quotationItems)) {
             session()->setFlashdata('error', 'Pilih minimal satu barang di keranjang untuk membuat Surat Penawaran Resmi.');
+            return redirect()->to('/cart');
+        }
+
+        if (count($vendorIdSet) > 1) {
+            session()->setFlashdata('error', 'Surat Penawaran Harga Resmi (Quotation) hanya dapat diterbitkan untuk 1 Mitra Vendor per dokumen agar item dan harga sesuai dengan PO. Silakan pilih item dari 1 vendor saja di keranjang.');
             return redirect()->to('/cart');
         }
 
@@ -415,12 +432,13 @@ class CartController extends BaseController
                 : 'Mitra Vendor Pemasok AkuAda');
 
         return view('marketplace/quotation', [
-            'title'           => 'Surat Penawaran Harga Resmi #' . $quotationNumber . ' - AkuAda B2B',
-            'quotationNumber' => $quotationNumber,
-            'quotationDate'   => date('Y-m-d'),
-            'validUntil'      => $validUntil,
-            'items'           => $quotationItems,
-            'subtotal'        => $subtotal,
+            'title'            => 'Surat Penawaran Harga Resmi #' . $quotationNumber . ' - AkuAda B2B',
+            'quotationNumber'  => $quotationNumber,
+            'quotationDate'    => date('Y-m-d'),
+            'validUntil'       => $validUntil,
+            'items'            => $quotationItems,
+            'selectedItemKeys' => $selectedCartKeys,
+            'subtotal'         => $subtotal,
             'ppnTotal'        => $ppnTotal,
             'shippingAmount'  => $shippingAmount,
             'grandTotal'      => $grandTotal,

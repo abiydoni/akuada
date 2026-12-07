@@ -32,9 +32,9 @@
                 <span class="material-symbols-outlined text-[18px]">shopping_cart</span>
                 <span>Buat Pengadaan Baru</span>
             </a>
-            <a href="<?= base_url('rfq/create') ?>" class="px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 border border-white/20 text-white font-bold text-xs transition flex items-center gap-1.5">
+            <a href="<?= base_url('cart') ?>" class="px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 border border-white/20 text-white font-bold text-xs transition flex items-center gap-1.5">
                 <span class="material-symbols-outlined text-[18px]">request_quote</span>
-                <span>Minta RFQ Tender</span>
+                <span>Cetak Penawaran PDF</span>
             </a>
         </div>
     </div>

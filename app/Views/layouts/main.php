@@ -109,12 +109,12 @@ $ppnLabel      = format_tax_rate();
             </div>
         </form>
 
-        <!-- Right Action Items: RFQ Quick CTA, Cart, Dashboard Shortcuts -->
+        <!-- Right Action Items: Direct Quotation, Cart, Dashboard Shortcuts -->
         <div class="flex items-center gap-3 flex-shrink-0">
-            <!-- RFQ Button -->
-            <a href="<?= base_url('rfq/create') ?>" class="hidden sm:inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-bold rounded-lg bg-pink-50 text-pink-700 border border-pink-200 hover:bg-pink-100 hover:border-pink-300 transition shadow-sm">
-                <span class="material-symbols-outlined text-[18px]">assignment_add</span>
-                <span>Minta RFQ Resmi</span>
+            <!-- Direct Official Quotation Button -->
+            <a href="<?= base_url('cart') ?>" class="hidden sm:inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-bold rounded-lg bg-purple-50 text-purple-700 border border-purple-200 hover:bg-purple-100 hover:border-purple-300 transition shadow-sm" title="Pilih item di keranjang lalu unduh Surat Penawaran Harga Resmi per vendor">
+                <span class="material-symbols-outlined text-[18px]">request_quote</span>
+                <span>Cetak Penawaran</span>
             </a>
 
             <!-- Cart PO Button -->
@@ -165,8 +165,8 @@ $ppnLabel      = format_tax_rate();
                             <a href="<?= base_url('customer/orders') ?>" class="flex items-center gap-2 p-2 rounded hover:bg-slate-50 text-slate-700">
                                 <span class="material-symbols-outlined text-[16px]">receipt_long</span> Riwayat Purchase Order (PO)
                             </a>
-                            <a href="<?= base_url('rfq') ?>" class="flex items-center gap-2 p-2 rounded hover:bg-slate-50 text-slate-700">
-                                <span class="material-symbols-outlined text-[16px]">request_quote</span> Permintaan RFQ
+                            <a href="<?= base_url('cart') ?>" class="flex items-center gap-2 p-2 rounded hover:bg-slate-50 text-slate-700">
+                                <span class="material-symbols-outlined text-[16px]">request_quote</span> Keranjang &amp; Penawaran PDF
                             </a>
                             <div class="border-t border-slate-100 my-1"></div>
                             <a href="<?= base_url('auth/logout') ?>" data-confirm="Apakah Anda yakin ingin keluar dari sesi akun Anda saat ini?" class="flex items-center gap-2 p-2 rounded hover:bg-rose-50 text-rose-600 font-medium">
@@ -269,7 +269,7 @@ $ppnLabel      = format_tax_rate();
         <div>
             <h5 class="text-white font-bold mb-3 uppercase tracking-wider text-[11px]">Layanan Pengadaan</h5>
             <ul class="space-y-2">
-                <li><a href="<?= base_url('rfq/create') ?>" class="hover:text-blue-400 transition">Minta Penawaran (RFQ)</a></li>
+                <li><a href="<?= base_url('cart') ?>" class="hover:text-blue-400 transition">Unduh Penawaran Resmi (PDF)</a></li>
                 <li><a href="<?= base_url('page/kredit-top') ?>" class="hover:text-blue-400 transition">Pengajuan Kredit TOP</a></li>
                 <li><a href="<?= base_url('page/pajak-faktur') ?>" class="hover:text-blue-400 transition">Ketentuan e-Faktur Pajak</a></li>
                 <li><a href="<?= base_url('page/syarat-vendor') ?>" class="hover:text-blue-400 transition">Gabung Jadi Mitra Vendor</a></li>

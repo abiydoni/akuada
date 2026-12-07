@@ -116,16 +116,6 @@ $vendorBadges    = get_portal_sidebar_badges('vendor', $vendorCompanyId);
                                 <span class="shrink-0 whitespace-nowrap min-w-[20px] h-5 px-1.5 inline-flex items-center justify-center rounded-full bg-amber-500 text-white text-[10px] font-black leading-none"><?= (int)$vendorBadges['settlements'] ?></span>
                             <?php endif; ?>
                         </a>
-
-                        <a href="<?= base_url('vendor/rfqs') ?>" class="flex items-center justify-between gap-2 px-3 py-2 rounded-xl text-xs font-semibold <?= str_contains(current_url(), 'vendor/rfqs') ? 'bg-blue-600 text-white shadow-sm' : 'text-slate-700 hover:bg-slate-100' ?>">
-                            <div class="flex items-center gap-2.5 min-w-0">
-                                <span class="material-symbols-outlined text-[18px] shrink-0">price_change</span>
-                                <span class="truncate">Minta Nego &amp; RFQ</span>
-                            </div>
-                            <?php if (!empty($vendorBadges['rfqs'])): ?>
-                                <span class="shrink-0 whitespace-nowrap min-w-[20px] h-5 px-1.5 inline-flex items-center justify-center rounded-full bg-amber-500 text-white text-[10px] font-black leading-none"><?= (int)$vendorBadges['rfqs'] ?></span>
-                            <?php endif; ?>
-                        </a>
                     </nav>
                 </div>
 

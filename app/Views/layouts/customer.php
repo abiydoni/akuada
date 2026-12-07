@@ -208,13 +208,14 @@ $customerBadges  = get_portal_sidebar_badges('customer', (int)($buyerInfo['id'] 
                             </span>
                         </a>
 
-                        <a href="<?= base_url('customer/rfqs') ?>" class="flex items-center justify-between gap-2 px-3 py-2 rounded-xl text-xs font-semibold <?= str_contains(current_url(), 'customer/rfqs') ? 'bg-pink-600 text-white shadow-sm' : 'text-slate-700 hover:bg-slate-100' ?>">
+                        <a href="<?= base_url('cart') ?>" class="flex items-center justify-between gap-2 px-3 py-2 rounded-xl text-xs font-semibold text-slate-700 hover:bg-slate-100">
                             <div class="flex items-center gap-2.5 min-w-0">
                                 <span class="material-symbols-outlined text-[18px] shrink-0">request_quote</span>
-                                <span class="truncate">Permintaan RFQ Saya</span>
+                                <span class="truncate">Keranjang &amp; Penawaran PDF</span>
                             </div>
-                            <?php if (!empty($customerBadges['rfqs'])): ?>
-                                <span class="shrink-0 whitespace-nowrap min-w-[20px] h-5 px-1.5 inline-flex items-center justify-center rounded-full bg-amber-500 text-white text-[10px] font-black leading-none"><?= (int)$customerBadges['rfqs'] ?></span>
+                            <?php $sidebarCartCount = count(session('cart') ?? []); ?>
+                            <?php if ($sidebarCartCount > 0): ?>
+                                <span class="shrink-0 whitespace-nowrap min-w-[20px] h-5 px-1.5 inline-flex items-center justify-center rounded-full bg-purple-600 text-white text-[10px] font-black leading-none"><?= (int)$sidebarCartCount ?></span>
                             <?php endif; ?>
                         </a>
                     </nav>

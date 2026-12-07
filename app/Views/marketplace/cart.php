@@ -97,14 +97,22 @@
                                 </div>
                             </div>
 
-                            <?php if ($hasMultipleVendors): ?>
+                            <div class="flex items-center gap-2 flex-shrink-0">
                                 <button type="button"
-                                        onclick="checkoutSingleVendor(<?= (int)$vid ?>)"
-                                        class="px-3 py-1.5 rounded-lg bg-purple-600 hover:bg-purple-700 text-white font-bold text-[11px] inline-flex items-center gap-1 shadow-xs transition cursor-pointer flex-shrink-0">
-                                    <span>Checkout Vendor Ini</span>
-                                    <span class="material-symbols-outlined text-[14px]">arrow_forward</span>
+                                        onclick="quotationSingleVendor(<?= (int)$vid ?>)"
+                                        class="px-3 py-1.5 rounded-lg border border-purple-300 bg-white hover:bg-purple-50 text-purple-800 font-bold text-[11px] inline-flex items-center gap-1 shadow-2xs transition cursor-pointer">
+                                    <span class="material-symbols-outlined text-[14px]">request_quote</span>
+                                    <span>Cetak Penawaran</span>
                                 </button>
-                            <?php endif; ?>
+                                <?php if ($hasMultipleVendors): ?>
+                                    <button type="button"
+                                            onclick="checkoutSingleVendor(<?= (int)$vid ?>)"
+                                            class="px-3 py-1.5 rounded-lg bg-purple-600 hover:bg-purple-700 text-white font-bold text-[11px] inline-flex items-center gap-1 shadow-xs transition cursor-pointer">
+                                        <span>Checkout Vendor Ini</span>
+                                        <span class="material-symbols-outlined text-[14px]">arrow_forward</span>
+                                    </button>
+                                <?php endif; ?>
+                            </div>
                         </div>
 
                         <!-- Vendor Items -->
@@ -201,7 +209,7 @@
                         <span>Terpilih Lebih Dari 1 Vendor</span>
                     </div>
                     <p class="leading-relaxed">
-                        Karena pengiriman dan penerbitan PO berbeda tiap vendor, silakan centang barang dari <strong>1 vendor saja</strong> untuk checkout, atau klik tombol <strong>Checkout Vendor Ini</strong> pada kartu vendor yang diinginkan.
+                        Karena pengiriman, penerbitan PO, dan Surat Penawaran Resmi (Quotation) bersifat per vendor, silakan centang barang dari <strong>1 vendor saja</strong>, atau klik tombol <strong>Cetak Penawaran</strong> / <strong>Checkout Vendor Ini</strong> pada kartu vendor yang diinginkan.
                     </p>
                 </div>
 
@@ -241,13 +249,13 @@
 
                 <!-- Tombol Unduh Surat Penawaran Resmi (Quotation PDF) -->
                 <div class="pt-2 border-t border-slate-100 space-y-1.5">
-                    <button type="button" onclick="downloadSelectedQuotation()" 
+                    <button type="button" id="quotationProceedBtn" onclick="downloadSelectedQuotation()" 
                             class="w-full py-2.5 px-4 rounded-xl border-2 border-purple-600 bg-white hover:bg-purple-50 text-purple-800 font-bold text-xs flex items-center justify-center gap-2 shadow-xs transition cursor-pointer">
                         <span class="material-symbols-outlined text-purple-700 text-[18px]">request_quote</span>
-                        <span>📄 Unduh Penawaran Resmi (Quotation)</span>
+                        <span>Unduh Penawaran Resmi (Quotation)</span>
                     </button>
                     <p class="text-[10px] text-slate-400 text-center leading-relaxed">
-                        Cetak surat penawaran harga resmi ber-KOP & bertandatangan untuk approval internal perusahaan Anda.
+                        Cetak surat penawaran harga katalog resmi per vendor (ber-KOP &amp; stempel) sesuai item terpilih untuk approval internal perusahaan Anda.
                     </p>
                 </div>
 
@@ -324,6 +332,7 @@ function updateCartSelection() {
     const shippingEl = document.getElementById('summaryShipping');
     const grandTotalEl = document.getElementById('summaryGrandTotal');
     const checkoutBtn = document.getElementById('checkoutProceedBtn');
+    const quotationBtn = document.getElementById('quotationProceedBtn');
 
     let selectedSubtotal = 0;
     let selectedPpn = 0;
@@ -380,6 +389,13 @@ function updateCartSelection() {
         checkoutBtn.classList.toggle('cursor-not-allowed', disabled);
     }
 
+    if (quotationBtn) {
+        const disabled = (checkedCbs.length === 0 || isMultiVendor);
+        quotationBtn.disabled = disabled;
+        quotationBtn.classList.toggle('opacity-50', disabled);
+        quotationBtn.classList.toggle('cursor-not-allowed', disabled);
+    }
+
     // Sync each vendor header checkbox
     document.querySelectorAll('.vendor-select-checkbox').forEach(vCb => {
         const vid = vCb.dataset.vendorId;
@@ -421,28 +437,57 @@ function proceedSelectedCheckout() {
     window.location.href = '<?= base_url('checkout') ?>?items=' + keys.join(',');
 }
 
-function downloadSelectedQuotation() {
-    const checkedCbs = document.querySelectorAll('.cart-item-checkbox:checked');
+function submitQuotationItems(keys) {
     const form = document.getElementById('quotationForm');
     const container = document.getElementById('quotationHiddenInputs');
+    if (!form || !container || !keys || keys.length === 0) return;
 
-    if (!form || !container) return;
     container.innerHTML = '';
-
-    if (checkedCbs.length === 0) {
-        alert('Silakan pilih minimal 1 barang di keranjang untuk membuat Surat Penawaran Resmi.');
-        return;
-    }
-
-    checkedCbs.forEach(cb => {
+    keys.forEach(val => {
         const input = document.createElement('input');
         input.type = 'hidden';
         input.name = 'selected_items[]';
-        input.value = cb.value;
+        input.value = val;
         container.appendChild(input);
     });
-
     form.submit();
+}
+
+function quotationSingleVendor(vendorId) {
+    const vendorCbs = document.querySelectorAll('.cart-item-checkbox[data-vendor-id="' + vendorId + '"]');
+    let checkedForVendor = Array.from(vendorCbs).filter(cb => cb.checked);
+    if (checkedForVendor.length === 0) {
+        checkedForVendor = Array.from(vendorCbs);
+    }
+    if (checkedForVendor.length === 0) return;
+
+    submitQuotationItems(checkedForVendor.map(cb => cb.value));
+}
+
+function downloadSelectedQuotation() {
+    const checkedCbs = document.querySelectorAll('.cart-item-checkbox:checked');
+
+    if (checkedCbs.length === 0) {
+        if (typeof AkuAdaAlert !== 'undefined') {
+            AkuAdaAlert.warning('Pilih Barang', 'Silakan centang minimal 1 barang di keranjang untuk membuat Surat Penawaran Resmi.');
+        } else {
+            alert('Silakan pilih minimal 1 barang di keranjang untuk membuat Surat Penawaran Resmi.');
+        }
+        return;
+    }
+
+    const vendorSet = new Set(Array.from(checkedCbs).map(cb => cb.dataset.vendorId));
+    if (vendorSet.size > 1) {
+        const msg = 'Surat Penawaran Harga Resmi hanya dapat diterbitkan untuk 1 vendor per dokumen agar rincian item dan harga sesuai dengan PO. Silakan centang item dari 1 vendor saja atau klik tombol "Cetak Penawaran" pada kartu vendor.';
+        if (typeof AkuAdaAlert !== 'undefined') {
+            AkuAdaAlert.warning('Beda Vendor', msg);
+        } else {
+            alert(msg);
+        }
+        return;
+    }
+
+    submitQuotationItems(Array.from(checkedCbs).map(cb => cb.value));
 }
 
 document.addEventListener('DOMContentLoaded', function() {

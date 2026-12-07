@@ -29,8 +29,8 @@
                 <span class="material-symbols-outlined text-[18px]">shopping_bag</span>
                 <span>Kembali ke Katalog Belanja B2B</span>
             </a>
-            <a href="<?= base_url('rfq/create') ?>" class="px-5 py-2.5 rounded-xl border border-purple-300 text-purple-700 hover:bg-purple-50 font-bold text-xs transition">
-                Ajukan RFQ Tender
+            <a href="<?= base_url('cart') ?>" class="px-5 py-2.5 rounded-xl border border-purple-300 text-purple-700 hover:bg-purple-50 font-bold text-xs transition">
+                Unduh Penawaran di Keranjang
             </a>
         </div>
     </div>

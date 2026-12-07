@@ -67,11 +67,11 @@
                 </div>
 
                 <div class="border-t border-slate-100 pt-4">
-                    <div class="p-3 rounded-xl bg-pink-50 border border-pink-200 text-xs space-y-2">
-                        <strong class="font-bold text-pink-900 block">Kebutuhan Kustom?</strong>
-                        <p class="text-pink-700 text-[11px] leading-relaxed">Ajukan permintaan spesifikasi khusus atau negosiasi volume besar.</p>
-                        <a href="<?= base_url('rfq/create') ?>" class="block text-center py-1.5 bg-pink-600 hover:bg-pink-700 text-white font-bold rounded-lg transition text-[11px]">
-                            Minta RFQ Resmi
+                    <div class="p-3 rounded-xl bg-purple-50 border border-purple-200 text-xs space-y-2">
+                        <strong class="font-bold text-purple-900 block">Butuh Penawaran Resmi?</strong>
+                        <p class="text-purple-700 text-[11px] leading-relaxed">Pilih item dari vendor sesuai kebutuhan lalu unduh Surat Penawaran Harga (Quotation) ber-KOP langsung dari keranjang.</p>
+                        <a href="<?= base_url('cart') ?>" class="block text-center py-1.5 bg-purple-700 hover:bg-purple-800 text-white font-bold rounded-lg transition text-[11px]">
+                            Cetak Penawaran di Keranjang
                         </a>
                     </div>
                 </div>

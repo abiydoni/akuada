@@ -183,15 +183,6 @@ $adminBadges = get_portal_sidebar_badges('admin');
                         <a href="<?= base_url('admin/categories') ?>" class="flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-semibold <?= str_contains(current_url(), 'admin/categories') ? 'bg-purple-600 text-white shadow-sm' : 'text-slate-700 hover:bg-slate-100' ?>">
                             <span class="material-symbols-outlined text-[18px]">category</span> Master Kategori
                         </a>
-                        <a href="<?= base_url('admin/rfqs') ?>" class="flex items-center justify-between gap-2 px-3 py-2 rounded-xl text-xs font-semibold <?= str_contains(current_url(), 'admin/rfqs') ? 'bg-purple-600 text-white shadow-sm' : 'text-slate-700 hover:bg-slate-100' ?>">
-                            <div class="flex items-center gap-2.5 min-w-0">
-                                <span class="material-symbols-outlined text-[18px] shrink-0">request_quote</span>
-                                <span class="truncate">Pengawasan RFQ</span>
-                            </div>
-                            <?php if (!empty($adminBadges['rfqs'])): ?>
-                                <span class="shrink-0 whitespace-nowrap min-w-[20px] h-5 px-1.5 inline-flex items-center justify-center rounded-full bg-amber-500 text-white text-[10px] font-black leading-none"><?= (int)$adminBadges['rfqs'] ?></span>
-                            <?php endif; ?>
-                        </a>
                     </nav>
                 </div>
 
