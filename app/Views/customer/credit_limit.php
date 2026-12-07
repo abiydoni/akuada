@@ -6,9 +6,12 @@ $maxTopDays     = get_max_top_days();
 $allowedTerms   = get_allowed_top_terms();
 $maxCreditLimit = (float)get_system_setting('max_credit_limit', 500000000);
 $creditStep     = (float)get_system_setting('credit_step_amount', 25000000);
-$limit          = (float)($company['credit_limit_top'] ?? get_system_setting('default_credit_limit', 100000000));
-$used           = (float)($company['credit_used_top'] ?? 0);
-$remaining      = max(0, $limit - $used);
+$topEval        = get_buyer_top_eligibility($company ?? null, 0.0);
+$limit          = (float)$topEval['credit_limit'];
+$used           = (float)$topEval['credit_used'];
+$remaining      = (float)$topEval['available_credit'];
+$unpaidNotes    = (int)$topEval['unpaid_notes'];
+$maxNotes       = (int)$topEval['max_notes'];
 $percentage     = $limit > 0 ? round(($used / $limit) * 100) : 0;
 ?>
 
@@ -43,10 +46,20 @@ $percentage     = $limit > 0 ? round(($used / $limit) * 100) : 0;
             <div class="space-y-1.5 pt-2">
                 <div class="flex justify-between text-xs text-purple-200">
                     <span>Terpakai: <strong><?= format_rupiah($used) ?> (<?= $percentage ?>%)</strong></span>
-                    <span>Total Limit: <strong><?= format_rupiah($limit) ?></strong></span>
+                    <span>Total Plafon: <strong><?= format_rupiah($limit) ?></strong></span>
                 </div>
                 <div class="w-full bg-white/20 rounded-full h-3 overflow-hidden p-0.5">
                     <div class="bg-gradient-to-r from-pink-500 to-purple-400 h-2 rounded-full" style="width: <?= min(100, $percentage) ?>%"></div>
+                </div>
+                <div class="flex flex-wrap items-center justify-between gap-2 pt-2 text-[11px] text-purple-200">
+                    <span>Kuota Nota TOP Aktif: <strong class="text-white"><?= $unpaidNotes ?> / <?= $maxNotes ?> Nota</strong></span>
+                    <?php if (empty($topEval['top_approved'])): ?>
+                        <span class="px-2.5 py-0.5 rounded-full bg-amber-400/20 border border-amber-300/40 text-amber-200 font-bold">TOP Belum Aktif · Wajib Bayar Penuh via VA</span>
+                    <?php elseif (!empty($topEval['has_overdue'])): ?>
+                        <span class="px-2.5 py-0.5 rounded-full bg-rose-500/30 border border-rose-300/50 text-rose-100 font-bold">TOP Dibekukan (Ada Tunggakan Overdue)</span>
+                    <?php else: ?>
+                        <span class="px-2.5 py-0.5 rounded-full bg-emerald-400/20 border border-emerald-300/40 text-emerald-200 font-bold">TOP Aktif &middot; Tanpa DP</span>
+                    <?php endif; ?>
                 </div>
             </div>
         </div>

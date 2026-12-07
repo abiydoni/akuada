@@ -710,8 +710,10 @@ class AdminController extends BaseController
             return redirect()->back();
         }
 
-        $maxNotes    = max(1, min(10, (int)$this->request->getPost('max_unpaid_notes')));
-        $creditLimit = max(0.0, (float)$this->request->getPost('credit_limit_top'));
+        $rawMaxNotes = (int)$this->request->getPost('max_unpaid_notes');
+        $rawLimit    = (float)$this->request->getPost('credit_limit_top');
+        $maxNotes    = ($rawMaxNotes > 0) ? min(20, $rawMaxNotes) : get_max_unpaid_notes_limit();
+        $creditLimit = ($rawLimit > 0) ? $rawLimit : (float)get_system_setting('default_credit_limit', 100000000);
 
         $companyModel->update($companyId, [
             'top_approved'           => 1,
