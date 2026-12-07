@@ -33,11 +33,16 @@
         }
     </script>
     <style>
+        .watermark-lunas {
+            -webkit-print-color-adjust: exact !important;
+            print-color-adjust: exact !important;
+        }
         @media print {
             body { background: white !important; padding: 0 !important; color: black !important; }
             .no-print { display: none !important; }
             .print-shadow-none { box-shadow: none !important; border: 1px solid #cbd5e1 !important; }
             .page-break-inside-avoid { page-break-inside: avoid; }
+            .watermark-lunas { opacity: 1 !important; }
             @page { margin: 12mm 15mm; size: A4 portrait; }
         }
     </style>
@@ -189,7 +194,29 @@
     <?php endif; ?>
 
     <!-- Official Invoice Document Paper (A4 Formatted) -->
-    <div class="max-w-4xl mx-auto bg-white rounded-3xl border border-slate-200 shadow-2xl p-8 sm:p-12 print:p-0 print:border-none print:shadow-none print-shadow-none space-y-8">
+    <div class="relative overflow-hidden max-w-4xl mx-auto bg-white rounded-3xl border border-slate-200 shadow-2xl p-8 sm:p-12 print:p-6 print:border-none print:shadow-none print-shadow-none space-y-8">
+        <?php if ($isPaid): ?>
+            <?php
+                $paidDateLabel = !empty($order['buyer_paid_at']) ? strtoupper(date('d M Y', strtotime($order['buyer_paid_at']))) : strtoupper(date('d M Y', strtotime($order['updated_at'] ?? 'now')));
+                $paidRefLabel  = trim((string)($order['buyer_payment_ref'] ?? ''));
+            ?>
+            <!-- Diagonal Official LUNAS Watermark Stamp -->
+            <div aria-hidden="true" class="watermark-lunas pointer-events-none select-none absolute inset-0 z-20 flex items-center justify-center overflow-hidden">
+                <div class="-rotate-[22deg] border-[6px] border-emerald-600/20 rounded-3xl p-2 bg-emerald-50/10">
+                    <div class="border-2 border-dashed border-emerald-600/25 rounded-2xl px-10 sm:px-14 py-4 sm:py-5 text-center">
+                        <div class="text-[10px] sm:text-xs font-extrabold uppercase tracking-[0.32em] text-emerald-700/35">
+                            <?= esc($invIssuerName) ?> &middot; VERIFIED PAYMENT
+                        </div>
+                        <div class="text-6xl sm:text-8xl font-black uppercase tracking-[0.22em] text-emerald-600/20 leading-none my-1">
+                            LUNAS
+                        </div>
+                        <div class="text-[10px] sm:text-xs font-mono font-bold tracking-[0.18em] text-emerald-700/35">
+                            <?= esc($paidDateLabel) ?><?= $paidRefLabel !== '' ? (' &middot; ' . esc($paidRefLabel)) : '' ?>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        <?php endif; ?>
 
         <!-- 1. Header: AkuAda (Issuer) & Invoice Metadata -->
         <div class="flex flex-col sm:flex-row justify-between items-start gap-6 pb-6 border-b-2 border-slate-900">

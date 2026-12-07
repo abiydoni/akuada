@@ -10,9 +10,14 @@
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" />
     <style>
+        .watermark-lunas {
+            -webkit-print-color-adjust: exact !important;
+            print-color-adjust: exact !important;
+        }
         @media print {
             body { background: white !important; padding: 0 !important; }
             .no-print { display: none !important; }
+            .watermark-lunas { opacity: 1 !important; }
             @page { margin: 12mm 15mm; size: A4 portrait; }
         }
     </style>
@@ -41,9 +46,32 @@
         $feeTotal = (float)($order['total_vendor_fee'] ?? 0);
         $netPayout = (float)($order['vendor_net_payout'] ?? ($order['subtotal'] - $feeTotal));
         $totalSettlement = $netPayout;
+        $isVendorSettled = in_array($order['vendor_payout_status'] ?? '', ['paid', 'paid_out'], true);
     ?>
 
-    <div class="max-w-4xl mx-auto bg-white rounded-3xl border border-slate-200 shadow-2xl p-8 sm:p-12 space-y-8">
+    <div class="relative overflow-hidden max-w-4xl mx-auto bg-white rounded-3xl border border-slate-200 shadow-2xl p-8 sm:p-12 space-y-8">
+        <?php if ($isVendorSettled): ?>
+            <?php
+                $vPaidDate = !empty($order['vendor_paid_at']) ? strtoupper(date('d M Y', strtotime($order['vendor_paid_at']))) : strtoupper(date('d M Y', strtotime($order['updated_at'] ?? 'now')));
+                $vPaidRef  = trim((string)($order['vendor_payout_ref'] ?? ''));
+            ?>
+            <!-- Diagonal Official LUNAS Watermark Stamp (Vendor Settlement) -->
+            <div aria-hidden="true" class="watermark-lunas pointer-events-none select-none absolute inset-0 z-20 flex items-center justify-center overflow-hidden">
+                <div class="-rotate-[22deg] border-[6px] border-emerald-600/20 rounded-3xl p-2 bg-emerald-50/10">
+                    <div class="border-2 border-dashed border-emerald-600/25 rounded-2xl px-10 sm:px-14 py-4 sm:py-5 text-center">
+                        <div class="text-[10px] sm:text-xs font-extrabold uppercase tracking-[0.28em] text-emerald-700/35">
+                            SETTLEMENT VENDOR TERBAYAR
+                        </div>
+                        <div class="text-6xl sm:text-8xl font-black uppercase tracking-[0.22em] text-emerald-600/20 leading-none my-1">
+                            LUNAS
+                        </div>
+                        <div class="text-[10px] sm:text-xs font-mono font-bold tracking-[0.18em] text-emerald-700/35">
+                            <?= esc($vPaidDate) ?><?= $vPaidRef !== '' ? (' &middot; ' . esc($vPaidRef)) : '' ?>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        <?php endif; ?>
         <!-- Header: Vendor as Issuer -->
         <div class="flex flex-col sm:flex-row justify-between items-start gap-6 pb-6 border-b-2 border-slate-900">
             <div class="space-y-1.5">

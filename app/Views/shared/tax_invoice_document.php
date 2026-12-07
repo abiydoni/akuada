@@ -10,9 +10,14 @@
     <style>
         body { font-family: 'Plus Jakarta Sans', sans-serif; }
         .font-mono { font-family: 'JetBrains Mono', monospace; }
+        .watermark-lunas {
+            -webkit-print-color-adjust: exact !important;
+            print-color-adjust: exact !important;
+        }
         @media print {
             body { background: #fff !important; }
             .no-print { display: none !important; }
+            .watermark-lunas { opacity: 1 !important; }
             .print-sheet { box-shadow: none !important; border: 1px solid #000 !important; margin: 0 !important; padding: 24px !important; max-width: 100% !important; }
         }
     </style>
@@ -68,7 +73,29 @@ $taxRateLabel  = format_tax_rate(isset($order['ppn_rate']) ? (float)$order['ppn_
     </div>
 
     <!-- Official DJP e-Faktur Sheet -->
-    <div class="max-w-4xl mx-auto bg-white rounded-2xl border-2 border-slate-800 shadow-xl p-8 sm:p-10 space-y-5 text-xs print-sheet">
+    <div class="relative overflow-hidden max-w-4xl mx-auto bg-white rounded-2xl border-2 border-slate-800 shadow-xl p-8 sm:p-10 space-y-5 text-xs print-sheet">
+        <?php if (($order['payment_status'] ?? '') === 'paid'): ?>
+            <?php
+                $taxPaidDate = !empty($order['buyer_paid_at']) ? strtoupper(date('d M Y', strtotime($order['buyer_paid_at']))) : strtoupper(date('d M Y', strtotime($order['updated_at'] ?? 'now')));
+                $taxPaidRef  = trim((string)($order['buyer_payment_ref'] ?? ''));
+            ?>
+            <!-- Diagonal Official LUNAS Watermark Stamp -->
+            <div aria-hidden="true" class="watermark-lunas pointer-events-none select-none absolute inset-0 z-20 flex items-center justify-center overflow-hidden">
+                <div class="-rotate-[22deg] border-[6px] border-emerald-600/20 rounded-3xl p-2 bg-emerald-50/10">
+                    <div class="border-2 border-dashed border-emerald-600/25 rounded-2xl px-10 sm:px-14 py-4 sm:py-5 text-center">
+                        <div class="text-[10px] sm:text-xs font-extrabold uppercase tracking-[0.32em] text-emerald-700/35">
+                            <?= esc($companyEntity) ?> &middot; PAJAK TERVERIFIKASI
+                        </div>
+                        <div class="text-6xl sm:text-8xl font-black uppercase tracking-[0.22em] text-emerald-600/20 leading-none my-1">
+                            LUNAS
+                        </div>
+                        <div class="text-[10px] sm:text-xs font-mono font-bold tracking-[0.18em] text-emerald-700/35">
+                            <?= esc($taxPaidDate) ?><?= $taxPaidRef !== '' ? (' &middot; ' . esc($taxPaidRef)) : '' ?>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        <?php endif; ?>
 
         <?php if ($isPoStageTax): ?>
             <div class="p-3 bg-amber-50 border border-amber-300 rounded-xl text-amber-950 text-[11px] leading-relaxed">
