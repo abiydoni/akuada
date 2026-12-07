@@ -304,13 +304,13 @@ $creditShortfall    = max(0, $grandTotal - $availableCredit);
 
                     <div class="space-y-3">
                         <?php
-                        $defaultTopChecked = in_array(30, $allowedTopTerms) ? 30 : ($allowedTopTerms[0] ?? 30);
+                        $defaultTopChecked = in_array(14, $allowedTopTerms) ? 14 : ($allowedTopTerms[0] ?? 14);
                         $creditShortfall = max(0, (float)($grandTotal ?? 0) - (float)($availableCredit ?? 0));
                         foreach ($allowedTopTerms as $topDay):
                             $isDefTop = ($topDay === $defaultTopChecked);
                         ?>
                             <?php if (!empty($isTopApproved) && empty($hasOverdue) && $isSufficientCredit): ?>
-                                <label class="flex items-start gap-3 p-4 rounded-xl <?= $isDefTop ? 'border-2 border-purple-500 bg-purple-50/40' : 'border border-slate-200 hover:border-purple-300' ?> cursor-pointer transition hover:bg-purple-50/70">
+                                <label class="payment-method-option flex items-start gap-3 p-4 rounded-xl <?= $isDefTop ? 'border-2 border-purple-500 bg-purple-50/40' : 'border border-slate-200 hover:border-purple-300' ?> cursor-pointer transition hover:bg-purple-50/70">
                                     <input type="radio" name="payment_method" value="top_<?= $topDay ?>" <?= $isDefTop ? 'checked' : '' ?> onchange="toggleOverlimitBox()" class="mt-1 text-purple-600 focus:ring-purple-500">
                                     <div class="flex-1">
                                         <div class="flex items-center justify-between">
@@ -397,7 +397,7 @@ $creditShortfall    = max(0, $grandTotal - $availableCredit);
 
                         <!-- Bank Virtual Account (Always available — default bila TOP tidak aktif/overdue) -->
                         <?php $defaultVaChecked = empty($isTopApproved) || !empty($hasOverdue); ?>
-                        <label class="flex items-start gap-3 p-4 rounded-xl border-2 <?= $defaultVaChecked ? 'border-purple-500 bg-purple-50/40 shadow-sm' : 'border-slate-200 hover:border-purple-300' ?> cursor-pointer transition">
+                        <label class="payment-method-option flex items-start gap-3 p-4 rounded-xl <?= $defaultVaChecked ? 'border-2 border-purple-500 bg-purple-50/40 shadow-sm' : 'border border-slate-200 hover:border-purple-300' ?> cursor-pointer transition">
                             <input type="radio" name="payment_method" value="bank_va" <?= $defaultVaChecked ? 'checked' : '' ?> onchange="toggleOverlimitBox()" class="mt-1 text-purple-600 focus:ring-purple-500">
                             <div class="flex-1">
                                 <div class="flex items-center justify-between">
@@ -576,6 +576,19 @@ function toggleOverlimitBox() {
             box.classList.add('hidden');
         }
     }
+
+    // Sinkronkan highlight border aktif pada opsi metode pembayaran
+    document.querySelectorAll('.payment-method-option').forEach(function(lbl) {
+        const inp = lbl.querySelector('input[name="payment_method"]');
+        if (!inp) return;
+        if (inp.checked) {
+            lbl.classList.remove('border', 'border-slate-200');
+            lbl.classList.add('border-2', 'border-purple-500', 'bg-purple-50/40');
+        } else {
+            lbl.classList.remove('border-2', 'border-purple-500', 'bg-purple-50/40', 'shadow-sm');
+            lbl.classList.add('border', 'border-slate-200');
+        }
+    });
 
     // Kunci alamat pengiriman ke alamat resmi PT jika metode pembayaran adalah Kredit TOP
     const selectedMethod = document.querySelector('input[name="payment_method"]:checked')?.value || 'bank_va';
