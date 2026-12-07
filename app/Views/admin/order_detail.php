@@ -143,6 +143,54 @@
                 </div>
             </div>
 
+            <?php
+                $adminRetItems = \App\Models\OrderReturnModel::decodeReturnedItems($latestReturn);
+                $evPhoto = (string)($latestReturn['evidence_photo'] ?? '');
+                $evHref  = ($evPhoto !== '' && preg_match('#^https?://#i', $evPhoto)) ? $evPhoto : ($evPhoto !== '' ? base_url($evPhoto) : '');
+            ?>
+            <div class="flex flex-wrap items-center gap-2 text-[11px]">
+                <span class="px-2.5 py-0.5 rounded-full font-extrabold <?= ($latestReturn['return_type'] ?? '') === 'partial' ? 'bg-amber-200 text-amber-950' : 'bg-rose-100 text-rose-900' ?>">
+                    <?= ($latestReturn['return_type'] ?? '') === 'partial' ? 'RETUR SEBAGIAN (PARTIAL)' : 'RETUR PENUH' ?>
+                </span>
+                <?php if (!empty($latestReturn['returned_total']) && (float)$latestReturn['returned_total'] > 0): ?>
+                    <span class="px-2.5 py-0.5 rounded-full bg-white border border-amber-300 font-mono font-bold text-amber-950">
+                        Nilai Retur: <?= format_rupiah((float)$latestReturn['returned_total']) ?> (DPP <?= format_rupiah((float)$latestReturn['returned_dpp']) ?>)
+                    </span>
+                <?php endif; ?>
+                <?php if (!empty($latestReturn['credit_note_number'])): ?>
+                    <span class="px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-900 border border-emerald-300 font-mono font-bold">
+                        Credit Note: <?= esc($latestReturn['credit_note_number']) ?>
+                    </span>
+                <?php endif; ?>
+            </div>
+
+            <?php if (!empty($adminRetItems)): ?>
+                <div class="bg-white rounded-2xl border border-amber-200 overflow-hidden">
+                    <table class="w-full text-[11px] text-left">
+                        <thead class="bg-amber-100/60 text-amber-950 font-bold border-b border-amber-200">
+                            <tr>
+                                <th class="px-3 py-2">Produk Diretur</th>
+                                <th class="px-3 py-2 text-center">Dipesan</th>
+                                <th class="px-3 py-2 text-center text-rose-700">Diretur</th>
+                                <th class="px-3 py-2 text-center text-emerald-700">Sisa Baik</th>
+                                <th class="px-3 py-2 text-right">Nilai DPP Retur</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-slate-100">
+                            <?php foreach ($adminRetItems as $ri): ?>
+                                <tr>
+                                    <td class="px-3 py-2 font-bold text-slate-800"><?= esc($ri['product_name'] ?? '-') ?></td>
+                                    <td class="px-3 py-2 text-center font-mono"><?= (int)($ri['ordered_qty'] ?? 0) ?> <?= esc($ri['uom'] ?? '') ?></td>
+                                    <td class="px-3 py-2 text-center font-mono font-extrabold text-rose-700">-<?= (int)($ri['return_qty'] ?? 0) ?> <?= esc($ri['uom'] ?? '') ?></td>
+                                    <td class="px-3 py-2 text-center font-mono font-bold text-emerald-700"><?= (int)($ri['remaining_qty'] ?? 0) ?> <?= esc($ri['uom'] ?? '') ?></td>
+                                    <td class="px-3 py-2 text-right font-mono font-bold text-slate-900"><?= format_rupiah((float)($ri['subtotal'] ?? 0)) ?></td>
+                                </tr>
+                            <?php endforeach; ?>
+                        </tbody>
+                    </table>
+                </div>
+            <?php endif; ?>
+
             <div class="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">
                 <div class="bg-white p-3.5 rounded-2xl border border-amber-200 space-y-1">
                     <span class="text-slate-400 font-semibold text-[11px] block">Kategori Kendala:</span>
@@ -153,8 +201,8 @@
                 <div class="bg-white p-3.5 rounded-2xl border border-amber-200 space-y-1">
                     <span class="text-slate-400 font-semibold text-[11px] block">Deskripsi Kerusakan dari Buyer:</span>
                     <p class="text-slate-700 italic">"<?= esc($latestReturn['damage_description']) ?>"</p>
-                    <?php if (!empty($latestReturn['evidence_photo'])): ?>
-                        <a href="<?= base_url($latestReturn['evidence_photo']) ?>" target="_blank" class="inline-flex items-center gap-1 text-purple-700 font-bold hover:underline mt-1">
+                    <?php if ($evHref !== ''): ?>
+                        <a href="<?= esc($evHref) ?>" target="_blank" class="inline-flex items-center gap-1 text-purple-700 font-bold hover:underline mt-1">
                             <span class="material-symbols-outlined text-[14px]">photo</span> Lihat Foto Bukti Fisik
                         </a>
                     <?php endif; ?>
@@ -654,11 +702,29 @@
                     Intervensi Status & Dokumen Legal Superadmin
                 </h3>
 
+                <?php
+                    $isFinanciallyLocked = in_array($order['order_status'], ['completed', 'bast_signed'], true)
+                        && (($order['payment_status'] ?? '') === 'paid' || in_array($order['vendor_payout_status'] ?? '', ['paid', 'paid_out'], true));
+                ?>
+                <?php if ($isFinanciallyLocked): ?>
+                    <div class="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-900 text-[11px] flex items-start gap-2">
+                        <span class="material-symbols-outlined text-emerald-600 text-[18px] shrink-0">lock</span>
+                        <span><strong>Status PO Terkunci Permanen:</strong> Pesanan sudah Selesai (BAST Sah) dan pembayaran/pencairan telah tercatat. Nomor BAST &amp; e-Faktur tetap dapat diperbarui bila diperlukan.</span>
+                    </div>
+                <?php endif; ?>
+
                 <form action="<?= base_url('admin/transactions/update') ?>" method="POST" class="space-y-4"><?= csrf_field() ?>
                     <input type="hidden" name="order_id" value="<?= $order['id'] ?>">
 
                     <div>
                         <label class="block font-bold text-slate-700 mb-1">Status Pengadaan PO:</label>
+                        <?php if ($isFinanciallyLocked): ?>
+                            <input type="hidden" name="order_status" value="<?= esc($order['order_status']) ?>">
+                            <div class="w-full px-3 py-2 rounded-xl border border-emerald-200 bg-emerald-50 text-emerald-800 font-bold flex items-center gap-1.5">
+                                <span class="material-symbols-outlined text-[16px]">lock</span>
+                                <span>5. Selesai (BAST Sah) — Terkunci</span>
+                            </div>
+                        <?php else: ?>
                         <select name="order_status" class="w-full px-3 py-2 rounded-xl border border-slate-300 focus:border-purple-600 bg-white font-semibold">
                             <option value="po_issued" <?= in_array($order['order_status'], ['po_issued', 'pending_po_approval']) ? 'selected' : '' ?>>1. PO Diterbitkan</option>
                             <option value="in_production" <?= in_array($order['order_status'], ['po_approved', 'in_production', 'processing', 'quality_control', 'packaging']) ? 'selected' : '' ?>>2. Diproses &amp; Disiapkan</option>
@@ -671,6 +737,7 @@
                             <option value="return_completed" <?= $order['order_status'] === 'return_completed' ? 'selected' : '' ?>>✅ Retur / Penggantian Selesai</option>
                             <option value="cancelled" <?= $order['order_status'] === 'cancelled' ? 'selected' : '' ?>>Dibatalkan</option>
                         </select>
+                        <?php endif; ?>
                     </div>
 
                     <div>

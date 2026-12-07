@@ -3,6 +3,7 @@
 namespace App\Controllers;
 
 use App\Models\OrderModel;
+use App\Models\OrderItemModel;
 use App\Models\RfqModel;
 use App\Models\CompanyModel;
 use App\Models\OrderReviewModel;
@@ -413,6 +414,75 @@ class CustomerController extends BaseController
             return redirect()->back();
         }
 
+        // Validasi tahap PO: retur hanya bisa diajukan setelah barang tiba di tujuan & sebelum BAST disahkan
+        if (!in_array($order['order_status'], ['delivered', 'replacement_shipped', 'return_rejected'], true)) {
+            session()->setFlashdata('error', 'Klaim retur hanya dapat diajukan saat barang sudah Tiba di Tujuan dan sebelum BAST disahkan.');
+            return redirect()->back();
+        }
+
+        // Hitung rincian Retur Sebagian (Partial) atau Retur Penuh (Full) berdasarkan qty per item PO
+        $itemModel = new OrderItemModel();
+        $orderItems = $itemModel->where('order_id', $orderId)->findAll();
+        $submittedQtys = $this->request->getPost('return_qty');
+        if (!is_array($submittedQtys)) {
+            $submittedQtys = [];
+        }
+
+        $returnedItems    = [];
+        $totalOrderedQty  = 0;
+        $totalReturnedQty = 0;
+        $returnedDpp      = 0.0;
+        $autoDescParts    = [];
+
+        foreach ($orderItems as $oi) {
+            $oiId       = (int)$oi['id'];
+            $orderedQty = max(0, (int)($oi['qty'] ?? 0));
+            $unitPrice  = (float)($oi['unit_price'] ?? 0);
+            $totalOrderedQty += $orderedQty;
+
+            $reqQty = isset($submittedQtys[$oiId]) ? (int)$submittedQtys[$oiId] : 0;
+            if ($reqQty > $orderedQty) {
+                $reqQty = $orderedQty;
+            }
+            if ($reqQty > 0) {
+                $lineSubtotal = round($reqQty * $unitPrice, 2);
+                $totalReturnedQty += $reqQty;
+                $returnedDpp      += $lineSubtotal;
+                $labelName = trim((string)$oi['product_name'] . (!empty($oi['variant_label']) ? ' (' . $oi['variant_label'] . ')' : ''));
+                $uom = $oi['uom'] ?: 'Unit';
+                $returnedItems[] = [
+                    'order_item_id' => $oiId,
+                    'product_id'    => (int)($oi['product_id'] ?? 0),
+                    'product_name'  => $labelName,
+                    'ordered_qty'   => $orderedQty,
+                    'return_qty'    => $reqQty,
+                    'remaining_qty' => max(0, $orderedQty - $reqQty),
+                    'uom'           => $uom,
+                    'unit_price'    => $unitPrice,
+                    'subtotal'      => $lineSubtotal,
+                ];
+                $autoDescParts[] = "{$reqQty} {$uom} {$labelName} (dari {$orderedQty} {$uom})";
+            }
+        }
+
+        if (!empty($orderItems) && $totalReturnedQty <= 0) {
+            session()->setFlashdata('error', 'Silakan tentukan minimal 1 unit barang yang akan diretur pada daftar item PO.');
+            return redirect()->back();
+        }
+
+        $returnType = ($totalOrderedQty > 0 && $totalReturnedQty < $totalOrderedQty) ? 'partial' : 'full';
+        $orderSub   = (float)($order['subtotal'] ?? 0);
+        $orderTax   = (float)($order['tax_amount'] ?? 0);
+        $taxRatio   = ($orderSub > 0 && $orderTax > 0) ? ($orderTax / $orderSub) : 0.0;
+        $returnedTax   = round($returnedDpp * $taxRatio, 2);
+        $returnedTotal = round($returnedDpp + $returnedTax, 2);
+
+        if (empty($itemDesc) && !empty($autoDescParts)) {
+            $itemDesc = implode('; ', $autoDescParts);
+        } elseif (!empty($itemDesc) && !empty($autoDescParts)) {
+            $itemDesc = implode('; ', $autoDescParts) . ' — ' . $itemDesc;
+        }
+
         // Handle evidence photo upload (tervalidasi ketat: hanya gambar/PDF, maks 5MB)
         $photoUrl = null;
         $file = $this->request->getFile('evidence_photo');
@@ -447,6 +517,11 @@ class CustomerController extends BaseController
             'requester_name'       => session('user_name') ?: 'Procurement Team',
             'reason_category'      => $reasonCategory,
             'resolution_requested' => $resolutionRequested,
+            'return_type'          => $returnType,
+            'returned_items_json'  => !empty($returnedItems) ? json_encode($returnedItems, JSON_UNESCAPED_UNICODE) : null,
+            'returned_dpp'         => $returnedDpp,
+            'returned_tax'         => $returnedTax,
+            'returned_total'       => $returnedTotal,
             'item_description'     => $itemDesc,
             'damage_description'   => $damageDesc,
             'evidence_photo'       => $photoUrl,
@@ -470,6 +545,7 @@ class CustomerController extends BaseController
             'refund_credit' => 'Potong Tagihan TOP / Pengembalian Dana (Credit Note)',
         ];
         $resLabel = $resLabels[$resolutionRequested] ?? $resolutionRequested;
+        $typeLabel = ($returnType === 'partial') ? 'RETUR SEBAGIAN (PARTIAL)' : 'RETUR PENUH (100%)';
 
         $orderModel->update($orderId, [
             'order_status' => 'return_requested',
@@ -480,8 +556,8 @@ class CustomerController extends BaseController
         $logModel->logStatus(
             $orderId,
             'return_requested',
-            'Pengajuan Klaim Retur & Komplain Barang Rusak',
-            "Buyer mengajukan komplain retur No: {$returnNumber}. Alasan: {$reasonLabel}. Solusi diminta: {$resLabel}. Rincian: {$damageDesc}",
+            'Pengajuan ' . ($returnType === 'partial' ? 'Retur Sebagian' : 'Retur Penuh'),
+            "Buyer mengajukan {$typeLabel} No: {$returnNumber}. Item: {$itemDesc}. Nilai Retur: " . format_rupiah($returnedTotal) . " (DPP " . format_rupiah($returnedDpp) . "). Alasan: {$reasonLabel}. Solusi diminta: {$resLabel}. Rincian: {$damageDesc}",
             session('user_name') ?? 'Corporate Buyer'
         );
 
@@ -493,10 +569,10 @@ class CustomerController extends BaseController
             session('user_name') ?: 'Corporate Buyer',
             'customer',
             session('company_name') ?: 'Corporate Buyer',
-            "⚠️ [KLAIM RETUR / BARANG RUSAK DILAPORKAN]\nNo. Pengajuan: {$returnNumber}\nKategori Masalah: {$reasonLabel}\nSolusi yang Diminta: {$resLabel}\nPenjelasan: {$damageDesc}\nMohon pihak vendor segera meninjau permohonan ini."
+            "⚠️ [KLAIM {$typeLabel} DILAPORKAN]\nNo. Pengajuan: {$returnNumber}\nItem Diretur: {$itemDesc}\nEstimasi Nilai Retur: " . format_rupiah($returnedTotal) . "\nKategori Masalah: {$reasonLabel}\nSolusi yang Diminta: {$resLabel}\nPenjelasan: {$damageDesc}\nMohon pihak vendor segera meninjau permohonan ini."
         );
 
-        session()->setFlashdata('success', 'Permohonan klaim retur (' . $returnNumber . ') berhasil diajukan! Notifikasi resmi telah dikirimkan ke pihak Vendor dan Admin Platform AkuAda.');
+        session()->setFlashdata('success', 'Permohonan ' . ($returnType === 'partial' ? 'Retur Sebagian' : 'Retur Penuh') . ' (' . $returnNumber . ') berhasil diajukan! Notifikasi resmi telah dikirimkan ke pihak Vendor dan Admin Platform AkuAda.');
         return redirect()->back();
     }
 

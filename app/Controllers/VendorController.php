@@ -3,6 +3,7 @@
 namespace App\Controllers;
 
 use App\Models\OrderModel;
+use App\Models\OrderItemModel;
 use App\Models\ProductModel;
 use App\Models\ProductPriceTierModel;
 use App\Models\ProductVariantModel;
@@ -116,6 +117,36 @@ class VendorController extends BaseController
             'review'       => $review,
             'returns'      => $returns,
             'latestReturn' => $latestReturn,
+        ]);
+    }
+
+    public function returns()
+    {
+        $vendorId    = $this->getVendorCompanyId();
+        $returnModel = new OrderReturnModel();
+        $filter      = trim((string)($this->request->getGet('status') ?? 'all'));
+        $allReturns  = $returnModel->getDetailedReturns($vendorId, 'all');
+        $returns     = ($filter === 'all' || $filter === '')
+            ? $allReturns
+            : array_values(array_filter($allReturns, fn($r) => ($r['status'] ?? '') === $filter));
+
+        $stats = [
+            'total'        => count($allReturns),
+            'pending'      => 0,
+            'partial'      => 0,
+            'credit_total' => 0.0,
+        ];
+        foreach ($allReturns as $r) {
+            if (($r['status'] ?? '') === 'pending') $stats['pending']++;
+            if (($r['return_type'] ?? 'partial') === 'partial') $stats['partial']++;
+            if (!empty($r['credit_note_applied'])) $stats['credit_total'] += (float)($r['returned_total'] ?? 0);
+        }
+
+        return view('vendor/returns', [
+            'title'         => 'Klaim Retur & Pengembalian Barang - Portal Vendor',
+            'returns'       => $returns,
+            'stats'         => $stats,
+            'currentFilter' => $filter,
         ]);
     }
 
@@ -558,24 +589,146 @@ class VendorController extends BaseController
 
             session()->setFlashdata('success', 'Klaim retur disetujui dan pengiriman barang pengganti berhasil dicatat!');
         } elseif ($action === 'approve_refund') {
+            $returnType     = ($ret['return_type'] ?? 'full');
+            $returnedItems  = OrderReturnModel::decodeReturnedItems($ret);
+            $returnedDpp    = (float)($ret['returned_dpp'] ?? 0);
+            $returnedTax    = (float)($ret['returned_tax'] ?? 0);
+            $returnedTotal  = (float)($ret['returned_total'] ?? 0);
+            $alreadyApplied = !empty($ret['credit_note_applied']);
+            $creditNoteNo   = !empty($ret['credit_note_number'])
+                ? $ret['credit_note_number']
+                : ('CN/' . date('Ym') . '/' . str_pad((string)$orderId, 4, '0', STR_PAD_LEFT) . '-' . str_pad((string)$returnId, 2, '0', STR_PAD_LEFT));
+
+            $isPaidOrder = (($order['payment_status'] ?? '') === 'paid');
+            $nextOrderStatus = 'return_completed';
+            $financialSummaryNote = '';
+
+            if (!$alreadyApplied && !empty($returnedItems) && !$isPaidOrder) {
+                $itemModel = new OrderItemModel();
+                $oldTotal  = (float)($order['total_amount'] ?? 0);
+                $oldSub    = (float)($order['subtotal'] ?? 0);
+                $oldTax    = (float)($order['tax_amount'] ?? 0);
+                $taxRatio  = ($oldSub > 0 && $oldTax > 0) ? ($oldTax / $oldSub) : 0.0;
+
+                if ($returnType === 'partial') {
+                    // Potong qty hanya pada item yang diretur; sisa barang valid tetap lanjut ke BAST & penagihan
+                    foreach ($returnedItems as $ri) {
+                        $oiId = (int)($ri['order_item_id'] ?? 0);
+                        $rQty = max(0, (int)($ri['return_qty'] ?? 0));
+                        if ($oiId <= 0 || $rQty <= 0) continue;
+
+                        $oiRow = $itemModel->find($oiId);
+                        if (!$oiRow || (int)$oiRow['order_id'] !== $orderId) continue;
+
+                        $newQty = max(0, (int)$oiRow['qty'] - $rQty);
+                        if ($newQty <= 0) {
+                            $itemModel->delete($oiId);
+                        } else {
+                            $unitPrice = (float)$oiRow['unit_price'];
+                            $newLineSub = round($newQty * $unitPrice, 2);
+                            $feePct = (float)($oiRow['vendor_fee_percent'] ?? 0);
+                            $newFee = round($newLineSub * ($feePct / 100), 2);
+                            $newPpn = round($newLineSub * $taxRatio, 2);
+                            $itemModel->update($oiId, [
+                                'qty'               => $newQty,
+                                'subtotal'          => $newLineSub,
+                                'vendor_fee_amount' => $newFee,
+                                'vendor_net_amount' => max(0, round($newLineSub - $newFee, 2)),
+                                'ppn_amount'        => $newPpn,
+                            ]);
+                        }
+                    }
+
+                    // Hitung ulang total PO berdasarkan sisa item yang valid
+                    $remainingRows = $itemModel->where('order_id', $orderId)->findAll();
+                    $newSubtotal = 0.0;
+                    foreach ($remainingRows as $rr) {
+                        $newSubtotal += (float)($rr['subtotal'] ?? 0);
+                    }
+                    $newSubtotal = round($newSubtotal, 2);
+                    $newTax      = round($newSubtotal * $taxRatio, 2);
+                    $shipping    = (float)($order['shipping_amount'] ?? 0);
+                    $newTotal    = round($newSubtotal + $newTax + $shipping, 2);
+
+                    if ($newSubtotal > 0) {
+                        $nextOrderStatus = 'delivered';
+                        $orderModel->update($orderId, [
+                            'subtotal'     => $newSubtotal,
+                            'tax_amount'   => $newTax,
+                            'total_amount' => $newTotal,
+                            'order_status' => $nextOrderStatus,
+                            'updated_at'   => $now,
+                        ]);
+
+                        // Kembalikan selisih limit kredit TOP buyer
+                        $reduction = max(0, round($oldTotal - $newTotal, 2));
+                        if ($reduction > 0 && str_starts_with((string)($order['payment_method'] ?? ''), 'top_')) {
+                            $compModel = new CompanyModel();
+                            $buyerComp = $compModel->find((int)$order['customer_company_id']);
+                            if ($buyerComp) {
+                                $compModel->update($buyerComp['id'], [
+                                    'credit_used_top' => max(0, (float)($buyerComp['credit_used_top'] ?? 0) - $reduction),
+                                ]);
+                            }
+                        }
+
+                        sync_orders_with_system_settings();
+                        try { \App\Models\CoaModel::syncOrdersToJournals(); } catch (\Throwable $e) {}
+
+                        $financialSummaryNote = " Credit Note {$creditNoteNo} memotong tagihan sebesar " . format_rupiah($reduction) . " (Tagihan baru: " . format_rupiah($newTotal) . "). Sisa barang valid siap disahkan BAST oleh Buyer.";
+                    } else {
+                        // Semua item habis diretur
+                        $nextOrderStatus = 'return_completed';
+                        $orderModel->update($orderId, [
+                            'order_status' => $nextOrderStatus,
+                            'updated_at'   => $now,
+                        ]);
+                    }
+                } else {
+                    // Retur Penuh 100% pada PO belum lunas: kembalikan plafon TOP & tutup sebagai return_completed
+                    if (str_starts_with((string)($order['payment_method'] ?? ''), 'top_')) {
+                        $compModel = new CompanyModel();
+                        $buyerComp = $compModel->find((int)$order['customer_company_id']);
+                        if ($buyerComp) {
+                            $compModel->update($buyerComp['id'], [
+                                'credit_used_top' => max(0, (float)($buyerComp['credit_used_top'] ?? 0) - $oldTotal),
+                            ]);
+                        }
+                    }
+                    $orderModel->update($orderId, [
+                        'order_status' => 'return_completed',
+                        'updated_at'   => $now,
+                    ]);
+                    try { \App\Models\CoaModel::syncOrdersToJournals(); } catch (\Throwable $e) {}
+                    $financialSummaryNote = " Retur Penuh 100% disetujui ({$creditNoteNo}) senilai " . format_rupiah($returnedTotal ?: $oldTotal) . ".";
+                }
+            } else {
+                // PO sudah lunas atau retur lama tanpa rincian item
+                $nextOrderStatus = ($returnType === 'partial' && !empty($returnedItems)) ? 'delivered' : 'return_completed';
+                $orderModel->update($orderId, [
+                    'order_status' => $nextOrderStatus,
+                    'updated_at'   => $now,
+                ]);
+                if ($isPaidOrder && $returnedTotal > 0) {
+                    $financialSummaryNote = " Karena PO sudah berstatus LUNAS, Credit Note {$creditNoteNo} senilai " . format_rupiah($returnedTotal) . " diteruskan ke Tim Finance AkuAda untuk proses Refund ke rekening Buyer.";
+                }
+            }
+
             $returnModel->update($returnId, [
                 'status'              => 'completed',
-                'vendor_response'     => $responseNotes ?: 'Permohonan retur disetujui untuk pemotongan tagihan TOP / Credit Note.',
+                'credit_note_number'  => $creditNoteNo,
+                'credit_note_applied' => 1,
+                'vendor_response'     => ($responseNotes ?: 'Permohonan retur disetujui untuk pemotongan tagihan TOP / Credit Note.') . $financialSummaryNote,
                 'vendor_responded_at' => $now,
                 'updated_at'          => $now,
-            ]);
-
-            $orderModel->update($orderId, [
-                'order_status' => 'return_completed',
-                'updated_at'   => $now,
             ]);
 
             $logModel = new OrderStatusLogModel();
             $logModel->logStatus(
                 $orderId,
-                'return_completed',
-                'Retur Disetujui - Penyelesaian Potong Tagihan TOP',
-                "Vendor menyetujui klaim retur No: {$ret['return_number']} dengan resolusi potong tagihan / Credit Note. Catatan: {$responseNotes}",
+                $nextOrderStatus,
+                'Retur Disetujui — Credit Note ' . $creditNoteNo,
+                "Vendor menyetujui klaim retur No: {$ret['return_number']} dengan resolusi Credit Note ({$creditNoteNo}).{$financialSummaryNote} Catatan: {$responseNotes}",
                 session('user_name') ?? 'Mitra Vendor'
             );
 
@@ -586,10 +739,10 @@ class VendorController extends BaseController
                 session('user_name') ?: 'Mitra Vendor',
                 'vendor',
                 $vendorName,
-                "✅ [KLAIM RETUR DISETUJUI - RESOLUSI KREDIT / REFUND]\nNo. Retur: {$ret['return_number']}\nVendor menyetujui pemotongan tagihan PO ini. Catatan: {$responseNotes}"
+                "✅ [KLAIM RETUR DISETUJUI — CREDIT NOTE {$creditNoteNo}]\nNo. Retur: {$ret['return_number']}\n{$financialSummaryNote}\nCatatan Vendor: " . ($responseNotes ?: '-')
             );
 
-            session()->setFlashdata('success', 'Klaim retur berhasil disetujui dengan resolusi penyesuaian tagihan!');
+            session()->setFlashdata('success', 'Klaim retur berhasil disetujui dengan Credit Note ' . $creditNoteNo . '!' . $financialSummaryNote);
         } else {
             // Reject
             if (empty($responseNotes)) {

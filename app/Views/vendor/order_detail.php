@@ -621,7 +621,53 @@
                 </div>
             </div>
 
-            <!-- Detail Kerusakan -->
+            <!-- Detail Kerusakan & Rincian Retur Sebagian/Penuh -->
+            <?php $retItems = \App\Models\OrderReturnModel::decodeReturnedItems($latestReturn); ?>
+            <div class="flex flex-wrap items-center gap-2">
+                <?php if (($latestReturn['return_type'] ?? '') === 'partial'): ?>
+                    <span class="px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-900 border border-amber-300 font-extrabold text-[10px]">RETUR SEBAGIAN (PARTIAL)</span>
+                <?php else: ?>
+                    <span class="px-2.5 py-0.5 rounded-full bg-rose-100 text-rose-900 border border-rose-300 font-extrabold text-[10px]">RETUR PENUH</span>
+                <?php endif; ?>
+                <?php if (!empty($latestReturn['returned_total']) && (float)$latestReturn['returned_total'] > 0): ?>
+                    <span class="px-2.5 py-0.5 rounded-full bg-white text-rose-800 border border-rose-200 font-mono font-bold text-[10px]">
+                        Nilai Retur: <?= format_rupiah((float)$latestReturn['returned_total']) ?> (DPP <?= format_rupiah((float)$latestReturn['returned_dpp']) ?>)
+                    </span>
+                <?php endif; ?>
+                <?php if (!empty($latestReturn['credit_note_number'])): ?>
+                    <span class="px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-900 border border-emerald-300 font-mono font-bold text-[10px]">
+                        Credit Note: <?= esc($latestReturn['credit_note_number']) ?>
+                    </span>
+                <?php endif; ?>
+            </div>
+
+            <?php if (!empty($retItems)): ?>
+                <div class="bg-white rounded-xl border border-rose-200 overflow-hidden">
+                    <table class="w-full text-[11px] text-left">
+                        <thead class="bg-rose-50/70 text-rose-900 font-bold border-b border-rose-100">
+                            <tr>
+                                <th class="px-3 py-2">Produk Diretur</th>
+                                <th class="px-3 py-2 text-center">Dipesan</th>
+                                <th class="px-3 py-2 text-center text-rose-700">Diretur</th>
+                                <th class="px-3 py-2 text-center text-emerald-700">Sisa Baik</th>
+                                <th class="px-3 py-2 text-right">Nilai DPP Retur</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-slate-100">
+                            <?php foreach ($retItems as $ri): ?>
+                                <tr>
+                                    <td class="px-3 py-2 font-bold text-slate-800"><?= esc($ri['product_name'] ?? '-') ?></td>
+                                    <td class="px-3 py-2 text-center font-mono"><?= (int)($ri['ordered_qty'] ?? 0) ?> <?= esc($ri['uom'] ?? '') ?></td>
+                                    <td class="px-3 py-2 text-center font-mono font-extrabold text-rose-700">-<?= (int)($ri['return_qty'] ?? 0) ?> <?= esc($ri['uom'] ?? '') ?></td>
+                                    <td class="px-3 py-2 text-center font-mono font-bold text-emerald-700"><?= (int)($ri['remaining_qty'] ?? 0) ?> <?= esc($ri['uom'] ?? '') ?></td>
+                                    <td class="px-3 py-2 text-right font-mono font-bold text-slate-900"><?= format_rupiah((float)($ri['subtotal'] ?? 0)) ?></td>
+                                </tr>
+                            <?php endforeach; ?>
+                        </tbody>
+                    </table>
+                </div>
+            <?php endif; ?>
+
             <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div class="space-y-2">
                     <p class="text-slate-600">Kategori Masalah: <strong class="text-slate-900"><?= esc($latestReturn['reason_category']) ?></strong></p>

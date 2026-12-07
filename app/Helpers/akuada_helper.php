@@ -1500,6 +1500,12 @@ if (!function_exists('get_portal_sidebar_badges')) {
                         ->whereNotIn('status', ['accepted', 'converted', 'rejected', 'closed', 'cancelled'])
                         ->countAllResults();
                 }
+
+                if ($db->tableExists('order_returns')) {
+                    $badges['returns'] = (int)$db->table('order_returns')
+                        ->where('status', 'pending')
+                        ->countAllResults();
+                }
             } elseif ($role === 'vendor' && $companyId > 0) {
                 if ($db->tableExists('support_tickets')) {
                     $badges['tickets'] = (int)$db->table('support_tickets')
@@ -1536,6 +1542,13 @@ if (!function_exists('get_portal_sidebar_badges')) {
                             ->orWhere('vendor_company_id IS NULL', null, false)
                         ->groupEnd()
                         ->whereIn('status', ['open', 'pending', 'review'])
+                        ->countAllResults();
+                }
+
+                if ($db->tableExists('order_returns')) {
+                    $badges['returns'] = (int)$db->table('order_returns')
+                        ->where('vendor_company_id', $companyId)
+                        ->where('status', 'pending')
                         ->countAllResults();
                 }
             } elseif ($role === 'customer' && $companyId > 0) {

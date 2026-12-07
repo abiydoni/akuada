@@ -86,6 +86,15 @@ $adminBadges = get_portal_sidebar_badges('admin');
                                 <span class="shrink-0 whitespace-nowrap min-w-[20px] h-5 px-1.5 inline-flex items-center justify-center rounded-full bg-rose-600 text-white text-[10px] font-black leading-none"><?= (int)$adminBadges['orders'] ?></span>
                             <?php endif; ?>
                         </a>
+                        <a href="<?= base_url('admin/returns') ?>" class="flex items-center justify-between gap-2 px-3 py-2 rounded-xl text-xs font-semibold <?= str_contains(current_url(), 'admin/returns') ? 'bg-purple-600 text-white shadow-sm' : 'text-slate-700 hover:bg-rose-50 hover:text-rose-800' ?>">
+                            <div class="flex items-center gap-2.5 min-w-0">
+                                <span class="material-symbols-outlined text-[18px] shrink-0">assignment_return</span>
+                                <span class="truncate">Klaim Retur Barang</span>
+                            </div>
+                            <?php if (!empty($adminBadges['returns'])): ?>
+                                <span class="shrink-0 whitespace-nowrap min-w-[20px] h-5 px-1.5 inline-flex items-center justify-center rounded-full bg-rose-600 text-white text-[10px] font-black leading-none"><?= (int)$adminBadges['returns'] ?></span>
+                            <?php endif; ?>
+                        </a>
                         <a href="<?= base_url('admin/debts') ?>" class="flex items-center justify-between gap-2 px-3 py-2 rounded-xl text-xs font-semibold <?= str_contains(current_url(), 'admin/debts') ? 'bg-purple-600 text-white shadow-sm' : 'text-slate-700 hover:bg-slate-100' ?>">
                             <div class="flex items-center gap-2.5 min-w-0">
                                 <span class="material-symbols-outlined text-[18px] shrink-0">account_balance_wallet</span>

@@ -134,24 +134,35 @@
                                         <span>Rincian PO</span>
                                     </a>
 
-                                    <form action="<?= base_url('admin/transactions/update') ?>" method="POST" class="w-full"><?= csrf_field() ?>
-                                        <input type="hidden" name="order_id" value="<?= $ord['id'] ?>">
-                                        <select name="order_status" 
-                                                data-current="<?= esc($ord['order_status']) ?>"
-                                                class="w-full text-[11px] py-1 px-1.5 rounded-lg border border-slate-300 bg-white font-medium text-slate-700 focus:border-purple-600 focus:ring-1 focus:ring-purple-600 cursor-pointer" 
-                                                onchange="confirmAdminStatusChange(this, '<?= esc($ord['po_number'] ?? $ord['order_number']) ?>')" 
-                                                title="Ganti status langsung">
-                                            <option value="po_issued" <?= in_array($ord['order_status'], ['po_issued', 'pending_po_approval']) ? 'selected' : '' ?>>1. PO Diterbitkan</option>
-                                            <option value="in_production" <?= in_array($ord['order_status'], ['po_approved', 'in_production', 'processing', 'quality_control', 'packaging']) ? 'selected' : '' ?>>2. Diproses &amp; Disiapkan</option>
-                                            <option value="shipped" <?= $ord['order_status'] === 'shipped' ? 'selected' : '' ?>>3. Dalam Pengiriman</option>
-                                            <option value="delivered" <?= $ord['order_status'] === 'delivered' ? 'selected' : '' ?>>4. Tiba di Tujuan</option>
-                                            <option value="completed" <?= in_array($ord['order_status'], ['bast_signed', 'completed']) ? 'selected' : '' ?>>5. Selesai (BAST Sah)</option>
-                                            <option value="return_requested" <?= $ord['order_status'] === 'return_requested' ? 'selected' : '' ?>>⚠️ Klaim Retur Diajukan</option>
-                                            <option value="return_approved" <?= $ord['order_status'] === 'return_approved' ? 'selected' : '' ?>>⚠️ Retur Disetujui Vendor</option>
-                                            <option value="replacement_shipped" <?= $ord['order_status'] === 'replacement_shipped' ? 'selected' : '' ?>>📦 Barang Pengganti Dikirim</option>
-                                            <option value="cancelled" <?= $ord['order_status'] === 'cancelled' ? 'selected' : '' ?>>Dibatalkan</option>
-                                        </select>
-                                    </form>
+                                    <?php
+                                        $isOrderLocked = in_array($ord['order_status'], ['completed', 'bast_signed', 'cancelled', 'return_completed'], true);
+                                    ?>
+                                    <?php if ($isOrderLocked): ?>
+                                        <div class="w-full py-1.5 px-2.5 rounded-lg border text-[11px] font-bold flex items-center justify-center gap-1 select-none <?= $ord['order_status'] === 'cancelled' ? 'bg-rose-50 border-rose-200 text-rose-700' : 'bg-emerald-50 border-emerald-200 text-emerald-800' ?>"
+                                             title="Status PO sudah final dan dikunci di daftar transaksi agar tidak salah klik. Cek Rincian PO untuk audit.">
+                                            <span class="material-symbols-outlined text-[13px]">lock</span>
+                                            <span><?= $ord['order_status'] === 'cancelled' ? 'Terkunci · Batal' : 'Terkunci · Selesai' ?></span>
+                                        </div>
+                                    <?php else: ?>
+                                        <form action="<?= base_url('admin/transactions/update') ?>" method="POST" class="w-full"><?= csrf_field() ?>
+                                            <input type="hidden" name="order_id" value="<?= $ord['id'] ?>">
+                                            <select name="order_status" 
+                                                    data-current="<?= esc($ord['order_status']) ?>"
+                                                    class="w-full text-[11px] py-1 px-1.5 rounded-lg border border-slate-300 bg-white font-medium text-slate-700 focus:border-purple-600 focus:ring-1 focus:ring-purple-600 cursor-pointer" 
+                                                    onchange="confirmAdminStatusChange(this, '<?= esc($ord['po_number'] ?? $ord['order_number']) ?>')" 
+                                                    title="Ganti status langsung">
+                                                <option value="po_issued" <?= in_array($ord['order_status'], ['po_issued', 'pending_po_approval']) ? 'selected' : '' ?>>1. PO Diterbitkan</option>
+                                                <option value="in_production" <?= in_array($ord['order_status'], ['po_approved', 'in_production', 'processing', 'quality_control', 'packaging']) ? 'selected' : '' ?>>2. Diproses &amp; Disiapkan</option>
+                                                <option value="shipped" <?= $ord['order_status'] === 'shipped' ? 'selected' : '' ?>>3. Dalam Pengiriman</option>
+                                                <option value="delivered" <?= $ord['order_status'] === 'delivered' ? 'selected' : '' ?>>4. Tiba di Tujuan</option>
+                                                <option value="completed" <?= in_array($ord['order_status'], ['bast_signed', 'completed']) ? 'selected' : '' ?>>5. Selesai (BAST Sah)</option>
+                                                <option value="return_requested" <?= $ord['order_status'] === 'return_requested' ? 'selected' : '' ?>>⚠️ Klaim Retur Diajukan</option>
+                                                <option value="return_approved" <?= $ord['order_status'] === 'return_approved' ? 'selected' : '' ?>>⚠️ Retur Disetujui Vendor</option>
+                                                <option value="replacement_shipped" <?= $ord['order_status'] === 'replacement_shipped' ? 'selected' : '' ?>>📦 Barang Pengganti Dikirim</option>
+                                                <option value="cancelled" <?= $ord['order_status'] === 'cancelled' ? 'selected' : '' ?>>Dibatalkan</option>
+                                            </select>
+                                        </form>
+                                    <?php endif; ?>
                                 </div>
                             </td>
                         </tr>

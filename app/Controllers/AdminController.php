@@ -252,6 +252,36 @@ class AdminController extends BaseController
         ]);
     }
 
+    public function returns()
+    {
+        $returnModel = new \App\Models\OrderReturnModel();
+        $filter = trim((string)($this->request->getGet('status') ?? 'all'));
+        $allReturns = $returnModel->getDetailedReturns(null, 'all');
+        $returns    = ($filter === 'all' || $filter === '')
+            ? $allReturns
+            : array_values(array_filter($allReturns, fn($r) => ($r['status'] ?? '') === $filter));
+
+        $stats = [
+            'total'        => count($allReturns),
+            'pending'      => 0,
+            'partial'      => 0,
+            'full'         => 0,
+            'credit_total' => 0.0,
+        ];
+        foreach ($allReturns as $r) {
+            if (($r['status'] ?? '') === 'pending') $stats['pending']++;
+            if (($r['return_type'] ?? 'partial') === 'partial') $stats['partial']++; else $stats['full']++;
+            if (!empty($r['credit_note_applied'])) $stats['credit_total'] += (float)($r['returned_total'] ?? 0);
+        }
+
+        return view('admin/returns', [
+            'title'         => 'Klaim Retur & Pengembalian Barang - Superadmin AkuAda',
+            'returns'       => $returns,
+            'stats'         => $stats,
+            'currentFilter' => $filter,
+        ]);
+    }
+
     public function updateOrderStatus()
     {
         $orderId = (int)$this->request->getPost('order_id');
@@ -262,7 +292,27 @@ class AdminController extends BaseController
         $taxInvoiceNumber = $this->request->getPost('tax_invoice_number');
 
         $orderModel = new OrderModel();
-        $data = ['order_status' => $status];
+        $existingOrder = $orderModel->find($orderId);
+        if (!$existingOrder) {
+            session()->setFlashdata('error', 'Data pesanan PO tidak ditemukan.');
+            return redirect()->back();
+        }
+
+        $isPaid      = (($existingOrder['payment_status'] ?? '') === 'paid');
+        $isPaidOut   = in_array($existingOrder['vendor_payout_status'] ?? '', ['paid', 'paid_out'], true);
+        $isCompleted = in_array($existingOrder['order_status'] ?? '', ['completed', 'bast_signed'], true);
+
+        // Proteksi integritas akuntansi: PO yang sudah lunas / payout vendor tidak boleh dibatalkan atau dimundurkan statusnya
+        if ($status === 'cancelled' && ($isPaid || $isPaidOut)) {
+            session()->setFlashdata('error', 'PO tidak dapat dibatalkan karena pembayaran Buyer sudah LUNAS atau dana Vendor sudah dicairkan (demi menjaga keutuhan pembukuan & jurnal GL).');
+            return redirect()->back();
+        }
+        if ($isCompleted && ($isPaid || $isPaidOut) && !empty($status) && !in_array($status, ['completed', 'bast_signed'], true)) {
+            session()->setFlashdata('error', 'Status PO yang sudah Selesai (BAST Sah) dan Lunas/Dicairkan telah dikunci permanen dan tidak dapat dimundurkan kembali.');
+            return redirect()->back();
+        }
+
+        $data = ['order_status' => $status ?: $existingOrder['order_status']];
         if ($paymentStatus)    { $data['payment_status']      = $paymentStatus; }
         if ($bastNumber)       { $data['bast_number']         = $bastNumber; }
         if ($taxInvoiceNumber) { $data['tax_invoice_number']  = $taxInvoiceNumber; }

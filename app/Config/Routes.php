@@ -95,6 +95,7 @@ $routes->group('admin', ['filter' => 'auth'], function ($routes) {
 
     // 6, 7 & 8. Orders, Order Items & Order Status Logs
     $routes->get('transactions', 'AdminController::transactions');
+    $routes->get('returns', 'AdminController::returns');
     $routes->get('platform-revenue', 'AdminController::platformRevenue');
     $routes->get('orders/(:num)', 'AdminController::orderDetail/$1');
     $routes->post('transactions/update', 'AdminController::updateOrderStatus');
@@ -163,6 +164,7 @@ $routes->group('vendor', ['filter' => 'auth'], function ($routes) {
     $routes->get('/', 'VendorController::dashboard');
     $routes->get('dashboard', 'VendorController::dashboard');
     $routes->get('orders', 'VendorController::orders');
+    $routes->get('returns', 'VendorController::returns');
     $routes->get('deliveries', 'VendorController::deliveries');
     $routes->post('orders/assign-driver', 'VendorController::assignDriver');
     $routes->get('orders/(:num)', 'VendorController::orderDetail/$1');

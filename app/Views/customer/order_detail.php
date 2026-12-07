@@ -126,19 +126,19 @@
                 <span>Chat Penjual</span>
             </a>
 
-            <!-- Return / Claim Damaged Goods Button -->
-            <?php if (in_array($order['order_status'], ['shipped', 'delivered', 'bast_signed', 'completed', 'return_requested'])): ?>
+            <!-- Return / Claim Damaged Goods Button (Hanya saat barang sudah tiba & sebelum BAST disahkan) -->
+            <?php if (in_array($order['order_status'], ['delivered', 'replacement_shipped', 'return_rejected'], true)): ?>
                 <button type="button" onclick="openReturnModal()" class="px-3.5 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-800 font-bold text-xs transition flex items-center gap-1.5 border border-rose-200 shadow-sm">
                     <span class="material-symbols-outlined text-[18px] text-rose-600">assignment_return</span>
-                    <span>Klaim Retur / Barang Rusak</span>
+                    <span>Ajukan Retur (Sebagian / Penuh)</span>
                 </button>
             <?php endif; ?>
 
             <!-- Action Status Flow Buttons -->
-            <?php if ($order['order_status'] === 'delivered'): ?>
+            <?php if (in_array($order['order_status'], ['delivered', 'replacement_shipped'], true)): ?>
                 <button type="button" onclick="openCompleteOrderModal()" class="px-4 py-2 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white font-extrabold text-xs transition flex items-center gap-1.5 shadow-md shadow-emerald-600/30">
                     <span class="material-symbols-outlined text-[18px]">verified</span>
-                    <span>Selesaikan Pesanan & Sahkan BAST</span>
+                    <span><?= $order['order_status'] === 'replacement_shipped' ? 'Terima Pengganti & Sahkan BAST' : 'Selesaikan Pesanan & Sahkan BAST' ?></span>
                 </button>
             <?php elseif ($order['order_status'] === 'shipped'): ?>
                 <button type="button" onclick="openCompleteOrderModal()" class="px-4 py-2 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white font-extrabold text-xs transition flex items-center gap-1.5 shadow-md shadow-emerald-600/30">
@@ -1321,6 +1321,69 @@
         <form action="<?= base_url('customer/orders/return-request') ?>" method="POST" enctype="multipart/form-data" class="space-y-4"><?= csrf_field() ?>
             <input type="hidden" name="order_id" value="<?= $order['id'] ?>">
 
+            <?php
+                $orderSubVal = (float)($order['subtotal'] ?? 0);
+                $orderTaxVal = (float)($order['tax_amount'] ?? 0);
+                $returnTaxRatio = ($orderSubVal > 0 && $orderTaxVal > 0) ? ($orderTaxVal / $orderSubVal) : 0.0;
+            ?>
+            <!-- Pemilihan Item & Jumlah Retur (Mendukung Retur Sebagian / Partial & Retur Penuh) -->
+            <div class="rounded-2xl border border-slate-200 bg-slate-50/70 p-3.5 space-y-2.5">
+                <div class="flex items-center justify-between gap-2">
+                    <div>
+                        <label class="block text-xs font-extrabold text-slate-800">Pilih Barang &amp; Jumlah yang Diretur: <span class="text-rose-500">*</span></label>
+                        <span class="text-[10px] text-slate-500">Isi jumlah unit bermasalah saja jika <strong>Retur Sebagian</strong> (biarkan 0 untuk barang yang kondisinya baik).</span>
+                    </div>
+                    <div class="flex items-center gap-1.5 shrink-0">
+                        <button type="button" onclick="setAllReturnQty(true)" class="px-2 py-1 rounded-lg bg-rose-100 hover:bg-rose-200 text-rose-800 text-[10px] font-bold transition">Retur Semua</button>
+                        <button type="button" onclick="setAllReturnQty(false)" class="px-2 py-1 rounded-lg bg-slate-200 hover:bg-slate-300 text-slate-700 text-[10px] font-bold transition">Reset</button>
+                    </div>
+                </div>
+
+                <div class="space-y-2 max-h-44 overflow-y-auto pr-1">
+                    <?php foreach (($order['items'] ?? []) as $oi): ?>
+                        <?php $oiQty = max(1, (int)($oi['qty'] ?? 1)); $oiPrice = (float)($oi['unit_price'] ?? 0); ?>
+                        <div class="bg-white rounded-xl border border-slate-200 px-3 py-2 flex items-center justify-between gap-3">
+                            <div class="min-w-0 flex-1">
+                                <div class="text-xs font-bold text-slate-900 truncate">
+                                    <?= esc($oi['product_name']) ?>
+                                    <?php if (!empty($oi['variant_label'])): ?>
+                                        <span class="text-[10px] text-purple-700 font-semibold">(<?= esc($oi['variant_label']) ?>)</span>
+                                    <?php endif; ?>
+                                </div>
+                                <div class="text-[10px] text-slate-500">
+                                    Dipesan: <strong class="text-slate-800"><?= $oiQty ?> <?= esc($oi['uom'] ?: 'Unit') ?></strong> &middot; <?= format_rupiah($oiPrice) ?> / <?= esc($oi['uom'] ?: 'Unit') ?>
+                                </div>
+                            </div>
+                            <div class="flex items-center gap-1.5 shrink-0">
+                                <span class="text-[10px] text-slate-500 font-semibold">Retur:</span>
+                                <input type="number"
+                                       name="return_qty[<?= (int)$oi['id'] ?>]"
+                                       value="0"
+                                       min="0"
+                                       max="<?= $oiQty ?>"
+                                       data-max-qty="<?= $oiQty ?>"
+                                       data-unit-price="<?= $oiPrice ?>"
+                                       oninput="recalcPartialReturnPreview()"
+                                       class="js-return-qty-input w-20 px-2 py-1.5 rounded-lg border border-slate-300 text-xs font-mono font-bold text-center text-rose-700 focus:border-rose-600 focus:ring-1 focus:ring-rose-500">
+                                <span class="text-[10px] text-slate-400">/ <?= $oiQty ?></span>
+                            </div>
+                        </div>
+                    <?php endforeach; ?>
+                </div>
+
+                <!-- Live Summary Preview: Partial vs Full + Nilai Credit Note -->
+                <div class="bg-white rounded-xl border border-rose-200 px-3 py-2 flex flex-wrap items-center justify-between gap-2 text-[11px]">
+                    <div class="flex items-center gap-2">
+                        <span id="returnTypeBadge" class="px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 text-[10px] font-extrabold">BELUM DIPILIH</span>
+                        <span id="returnQtySummary" class="text-slate-600 font-semibold">0 unit diretur</span>
+                    </div>
+                    <div class="text-right">
+                        <span class="text-[10px] text-slate-500 block leading-none">Estimasi Nilai Retur (incl. Pajak):</span>
+                        <strong id="returnValueEstimate" class="font-mono font-black text-rose-700 text-xs">Rp 0</strong>
+                    </div>
+                </div>
+            </div>
+
             <div>
                 <label class="block text-xs font-bold text-slate-700 mb-1">Kategori Masalah / Alasan Retur: <span class="text-rose-500">*</span></label>
                 <select name="reason_category" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-xs font-medium focus:border-rose-600 focus:ring-1 focus:ring-rose-600">
@@ -1336,20 +1399,26 @@
             <div>
                 <label class="block text-xs font-bold text-slate-700 mb-1">Solusi / Penyelesaian yang Diharapkan: <span class="text-rose-500">*</span></label>
                 <div class="grid grid-cols-2 gap-2">
-                    <label class="p-3 rounded-xl border border-purple-200 bg-purple-50/50 cursor-pointer flex items-center gap-2 text-xs font-bold text-purple-950">
-                        <input type="radio" name="resolution_requested" value="replacement" checked class="text-purple-600">
-                        <span>Ganti Barang Baru</span>
+                    <label class="p-3 rounded-xl border border-purple-200 bg-purple-50/50 cursor-pointer flex items-start gap-2 text-xs font-bold text-purple-950">
+                        <input type="radio" name="resolution_requested" value="replacement" checked class="text-purple-600 mt-0.5">
+                        <div>
+                            <span class="block">Ganti Barang Baru</span>
+                            <span class="block text-[10px] font-normal text-slate-500">Vendor kirim unit pengganti sejumlah yang diretur</span>
+                        </div>
                     </label>
-                    <label class="p-3 rounded-xl border border-emerald-200 bg-emerald-50/50 cursor-pointer flex items-center gap-2 text-xs font-bold text-emerald-950">
-                        <input type="radio" name="resolution_requested" value="refund_credit" class="text-emerald-600">
-                        <span>Potong Tagihan TOP</span>
+                    <label class="p-3 rounded-xl border border-emerald-200 bg-emerald-50/50 cursor-pointer flex items-start gap-2 text-xs font-bold text-emerald-950">
+                        <input type="radio" name="resolution_requested" value="refund_credit" class="text-emerald-600 mt-0.5">
+                        <div>
+                            <span class="block">Potong Tagihan (Credit Note)</span>
+                            <span class="block text-[10px] font-normal text-slate-500">Tagihan PO otomatis dikurangi nilai barang diretur</span>
+                        </div>
                     </label>
                 </div>
             </div>
 
             <div>
-                <label class="block text-xs font-bold text-slate-700 mb-1">Rincian Barang yang Bermasalah (Nama & Jumlah Unit):</label>
-                <input type="text" name="item_description" placeholder="Contoh: 100 Pcs Slipper putih sobek jahitannya" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-xs">
+                <label class="block text-xs font-bold text-slate-700 mb-1">Catatan Tambahan Item (Opsional):</label>
+                <input type="text" name="item_description" placeholder="Contoh: Dus nomor 3 basah / jahitan sobek" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-xs">
             </div>
 
             <div>
@@ -1407,6 +1476,52 @@
         const modal = document.getElementById('returnRequestModal');
         modal.classList.remove('hidden');
         modal.classList.add('flex');
+        recalcPartialReturnPreview();
+    }
+
+    function setAllReturnQty(selectAll) {
+        document.querySelectorAll('.js-return-qty-input').forEach(function(inp) {
+            inp.value = selectAll ? (inp.getAttribute('data-max-qty') || '0') : '0';
+        });
+        recalcPartialReturnPreview();
+    }
+
+    function recalcPartialReturnPreview() {
+        const taxRatio = <?= json_encode($returnTaxRatio ?? 0) ?>;
+        let totalOrdered = 0;
+        let totalRet = 0;
+        let dpp = 0;
+
+        document.querySelectorAll('.js-return-qty-input').forEach(function(inp) {
+            const maxQ = parseInt(inp.getAttribute('data-max-qty') || '0', 10);
+            const price = parseFloat(inp.getAttribute('data-unit-price') || '0');
+            let val = parseInt(inp.value || '0', 10);
+            if (isNaN(val) || val < 0) val = 0;
+            if (val > maxQ) { val = maxQ; inp.value = maxQ; }
+            totalOrdered += maxQ;
+            totalRet += val;
+            dpp += val * price;
+        });
+
+        const totalEst = Math.round(dpp * (1 + taxRatio));
+        const badge = document.getElementById('returnTypeBadge');
+        const qtySum = document.getElementById('returnQtySummary');
+        const valEst = document.getElementById('returnValueEstimate');
+
+        if (badge) {
+            if (totalRet <= 0) {
+                badge.textContent = 'BELUM DIPILIH';
+                badge.className = 'px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 text-[10px] font-extrabold';
+            } else if (totalRet < totalOrdered) {
+                badge.textContent = 'RETUR SEBAGIAN (PARTIAL)';
+                badge.className = 'px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 border border-amber-300 text-[10px] font-extrabold';
+            } else {
+                badge.textContent = 'RETUR PENUH (100%)';
+                badge.className = 'px-2 py-0.5 rounded-full bg-rose-100 text-rose-800 border border-rose-300 text-[10px] font-extrabold';
+            }
+        }
+        if (qtySum) qtySum.textContent = totalRet + ' dari ' + totalOrdered + ' unit diretur';
+        if (valEst) valEst.textContent = 'Rp ' + totalEst.toLocaleString('id-ID');
     }
 
     function closeReturnModal() {
