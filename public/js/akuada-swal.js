@@ -324,7 +324,7 @@
             e.stopPropagation();
             AkuAdaAlert.confirm('Konfirmasi', confirmMsg, function() {
                 form.dataset.swalConfirmed = 'true';
-                form.submit();
+                HTMLFormElement.prototype.submit.call(form);
             });
             return false;
         }
@@ -335,8 +335,8 @@
         const el = e.target.closest('[data-confirm]');
         if (!el) return;
 
-        // If it's a form submit button, let the form handler handle it
-        if (el.tagName === 'BUTTON' && el.type === 'submit') return;
+        // If the matched [data-confirm] element is a FORM or a form submit button, let the form submit handler handle it
+        if (el.tagName === 'FORM' || (el.tagName === 'BUTTON' && el.type === 'submit')) return;
 
         const confirmMsg = el.getAttribute('data-confirm');
         if (confirmMsg && !el.dataset.swalConfirmed) {
