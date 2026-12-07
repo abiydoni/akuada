@@ -208,10 +208,16 @@ $customerBadges  = get_portal_sidebar_badges('customer', (int)($buyerInfo['id'] 
                             </span>
                         </a>
 
-                        <a href="<?= base_url('cart') ?>" class="flex items-center justify-between gap-2 px-3 py-2 rounded-xl text-xs font-semibold text-slate-700 hover:bg-slate-100">
+                        <a href="<?= base_url('customer/quotations') ?>" class="flex items-center justify-between gap-2 px-3 py-2 rounded-xl text-xs font-semibold <?= str_contains(current_url(), 'customer/quotations') ? 'bg-pink-600 text-white shadow-sm' : 'text-slate-700 hover:bg-slate-100' ?>">
                             <div class="flex items-center gap-2.5 min-w-0">
                                 <span class="material-symbols-outlined text-[18px] shrink-0">request_quote</span>
-                                <span class="truncate">Keranjang &amp; Penawaran PDF</span>
+                                <span class="truncate">Riwayat Penawaran (Quotation)</span>
+                            </div>
+                        </a>
+                        <a href="<?= base_url('cart') ?>" class="flex items-center justify-between gap-2 px-3 py-2 rounded-xl text-xs font-semibold text-slate-700 hover:bg-slate-100">
+                            <div class="flex items-center gap-2.5 min-w-0">
+                                <span class="material-symbols-outlined text-[18px] shrink-0">shopping_cart</span>
+                                <span class="truncate">Keranjang &amp; Cetak PDF</span>
                             </div>
                             <?php $sidebarCartCount = count(session('cart') ?? []); ?>
                             <?php if ($sidebarCartCount > 0): ?>

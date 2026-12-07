@@ -42,42 +42,230 @@
     $sealText      = get_system_setting('inv_seal_text', 'AKUADA');
     $sealSubtext   = get_system_setting('inv_seal_subtext', 'OFFICIAL SEAL');
 
-    $ppnRateVal    = get_ppn_rate();
+    $ppnRateVal    = isset($ppnRateSnapshot) ? (float)$ppnRateSnapshot : get_ppn_rate();
     $ppnRateLabel  = format_tax_rate($ppnRateVal);
+    $validityDaysVal = (int)($validityDays ?? get_system_setting('inv_quotation_validity_days', 14));
+    $liveCheck     = $liveCheck ?? null;
+    $quotationId   = $quotationId ?? null;
+    $viewerRole    = $viewerRole ?? (session('user_role') ?: 'customer');
+    $historyUrl    = $viewerRole === 'admin' ? base_url('admin/quotations') : base_url('customer/quotations');
 ?>
 
+    <?php if (session()->getFlashdata('toast')): ?>
+        <div class="max-w-4xl mx-auto mb-4 no-print px-4 py-3 rounded-2xl bg-emerald-50 border border-emerald-300 text-emerald-900 text-xs font-bold flex items-center gap-2 shadow-xs">
+            <span class="material-symbols-outlined text-emerald-600 text-[18px]">check_circle</span>
+            <span><?= esc(session()->getFlashdata('toast')) ?></span>
+        </div>
+    <?php endif; ?>
+    <?php if (session()->getFlashdata('error')): ?>
+        <div class="max-w-4xl mx-auto mb-4 no-print px-4 py-3 rounded-2xl bg-rose-50 border border-rose-300 text-rose-900 text-xs font-bold flex items-center gap-2 shadow-xs">
+            <span class="material-symbols-outlined text-rose-600 text-[18px]">error</span>
+            <span><?= esc(session()->getFlashdata('error')) ?></span>
+        </div>
+    <?php endif; ?>
+
     <!-- Top Action Bar (Hidden on Print) -->
-    <div class="max-w-4xl mx-auto mb-6 no-print flex flex-wrap items-center justify-between gap-3 bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
-        <div class="flex items-center gap-2.5">
+    <div class="max-w-4xl mx-auto mb-4 no-print flex flex-wrap items-center justify-between gap-3 bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
+        <div class="flex flex-wrap items-center gap-2">
             <span class="px-3 py-1 rounded-full bg-purple-100 text-purple-800 text-[11px] font-extrabold uppercase tracking-wider flex items-center gap-1">
                 <span class="material-symbols-outlined text-[15px]">request_quote</span>
                 <span>Surat Penawaran Harga Resmi</span>
             </span>
-            <span class="text-xs text-slate-500 font-mono font-bold"><?= esc($quotationNumber) ?></span>
+            <span class="text-xs text-slate-600 font-mono font-bold"><?= esc($quotationNumber) ?></span>
+            <?php if ($liveCheck): ?>
+                <?php
+                    $effStatus = $liveCheck['effective_status'];
+                    $topBadgeMap = [
+                        'active'        => ['bg' => 'bg-emerald-100 text-emerald-800 border-emerald-200', 'text' => 'Harga Katalog Sesuai'],
+                        'price_changed' => ['bg' => 'bg-amber-100 text-amber-900 border-amber-300', 'text' => 'Harga Katalog Berubah'],
+                        'unavailable'   => ['bg' => 'bg-rose-100 text-rose-800 border-rose-200', 'text' => 'Stok / Item Berubah'],
+                        'expired'       => ['bg' => 'bg-slate-200 text-slate-700 border-slate-300', 'text' => 'Masa Berlaku Habis'],
+                        'converted'     => ['bg' => 'bg-blue-100 text-blue-800 border-blue-200', 'text' => 'Sudah Jadi PO'],
+                        'superseded'    => ['bg' => 'bg-slate-100 text-slate-600 border-slate-200', 'text' => 'Sudah Direvisi'],
+                    ];
+                    $tb = $topBadgeMap[$effStatus] ?? $topBadgeMap['active'];
+                ?>
+                <span class="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold border <?= $tb['bg'] ?>">
+                    <?= $tb['text'] ?>
+                </span>
+            <?php endif; ?>
         </div>
 
-        <div class="flex items-center gap-2">
-            <a href="<?= base_url('cart') ?>" class="px-3.5 py-2 rounded-xl border border-slate-300 text-slate-700 hover:bg-slate-50 text-xs font-bold transition flex items-center gap-1.5">
-                <span class="material-symbols-outlined text-[16px]">arrow_back</span>
-                <span>Kembali ke Keranjang</span>
+        <div class="flex flex-wrap items-center gap-2">
+            <a href="<?= $historyUrl ?>" class="px-3.5 py-2 rounded-xl border border-slate-300 text-slate-700 hover:bg-slate-50 text-xs font-bold transition flex items-center gap-1.5">
+                <span class="material-symbols-outlined text-[16px]">history</span>
+                <span>Riwayat Penawaran</span>
             </a>
 
-            <button type="button" onclick="window.print()" class="px-4 py-2 rounded-xl bg-purple-700 hover:bg-purple-800 text-white font-bold text-xs flex items-center gap-1.5 shadow-md transition">
+            <button type="button" onclick="window.print()" class="px-4 py-2 rounded-xl bg-purple-700 hover:bg-purple-800 text-white font-bold text-xs flex items-center gap-1.5 shadow-md transition cursor-pointer">
                 <span class="material-symbols-outlined text-[16px]">print</span>
-                <span>Cetak / Unduh PDF (Ctrl+P)</span>
+                <span>Cetak / Unduh PDF</span>
             </button>
 
-            <?php
-                $checkoutQuery = !empty($selectedItemKeys)
-                    ? ('?items=' . implode(',', array_map('urlencode', $selectedItemKeys)))
-                    : '';
-            ?>
-            <a href="<?= base_url('checkout' . $checkoutQuery) ?>" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs flex items-center gap-1.5 shadow-md transition">
-                <span class="material-symbols-outlined text-[16px]">assignment_turned_in</span>
-                <span>Lanjut Terbitkan PO</span>
-            </a>
+            <?php if (!empty($convertedOrder)): ?>
+                <a href="<?= base_url(($viewerRole === 'admin' ? 'admin/orders/' : 'customer/orders/') . $convertedOrder['id']) ?>" class="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs flex items-center gap-1.5 shadow-md transition">
+                    <span class="material-symbols-outlined text-[16px]">receipt_long</span>
+                    <span>Lihat PO <?= esc($convertedOrder['po_number']) ?></span>
+                </a>
+            <?php elseif ($quotationId && $liveCheck): ?>
+                <?php if (!$liveCheck['has_unavailable'] && !$liveCheck['has_price_change'] && !$liveCheck['is_expired']): ?>
+                    <form action="<?= base_url('quotations/' . $quotationId . '/to-po') ?>" method="POST" class="inline">
+                        <?= csrf_field() ?>
+                        <button type="submit" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs flex items-center gap-1.5 shadow-md transition cursor-pointer">
+                            <span class="material-symbols-outlined text-[16px]">assignment_turned_in</span>
+                            <span>Lanjut Terbitkan PO</span>
+                        </button>
+                    </form>
+                <?php elseif (!$liveCheck['has_unavailable']): ?>
+                    <form action="<?= base_url('quotations/' . $quotationId . '/revise') ?>" method="POST" class="inline">
+                        <?= csrf_field() ?>
+                        <button type="submit" class="px-4 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white font-bold text-xs flex items-center gap-1.5 shadow-md transition cursor-pointer">
+                            <span class="material-symbols-outlined text-[16px]">refresh</span>
+                            <span>Cetak Ulang Revisi</span>
+                        </button>
+                    </form>
+                <?php endif; ?>
+            <?php else: ?>
+                <?php
+                    $checkoutQuery = !empty($selectedItemKeys)
+                        ? ('?items=' . implode(',', array_map('urlencode', $selectedItemKeys)))
+                        : '';
+                ?>
+                <a href="<?= base_url('checkout' . $checkoutQuery) ?>" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs flex items-center gap-1.5 shadow-md transition">
+                    <span class="material-symbols-outlined text-[16px]">assignment_turned_in</span>
+                    <span>Lanjut Terbitkan PO</span>
+                </a>
+            <?php endif; ?>
         </div>
     </div>
+
+    <?php if ($quotationId && $liveCheck && empty($convertedOrder) && ($liveCheck['has_price_change'] || $liveCheck['is_expired'] || $liveCheck['has_unavailable'] || !empty($newerRevision))): ?>
+        <!-- Panel Deteksi Perubahan Harga Katalog & Masa Berlaku (Opsi C - Hidden on Print) -->
+        <div class="max-w-4xl mx-auto mb-6 no-print rounded-2xl border-2 <?= $liveCheck['has_unavailable'] ? 'border-rose-300 bg-rose-50/80' : 'border-amber-300 bg-amber-50/90' ?> p-5 shadow-sm space-y-4">
+            <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
+                <div class="flex items-start gap-3">
+                    <div class="w-10 h-10 rounded-xl <?= $liveCheck['has_unavailable'] ? 'bg-rose-600' : 'bg-amber-500' ?> text-white flex items-center justify-center shrink-0 shadow-xs">
+                        <span class="material-symbols-outlined text-xl"><?= $liveCheck['has_unavailable'] ? 'warning' : 'price_change' ?></span>
+                    </div>
+                    <div class="space-y-1">
+                        <h3 class="text-sm font-extrabold text-slate-900">
+                            <?php if (!empty($newerRevision)): ?>
+                                Dokumen Ini Sudah Memiliki Versi Revisi Lebih Baru (<?= esc($newerRevision['quotation_number']) ?>)
+                            <?php elseif ($liveCheck['has_unavailable']): ?>
+                                Sebagian Barang Sudah Tidak Tersedia atau Stok Kurang
+                            <?php elseif ($liveCheck['has_price_change'] && $liveCheck['is_expired']): ?>
+                                Masa Berlaku Penawaran Berakhir &amp; Harga Katalog Berubah
+                            <?php elseif ($liveCheck['has_price_change']): ?>
+                                Deteksi Otomatis: Harga Katalog Vendor Berubah Sejak Penawaran Ini Dicetak
+                            <?php else: ?>
+                                Masa Berlaku Penawaran (<?= $validityDaysVal ?> Hari) Telah Berakhir
+                            <?php endif; ?>
+                        </h3>
+                        <p class="text-xs text-slate-700 leading-relaxed">
+                            Sesuai kebijakan marketplace B2B AkuAda, harga yang berlaku saat penerbitan PO adalah <strong>harga katalog aktif terbaru</strong>. Anda dapat mencetak ulang <strong>Surat Penawaran Revisi</strong> untuk approval ulang, atau langsung melanjutkan ke PO dengan harga terbaru.
+                        </p>
+                    </div>
+                </div>
+                <?php if (!empty($newerRevision)): ?>
+                    <a href="<?= base_url('quotations/view/' . $newerRevision['id']) ?>" class="px-3.5 py-2 rounded-xl bg-purple-700 hover:bg-purple-800 text-white font-bold text-xs shrink-0 inline-flex items-center gap-1.5 transition">
+                        <span class="material-symbols-outlined text-[15px]">open_in_new</span>
+                        <span>Buka Revisi Terbaru</span>
+                    </a>
+                <?php endif; ?>
+            </div>
+
+            <?php if ($liveCheck['has_price_change'] || $liveCheck['has_unavailable']): ?>
+                <div class="overflow-x-auto rounded-xl border border-amber-200 bg-white">
+                    <table class="w-full text-left text-xs border-collapse">
+                        <thead>
+                            <tr class="bg-amber-100/70 text-amber-950 font-extrabold text-[10px] uppercase tracking-wider">
+                                <th class="py-2 px-3">Barang</th>
+                                <th class="py-2 px-3 text-center">Qty</th>
+                                <th class="py-2 px-3 text-right">Harga di Penawaran Ini</th>
+                                <th class="py-2 px-3 text-right">Harga Katalog Terbaru</th>
+                                <th class="py-2 px-3 text-right">Selisih / Status</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-slate-100">
+                            <?php foreach ($liveCheck['items'] as $li): ?>
+                                <?php if ($li['price_changed'] || !$li['is_available']): ?>
+                                    <tr>
+                                        <td class="py-2.5 px-3">
+                                            <strong class="text-slate-900 block"><?= esc($li['product_name']) ?></strong>
+                                            <span class="text-[10px] font-mono text-slate-400"><?= esc($li['sku']) ?></span>
+                                        </td>
+                                        <td class="py-2.5 px-3 text-center font-bold"><?= number_format((int)$li['qty']) ?> <?= esc($li['uom']) ?></td>
+                                        <td class="py-2.5 px-3 text-right font-mono text-slate-600"><?= format_rupiah($li['unit_price']) ?></td>
+                                        <td class="py-2.5 px-3 text-right font-mono font-bold text-slate-900">
+                                            <?= $li['is_available'] ? format_rupiah($li['current_unit_price']) : '-' ?>
+                                        </td>
+                                        <td class="py-2.5 px-3 text-right font-mono font-extrabold">
+                                            <?php if (!$li['is_available']): ?>
+                                                <span class="px-2 py-0.5 rounded bg-rose-100 text-rose-800 font-sans text-[10px]"><?= esc($li['unavailable_reason']) ?></span>
+                                            <?php else: ?>
+                                                <span class="<?= $li['price_diff'] >= 0 ? 'text-rose-700' : 'text-emerald-700' ?>">
+                                                    <?= ($li['price_diff'] >= 0 ? '+' : '-') . format_rupiah(abs($li['price_diff'])) ?>/<?= esc($li['uom']) ?>
+                                                </span>
+                                            <?php endif; ?>
+                                        </td>
+                                    </tr>
+                                <?php endif; ?>
+                            <?php endforeach; ?>
+                        </tbody>
+                    </table>
+                </div>
+
+                <?php if (!$liveCheck['has_unavailable']): ?>
+                    <?php $gDiff = (float)$liveCheck['grand_total_diff']; ?>
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-1">
+                        <div class="text-xs text-slate-800">
+                            <span>Total Penawaran Lama: <strong class="font-mono"><?= format_rupiah($grandTotal) ?></strong></span>
+                            <span class="mx-2 text-slate-400">&rarr;</span>
+                            <span>Total Katalog Terbaru (inc. PPN): <strong class="font-mono text-purple-950"><?= format_rupiah($liveCheck['current_grand_total']) ?></strong></span>
+                            <span class="ml-1.5 font-mono font-extrabold <?= $gDiff >= 0 ? 'text-rose-700' : 'text-emerald-700' ?>">
+                                (<?= ($gDiff >= 0 ? '+' : '-') . format_rupiah(abs($gDiff)) ?>)
+                            </span>
+                        </div>
+                        <div class="flex flex-wrap items-center gap-2 shrink-0">
+                            <form action="<?= base_url('quotations/' . $quotationId . '/revise') ?>" method="POST" class="inline">
+                                <?= csrf_field() ?>
+                                <button type="submit" class="px-3.5 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white font-bold text-xs inline-flex items-center gap-1.5 shadow-sm transition cursor-pointer">
+                                    <span class="material-symbols-outlined text-[16px]">refresh</span>
+                                    <span>Cetak Ulang Revisi (Harga Baru)</span>
+                                </button>
+                            </form>
+                            <form action="<?= base_url('quotations/' . $quotationId . '/to-po') ?>" method="POST" class="inline">
+                                <?= csrf_field() ?>
+                                <input type="hidden" name="accept_latest_price" value="1">
+                                <button type="submit" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs inline-flex items-center gap-1.5 shadow-sm transition cursor-pointer">
+                                    <span class="material-symbols-outlined text-[16px]">assignment_turned_in</span>
+                                    <span>Lanjut PO dengan Harga Terbaru</span>
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+                <?php endif; ?>
+            <?php elseif ($liveCheck['is_expired'] && !$liveCheck['has_unavailable']): ?>
+                <div class="flex flex-wrap items-center justify-end gap-2">
+                    <form action="<?= base_url('quotations/' . $quotationId . '/revise') ?>" method="POST" class="inline">
+                        <?= csrf_field() ?>
+                        <button type="submit" class="px-3.5 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white font-bold text-xs inline-flex items-center gap-1.5 shadow-sm transition cursor-pointer">
+                            <span class="material-symbols-outlined text-[16px]">refresh</span>
+                            <span>Perbarui Masa Berlaku (Cetak Revisi)</span>
+                        </button>
+                    </form>
+                    <form action="<?= base_url('quotations/' . $quotationId . '/to-po') ?>" method="POST" class="inline">
+                        <?= csrf_field() ?>
+                        <input type="hidden" name="accept_latest_price" value="1">
+                        <button type="submit" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs inline-flex items-center gap-1.5 shadow-sm transition cursor-pointer">
+                            <span class="material-symbols-outlined text-[16px]">assignment_turned_in</span>
+                            <span>Harga Sama — Lanjut Terbitkan PO</span>
+                        </button>
+                    </form>
+                </div>
+            <?php endif; ?>
+        </div>
+    <?php endif; ?>
 
     <!-- Main Printable Sheet (A4 Dimensions) -->
     <div class="max-w-4xl mx-auto bg-white rounded-3xl border border-slate-200 shadow-xl p-8 sm:p-12 space-y-6 print-sheet">
@@ -111,6 +299,11 @@
                 <div class="text-xs font-mono font-black text-purple-950 pt-1">
                     No: <?= esc($quotationNumber) ?>
                 </div>
+                <?php if (!empty($revisionOf)): ?>
+                    <div class="text-[11px] text-amber-700 font-mono font-semibold">
+                        Revisi dari: <strong><?= esc($revisionOf['quotation_number']) ?></strong>
+                    </div>
+                <?php endif; ?>
                 <?php if (!empty($rfqRef)): ?>
                     <div class="text-[11px] text-slate-500 font-mono">
                         Ref RFQ: <strong><?= esc($rfqRef) ?></strong>
@@ -120,7 +313,7 @@
                     Tanggal Terbit: <strong><?= date('d M Y', strtotime($quotationDate)) ?></strong>
                 </div>
                 <div class="text-[11px] text-emerald-700 font-semibold">
-                    Masa Berlaku s/d: <strong><?= date('d M Y', strtotime($validUntil)) ?></strong> (14 Hari)
+                    Masa Berlaku Dokumen s/d: <strong><?= date('d M Y', strtotime($validUntil)) ?></strong> (<?= $validityDaysVal ?> Hari)
                 </div>
             </div>
         </div>
@@ -131,7 +324,7 @@
                 Surat Penawaran Harga Pengadaan Barang (Quotation)
             </h1>
             <p class="text-xs text-slate-500">
-                Dokumen ini merupakan penawaran harga resmi, valid, dan mengikat sesuai ketersediaan stok &amp; kebijakan grosir B2B platform AkuAda.
+                Dokumen ini merupakan penawaran harga resmi berdasarkan katalog aktif platform AkuAda pada tanggal terbit untuk acuan pengadaan &amp; persetujuan anggaran internal.
             </p>
         </div>
 
@@ -236,7 +429,7 @@
                         <span>Syarat &amp; Ketentuan Komersial (Terms of Commerce):</span>
                     </span>
                     <ol class="text-[11px] text-purple-900 space-y-1 list-decimal list-inside leading-relaxed">
-                        <li><strong>Harga Mengikat:</strong> Seluruh harga satuan yang tercantum mengikat selama masa penawaran berlaku (14 hari sejak tanggal terbit).</li>
+                        <li><strong>Masa Berlaku &amp; Penyesuaian Harga Katalog:</strong> Dokumen ini berlaku sebagai acuan estimasi &amp; persetujuan internal selama <?= $validityDaysVal ?> hari sejak tanggal terbit. Harga satuan dan ketersediaan stok mengacu pada harga katalog aktif saat Purchase Order (PO) resmi diterbitkan di sistem AkuAda. Harga resmi bersifat mengikat penuh setelah PO terbit; apabila terdapat perubahan harga katalog sebelum PO diterbitkan, sistem AkuAda otomatis menampilkan perbandingan harga terbaru serta menyediakan cetak ulang penawaran revisi.</li>
                         <li><strong>Faktur Pajak e-Faktur:</strong> Harga barang dikenakan PPN <?= esc($ppnRateLabel) ?> resmi DJP dan faktur pajak elektronik akan diterbitkan atas nama perusahaan pemesan.</li>
                         <li><strong>Fasilitas Kredit TOP:</strong> Bagi Corporate Buyer terverifikasi, pembayaran dapat menggunakan fasilitas Term of Payment (TOP <?= esc(implode(' / ', get_allowed_top_terms())) ?> hari) terhitung sejak Berita Acara Serah Terima (BAST) ditandatangani.</li>
                         <?php $quoteBanks = get_akuada_bank_accounts(); ?>

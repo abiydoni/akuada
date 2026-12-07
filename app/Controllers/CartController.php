@@ -279,6 +279,9 @@ class CartController extends BaseController
 
         $companyModel = new CompanyModel();
         $productModel = new ProductModel();
+        $variantModel = new ProductVariantModel();
+        $tierModel    = new ProductPriceTierModel();
+        $ppnRate      = get_ppn_rate();
 
         $vendorList = [];
         $vendorIdSet = [];
@@ -306,29 +309,49 @@ class CartController extends BaseController
                 }
 
                 $actualProductId = (int)($item['product_id'] ?? $cartKey);
+                $variantId = !empty($item['variant_id']) ? (int)$item['variant_id'] : 0;
+                $qty = max(1, (int)$item['qty']);
+
                 $pData = $productModel->find($actualProductId);
+                $vData = $variantId > 0 ? $variantModel->find($variantId) : null;
+
                 $brand = $pData['brand'] ?? 'Generic';
                 $spec = $pData['spec_details'] ?? '';
+                $isTaxable = $pData ? (!empty($pData['is_taxable']) ? 1 : 0) : 1;
 
-                $itemSubtotal = (float)$item['subtotal'];
-                $itemPpn = round($itemSubtotal * (get_ppn_rate() / 100), 2);
+                // Pastikan snapshot penawaran memakai harga katalog aktif saat ini
+                if ($pData) {
+                    $effectiveRegular = $vData ? (float)$vData['price_regular'] : (float)$pData['price_regular'];
+                    $unitPrice = (float)$tierModel->getPriceForQuantity(
+                        $actualProductId,
+                        $qty,
+                        $effectiveRegular,
+                        (float)$pData['price_regular']
+                    );
+                } else {
+                    $unitPrice = (float)$item['unit_price'];
+                }
+
+                $itemSubtotal = round($unitPrice * $qty, 2);
+                $itemPpn = $isTaxable ? round($itemSubtotal * ($ppnRate / 100), 2) : 0.0;
                 $displayName = $item['name'] . (!empty($item['variant_label']) ? ' [' . $item['variant_label'] . ']' : '');
 
                 $quotationItems[] = [
                     'product_id'    => $actualProductId,
-                    'variant_id'    => $item['variant_id'] ?? null,
+                    'variant_id'    => $variantId > 0 ? $variantId : null,
                     'variant_label' => $item['variant_label'] ?? null,
                     'name'          => $displayName,
-                    'sku'           => $item['sku'],
+                    'sku'           => ($vData && !empty($vData['sku'])) ? $vData['sku'] : ($item['sku'] ?? ($pData['sku'] ?? '')),
                     'brand'         => $brand,
                     'spec_details'  => $spec,
-                    'uom'           => $item['uom'],
-                    'qty'           => (int)$item['qty'],
-                    'unit_price'    => (float)$item['unit_price'],
+                    'uom'           => $item['uom'] ?? ($pData['uom'] ?? 'Pcs'),
+                    'qty'           => $qty,
+                    'unit_price'    => $unitPrice,
+                    'is_taxable'    => $isTaxable,
                     'subtotal'      => $itemSubtotal,
                     'ppn_amount'    => $itemPpn,
                     'vendor_name'   => $vendorName,
-                    'image_url'     => $item['image_url'] ?? '',
+                    'image_url'     => ($vData && !empty($vData['image_url'])) ? $vData['image_url'] : ($item['image_url'] ?? ($pData['image_url'] ?? '')),
                 ];
 
                 $subtotal += $itemSubtotal;
@@ -414,50 +437,64 @@ class CartController extends BaseController
             $buyerAddress = 'Alamat kantor / gudang belum dikonfigurasi di Profil Perusahaan (Silakan lengkapi di Menu Profil Legalitas)';
         }
 
-        // Sembunyikan nomor HP, arahkan komunikasi resmi ke Live Chat Web
-        $buyerPhone = 'Live Chat Web Resmi (Terverifikasi)';
-
-        $quotationNumber = 'QUO/' . date('Ym') . '/' . sprintf('%04d', rand(100, 9999));
-        $validUntil = date('Y-m-d', strtotime('+14 days'));
-
         if (!$primaryVendor) {
             $primaryVendor = $companyModel->where('type', 'vendor')->first();
         }
-        $vendorDisplayName = !empty($vendorList)
-            ? implode(', ', array_unique($vendorList))
-            : ($primaryVendor
-                ? (($userRole === 'admin')
-                    ? ((!empty($primaryVendor['legal_type']) ? $primaryVendor['legal_type'] . ' ' : '') . ($primaryVendor['company_name'] ?? 'Mitra Vendor Pemasok AkuAda'))
-                    : get_company_masked_name((int)$primaryVendor['id'], 'vendor'))
-                : 'Mitra Vendor Pemasok AkuAda');
+        $primaryVendorId = (int)($primaryVendor['id'] ?? (array_key_first($vendorIdSet) ?: 0));
 
-        return view('marketplace/quotation', [
-            'title'            => 'Surat Penawaran Harga Resmi #' . $quotationNumber . ' - AkuAda B2B',
-            'quotationNumber'  => $quotationNumber,
-            'quotationDate'    => date('Y-m-d'),
-            'validUntil'       => $validUntil,
-            'items'            => $quotationItems,
-            'selectedItemKeys' => $selectedCartKeys,
-            'subtotal'         => $subtotal,
-            'ppnTotal'        => $ppnTotal,
-            'shippingAmount'  => $shippingAmount,
-            'grandTotal'      => $grandTotal,
-            'vendor'          => [
-                'id'           => $primaryVendor['id'] ?? null,
-                'company_name' => $vendorDisplayName,
-                'city'         => $primaryVendor['city'] ?? '',
-                'province'     => $primaryVendor['province'] ?? '',
-                'address'      => $primaryVendor['address'] ?? '',
-            ],
-            'buyer'           => [
-                'company_name' => $buyerName,
-                'pic_name'     => $picName,
-                'position'     => $picPosition,
-                'phone'        => $buyerPhone,
-                'email'        => $buyerEmail,
-                'address'      => $buyerAddress,
-            ],
+        // Simpan snapshot Surat Penawaran Resmi ke tabel quotations & quotation_items (Opsi C)
+        $quotationModel     = new \App\Models\QuotationModel();
+        $quotationItemModel = new \App\Models\QuotationItemModel();
+
+        $validityDays    = max(1, (int)get_system_setting('inv_quotation_validity_days', 14));
+        $quotationNumber = $quotationModel->generateQuotationNumber();
+        $quotationDate   = date('Y-m-d');
+        $validUntil      = date('Y-m-d', strtotime('+' . $validityDays . ' days'));
+
+        $quotationId = $quotationModel->insert([
+            'quotation_number'    => $quotationNumber,
+            'revision_of_id'      => null,
+            'customer_company_id' => $buyerCompanyId > 0 ? $buyerCompanyId : null,
+            'vendor_company_id'   => $primaryVendorId,
+            'created_by_user_id'  => session('user_id') ? (int)session('user_id') : null,
+            'buyer_company_name'  => $buyerName,
+            'buyer_pic_name'      => $picName,
+            'buyer_position'      => $picPosition,
+            'buyer_email'         => $buyerEmail,
+            'buyer_address'       => $buyerAddress,
+            'quotation_date'      => $quotationDate,
+            'validity_days'       => $validityDays,
+            'valid_until'         => $validUntil,
+            'ppn_rate'            => $ppnRate,
+            'subtotal'            => round($subtotal, 2),
+            'ppn_amount'          => round($ppnTotal, 2),
+            'shipping_amount'     => round($shippingAmount, 2),
+            'grand_total'         => round($grandTotal, 2),
+            'status'              => 'active',
         ]);
+
+        foreach ($quotationItems as $qItem) {
+            $quotationItemModel->insert([
+                'quotation_id'  => $quotationId,
+                'product_id'    => (int)$qItem['product_id'],
+                'variant_id'    => $qItem['variant_id'],
+                'variant_label' => $qItem['variant_label'],
+                'sku'           => $qItem['sku'],
+                'product_name'  => $qItem['name'],
+                'brand'         => $qItem['brand'],
+                'spec_details'  => $qItem['spec_details'],
+                'uom'           => $qItem['uom'],
+                'qty'           => (int)$qItem['qty'],
+                'unit_price'    => (float)$qItem['unit_price'],
+                'is_taxable'    => (int)($qItem['is_taxable'] ?? 1),
+                'ppn_amount'    => (float)$qItem['ppn_amount'],
+                'subtotal'      => (float)$qItem['subtotal'],
+                'image_url'     => $qItem['image_url'],
+            ]);
+        }
+
+        // Redirect (PRG) agar refresh halaman cetak PDF tidak menggandakan record penawaran
+        return redirect()->to('/quotations/view/' . $quotationId);
     }
 
     public function checkout()
@@ -951,6 +988,26 @@ class CartController extends BaseController
             \App\Models\CoaModel::syncOrdersToJournals();
         } catch (\Throwable $e) {
             // Jangan blokir checkout jika tabel GL belum diinisialisasi
+        }
+
+        // Jika PO diterbitkan dari Surat Penawaran (Quotation), tandai statusnya menjadi 'converted'
+        $activeQuotationId = (int)(session('active_quotation_id') ?: 0);
+        if ($activeQuotationId > 0) {
+            try {
+                $qModel = new \App\Models\QuotationModel();
+                $srcQ = $qModel->find($activeQuotationId);
+                if ($srcQ
+                    && (int)$srcQ['vendor_company_id'] === (int)$vendorCompanyId
+                    && ((int)$srcQ['customer_company_id'] === (int)$buyerCompanyId || session('user_role') === 'admin')
+                ) {
+                    $qModel->update($activeQuotationId, [
+                        'status'             => 'converted',
+                        'converted_order_id' => $orderId,
+                        'converted_at'       => $now,
+                    ]);
+                }
+            } catch (\Throwable $e) {}
+            session()->remove('active_quotation_id');
         }
 
         // Hapus hanya item yang di-checkout dari keranjang (item yang tidak dicentang tetap tersimpan)

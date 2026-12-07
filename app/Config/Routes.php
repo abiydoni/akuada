@@ -23,6 +23,9 @@ $routes->post('cart/add', 'CartController::add');
 $routes->post('cart/update', 'CartController::update');
 $routes->get('cart/remove/(:segment)', 'CartController::remove/$1');
 $routes->match(['GET', 'POST'], 'cart/quotation', 'CartController::quotation');
+$routes->get('quotations/view/(:num)', 'QuotationController::view/$1');
+$routes->post('quotations/(:num)/revise', 'QuotationController::revise/$1');
+$routes->post('quotations/(:num)/to-po', 'QuotationController::convertToPo/$1');
 $routes->get('checkout', 'CartController::checkout');
 $routes->post('checkout/process', 'CartController::processCheckout');
 
@@ -123,7 +126,8 @@ $routes->group('admin', ['filter' => 'auth'], function ($routes) {
     $routes->get('buyer-withdrawals', 'AdminController::buyerWithdrawals');
     $routes->post('buyer-withdrawals/process', 'AdminController::processBuyerWithdrawal');
 
-    // 9 & 10. RFQs & RFQ Items
+    // 9 & 10. Official Catalog Quotations & Legacy RFQs
+    $routes->get('quotations', 'QuotationController::adminIndex');
     $routes->get('rfqs', 'AdminController::rfqs');
     $routes->get('rfqs/(:num)', 'AdminController::rfqDetail/$1');
     $routes->post('rfqs/update-status', 'AdminController::updateRfqStatus');
@@ -223,6 +227,7 @@ $routes->group('customer', ['filter' => 'auth'], function ($routes) {
     $routes->get('help-center/(:num)', 'SupportTicketController::customerDetail/$1');
     $routes->post('help-center/(:num)/reply', 'SupportTicketController::customerReply/$1');
     $routes->post('help-center/(:num)/close', 'SupportTicketController::customerClose/$1');
+    $routes->get('quotations', 'QuotationController::customerIndex');
     $routes->get('rfqs', 'CustomerController::rfqs');
     $routes->get('rfqs/accept/(:num)', 'CustomerController::acceptQuote/$1');
     $routes->get('tax-invoices', 'CustomerController::taxInvoices');

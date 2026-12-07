@@ -165,8 +165,8 @@ $ppnLabel      = format_tax_rate();
                             <a href="<?= base_url('customer/orders') ?>" class="flex items-center gap-2 p-2 rounded hover:bg-slate-50 text-slate-700">
                                 <span class="material-symbols-outlined text-[16px]">receipt_long</span> Riwayat Purchase Order (PO)
                             </a>
-                            <a href="<?= base_url('cart') ?>" class="flex items-center gap-2 p-2 rounded hover:bg-slate-50 text-slate-700">
-                                <span class="material-symbols-outlined text-[16px]">request_quote</span> Keranjang &amp; Penawaran PDF
+                            <a href="<?= base_url(session('user_role') === 'admin' ? 'admin/quotations' : 'customer/quotations') ?>" class="flex items-center gap-2 p-2 rounded hover:bg-slate-50 text-slate-700">
+                                <span class="material-symbols-outlined text-[16px]">request_quote</span> Riwayat Penawaran (Quotation)
                             </a>
                             <div class="border-t border-slate-100 my-1"></div>
                             <a href="<?= base_url('auth/logout') ?>" data-confirm="Apakah Anda yakin ingin keluar dari sesi akun Anda saat ini?" class="flex items-center gap-2 p-2 rounded hover:bg-rose-50 text-rose-600 font-medium">
