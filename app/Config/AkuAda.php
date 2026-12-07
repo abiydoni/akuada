@@ -130,71 +130,43 @@ class AkuAda extends BaseConfig
     ];
 
     /**
-     * B2B Granular Order Lifecycle Statuses & Workflow Pipeline
+     * B2B Simplified 5-Stage Order Lifecycle Statuses & Workflow Pipeline
      */
     public array $orderStatuses = [
         'po_issued' => [
-            'label'       => 'Penerbitan PO',
-            'desc'        => 'Dokumen Purchase Order resmi diterbitkan pembeli korporat',
+            'label'       => 'PO Diterbitkan',
+            'desc'        => 'Dokumen Purchase Order resmi diterbitkan pembeli korporat dan menunggu diproses vendor',
             'color'       => 'amber',
             'icon'        => 'receipt_long',
             'step'        => 1,
         ],
-        'po_approved' => [
-            'label'       => 'PO Dikonfirmasi Vendor',
-            'desc'        => 'Vendor memverifikasi PO dan mengunci komitmen stok pengadaan',
-            'color'       => 'blue',
-            'icon'        => 'verified',
+        'in_production' => [
+            'label'       => 'Diproses & Disiapkan',
+            'desc'        => 'Vendor memproses pesanan (konfirmasi, produksi/penyiapan, QC, hingga pengemasan)',
+            'color'       => 'purple',
+            'icon'        => 'inventory_2',
             'step'        => 2,
         ],
-        'in_production' => [
-            'label'       => 'Proses Produksi / Penyiapan',
-            'desc'        => 'Barang dalam proses assembling, pabrikasi atau penyiapan gudang',
-            'color'       => 'purple',
-            'icon'        => 'precision_manufacturing',
-            'step'        => 3,
-        ],
-        'quality_control' => [
-            'label'       => 'Pemeriksaan Mutu (QC)',
-            'desc'        => 'Inspeksi kualitas fisik, barcode, nomor batch & sertifikasi',
-            'color'       => 'indigo',
-            'icon'        => 'fact_check',
-            'step'        => 4,
-        ],
-        'packaging' => [
-            'label'       => 'Pengemasan & Paletisasi',
-            'desc'        => 'Pengepakan master box dengan pallet & segel korporat',
-            'color'       => 'pink',
-            'icon'        => 'inventory_2',
-            'step'        => 5,
-        ],
         'shipped' => [
-            'label'       => 'Dalam Pengiriman / Surat Jalan',
-            'desc'        => 'Barang diberangkatkan kurir korporat dengan Surat Jalan resmi',
+            'label'       => 'Dalam Pengiriman',
+            'desc'        => 'Barang dikirim melalui armada vendor atau ekspedisi dengan Surat Jalan / Resi aktif',
             'color'       => 'sky',
             'icon'        => 'local_shipping',
-            'step'        => 6,
+            'step'        => 3,
         ],
         'delivered' => [
-            'label'       => 'Tiba di Lokasi Buyer',
-            'desc'        => 'Barang sampai di alamat kantor/gudang dan diperiksa staf logistik',
+            'label'       => 'Tiba di Tujuan',
+            'desc'        => 'Barang telah sampai di lokasi pembeli (disertai bukti serah terima / POD)',
             'color'       => 'violet',
             'icon'        => 'where_to_vote',
-            'step'        => 7,
-        ],
-        'bast_signed' => [
-            'label'       => 'Pengesahan BAST',
-            'desc'        => 'Berita Acara Serah Terima (BAST) resmi disahkan oleh Manager Buyer',
-            'color'       => 'emerald',
-            'icon'        => 'assignment_turned_in',
-            'step'        => 8,
+            'step'        => 4,
         ],
         'completed' => [
-            'label'       => 'Selesai & Lunas',
-            'desc'        => 'Pelunasan termin pembayaran TOP dan pelaporan e-Faktur tuntas',
-            'color'       => 'green',
+            'label'       => 'Selesai (BAST Sah)',
+            'desc'        => 'Pembeli telah memeriksa barang dan mengesahkan BAST Digital',
+            'color'       => 'emerald',
             'icon'        => 'check_circle',
-            'step'        => 9,
+            'step'        => 5,
         ],
         'cancelled' => [
             'label'       => 'Dibatalkan',

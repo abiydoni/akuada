@@ -660,15 +660,11 @@
                     <div>
                         <label class="block font-bold text-slate-700 mb-1">Status Pengadaan PO:</label>
                         <select name="order_status" class="w-full px-3 py-2 rounded-xl border border-slate-300 focus:border-purple-600 bg-white font-semibold">
-                            <option value="po_issued" <?= $order['order_status'] === 'po_issued' ? 'selected' : '' ?>>1. Penerbitan PO</option>
-                            <option value="po_approved" <?= $order['order_status'] === 'po_approved' ? 'selected' : '' ?>>2. PO Dikonfirmasi Vendor</option>
-                            <option value="in_production" <?= in_array($order['order_status'], ['in_production', 'processing']) ? 'selected' : '' ?>>3. Proses Produksi / Penyiapan</option>
-                            <option value="quality_control" <?= $order['order_status'] === 'quality_control' ? 'selected' : '' ?>>4. Pemeriksaan Mutu (QC)</option>
-                            <option value="packaging" <?= $order['order_status'] === 'packaging' ? 'selected' : '' ?>>5. Pengemasan & Paletisasi</option>
-                            <option value="shipped" <?= $order['order_status'] === 'shipped' ? 'selected' : '' ?>>6. Dalam Pengiriman (Surat Jalan)</option>
-                            <option value="delivered" <?= $order['order_status'] === 'delivered' ? 'selected' : '' ?>>7. Tiba di Lokasi Buyer</option>
-                            <option value="bast_signed" <?= $order['order_status'] === 'bast_signed' ? 'selected' : '' ?>>8. Pengesahan BAST Digital</option>
-                            <option value="completed" <?= $order['order_status'] === 'completed' ? 'selected' : '' ?>>9. Selesai & Lunas</option>
+                            <option value="po_issued" <?= in_array($order['order_status'], ['po_issued', 'pending_po_approval']) ? 'selected' : '' ?>>1. PO Diterbitkan</option>
+                            <option value="in_production" <?= in_array($order['order_status'], ['po_approved', 'in_production', 'processing', 'quality_control', 'packaging']) ? 'selected' : '' ?>>2. Diproses &amp; Disiapkan</option>
+                            <option value="shipped" <?= $order['order_status'] === 'shipped' ? 'selected' : '' ?>>3. Dalam Pengiriman</option>
+                            <option value="delivered" <?= $order['order_status'] === 'delivered' ? 'selected' : '' ?>>4. Tiba di Tujuan</option>
+                            <option value="completed" <?= in_array($order['order_status'], ['bast_signed', 'completed']) ? 'selected' : '' ?>>5. Selesai (BAST Sah)</option>
                             <option value="return_requested" <?= $order['order_status'] === 'return_requested' ? 'selected' : '' ?>>⚠️ Klaim Retur Diajukan Buyer</option>
                             <option value="return_approved" <?= $order['order_status'] === 'return_approved' ? 'selected' : '' ?>>⚠️ Retur Disetujui Vendor</option>
                             <option value="replacement_shipped" <?= $order['order_status'] === 'replacement_shipped' ? 'selected' : '' ?>>📦 Barang Pengganti Dikirim</option>

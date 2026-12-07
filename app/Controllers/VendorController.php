@@ -296,15 +296,15 @@ class VendorController extends BaseController
         sync_orders_with_system_settings();
 
         $statusLabels = [
-            'po_issued'       => 'Penerbitan PO',
-            'po_approved'     => 'PO Dikonfirmasi Vendor',
-            'in_production'   => 'Proses Produksi / Penyiapan Barang',
-            'quality_control' => 'Pemeriksaan Mutu & Standar (QC)',
-            'packaging'       => 'Pengemasan & Paletisasi Master Box',
-            'shipped'         => 'Dalam Pengiriman (Surat Jalan Diterbitkan)',
-            'delivered'       => 'Barang Sampai di Lokasi / Tujuan',
-            'bast_signed'     => 'Pengesahan BAST',
-            'completed'       => 'Selesai & Lunas',
+            'po_issued'       => 'PO Diterbitkan',
+            'po_approved'     => 'Diproses & Disiapkan',
+            'in_production'   => 'Diproses & Disiapkan',
+            'quality_control' => 'Diproses & Disiapkan',
+            'packaging'       => 'Diproses & Disiapkan',
+            'shipped'         => 'Dalam Pengiriman',
+            'delivered'       => 'Tiba di Tujuan',
+            'bast_signed'     => 'Selesai (BAST Sah)',
+            'completed'       => 'Selesai (BAST Sah)',
             'cancelled'       => 'Pesanan Dibatalkan',
         ];
         $statusTitle = $statusLabels[$status] ?? ucfirst($status);

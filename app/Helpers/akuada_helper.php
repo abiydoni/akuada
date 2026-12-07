@@ -97,22 +97,27 @@ if (!function_exists('format_tax_rate')) {
 
 if (!function_exists('badge_order_status')) {
     /**
-     * Generate HTML badge for B2B order status
+     * Generate HTML badge for B2B order status (5-stage simplified pipeline + legacy compatibility)
      */
     function badge_order_status(string $status): string
     {
         $badges = [
-            'po_issued'           => ['bg' => 'bg-amber-100 text-amber-900 border-amber-300', 'label' => 'Penerbitan PO', 'icon' => 'receipt_long'],
-            'pending_po_approval' => ['bg' => 'bg-amber-100 text-amber-900 border-amber-300', 'label' => 'Menunggu Approval PO', 'icon' => 'receipt_long'],
-            'po_approved'         => ['bg' => 'bg-blue-100 text-blue-900 border-blue-300', 'label' => 'PO Dikonfirmasi', 'icon' => 'verified'],
-            'in_production'       => ['bg' => 'bg-purple-100 text-purple-900 border-purple-300', 'label' => 'Dalam Produksi/Penyiapan', 'icon' => 'precision_manufacturing'],
-            'processing'          => ['bg' => 'bg-purple-100 text-purple-900 border-purple-300', 'label' => 'Dalam Produksi', 'icon' => 'precision_manufacturing'],
-            'quality_control'     => ['bg' => 'bg-indigo-100 text-indigo-900 border-indigo-300', 'label' => 'Pemeriksaan QC', 'icon' => 'fact_check'],
-            'packaging'           => ['bg' => 'bg-pink-100 text-pink-900 border-pink-300', 'label' => 'Pengemasan & Paletisasi', 'icon' => 'inventory_2'],
-            'shipped'             => ['bg' => 'bg-sky-100 text-sky-900 border-sky-300', 'label' => 'Dalam Pengiriman (Surat Jalan)', 'icon' => 'local_shipping'],
-            'delivered'           => ['bg' => 'bg-violet-100 text-violet-900 border-violet-300', 'label' => 'Tiba di Lokasi Buyer', 'icon' => 'where_to_vote'],
-            'bast_signed'         => ['bg' => 'bg-emerald-100 text-emerald-900 border-emerald-300', 'label' => 'BAST Disahkan', 'icon' => 'assignment_turned_in'],
-            'completed'           => ['bg' => 'bg-emerald-100 text-emerald-900 border-emerald-300', 'label' => 'Selesai & Lunas', 'icon' => 'check_circle'],
+            'po_issued'           => ['bg' => 'bg-amber-100 text-amber-900 border-amber-300', 'label' => 'PO Diterbitkan', 'icon' => 'receipt_long'],
+            'pending_po_approval' => ['bg' => 'bg-amber-100 text-amber-900 border-amber-300', 'label' => 'PO Diterbitkan', 'icon' => 'receipt_long'],
+            'po_approved'         => ['bg' => 'bg-purple-100 text-purple-900 border-purple-300', 'label' => 'Diproses & Disiapkan', 'icon' => 'inventory_2'],
+            'in_production'       => ['bg' => 'bg-purple-100 text-purple-900 border-purple-300', 'label' => 'Diproses & Disiapkan', 'icon' => 'inventory_2'],
+            'processing'          => ['bg' => 'bg-purple-100 text-purple-900 border-purple-300', 'label' => 'Diproses & Disiapkan', 'icon' => 'inventory_2'],
+            'quality_control'     => ['bg' => 'bg-purple-100 text-purple-900 border-purple-300', 'label' => 'Diproses & Disiapkan', 'icon' => 'inventory_2'],
+            'packaging'           => ['bg' => 'bg-purple-100 text-purple-900 border-purple-300', 'label' => 'Diproses & Disiapkan', 'icon' => 'inventory_2'],
+            'shipped'             => ['bg' => 'bg-sky-100 text-sky-900 border-sky-300', 'label' => 'Dalam Pengiriman', 'icon' => 'local_shipping'],
+            'delivered'           => ['bg' => 'bg-violet-100 text-violet-900 border-violet-300', 'label' => 'Tiba di Tujuan', 'icon' => 'where_to_vote'],
+            'bast_signed'         => ['bg' => 'bg-emerald-100 text-emerald-900 border-emerald-300', 'label' => 'Selesai (BAST Sah)', 'icon' => 'check_circle'],
+            'completed'           => ['bg' => 'bg-emerald-100 text-emerald-900 border-emerald-300', 'label' => 'Selesai (BAST Sah)', 'icon' => 'check_circle'],
+            'return_requested'    => ['bg' => 'bg-orange-100 text-orange-900 border-orange-300', 'label' => 'Klaim Retur Diajukan', 'icon' => 'assignment_return'],
+            'return_approved'     => ['bg' => 'bg-amber-100 text-amber-900 border-amber-300', 'label' => 'Retur Disetujui', 'icon' => 'published_with_changes'],
+            'replacement_shipped' => ['bg' => 'bg-sky-100 text-sky-900 border-sky-300', 'label' => 'Pengganti Dikirim', 'icon' => 'local_shipping'],
+            'return_completed'    => ['bg' => 'bg-emerald-100 text-emerald-900 border-emerald-300', 'label' => 'Retur Selesai', 'icon' => 'task_alt'],
+            'return_rejected'     => ['bg' => 'bg-rose-100 text-rose-900 border-rose-300', 'label' => 'Retur Ditolak', 'icon' => 'cancel'],
             'cancelled'           => ['bg' => 'bg-rose-100 text-rose-900 border-rose-300', 'label' => 'Dibatalkan', 'icon' => 'cancel'],
         ];
 
@@ -123,26 +128,31 @@ if (!function_exists('badge_order_status')) {
 
 if (!function_exists('render_order_progress_stepper')) {
     /**
-     * Render responsive B2B Order Progress Stepper / Timeline
+     * Render responsive 5-Stage B2B Order Progress Stepper / Timeline
      */
     function render_order_progress_stepper(string $currentStatus): string
     {
         $steps = [
-            'po_issued'       => ['title' => 'Penerbitan PO', 'sub' => 'PO Terbit', 'icon' => 'receipt_long', 'rank' => 1],
-            'po_approved'     => ['title' => 'PO Dikonfirmasi', 'sub' => 'Disetujui Vendor', 'icon' => 'verified', 'rank' => 2],
-            'in_production'   => ['title' => 'Produksi / Penyiapan', 'sub' => 'Assembling / Gudang', 'icon' => 'precision_manufacturing', 'rank' => 3],
-            'quality_control' => ['title' => 'Pemeriksaan Mutu (QC)', 'sub' => 'Uji SNI / Standar', 'icon' => 'fact_check', 'rank' => 4],
-            'packaging'       => ['title' => 'Pengemasan', 'sub' => 'Palet & Segel', 'icon' => 'inventory_2', 'rank' => 5],
-            'shipped'         => ['title' => 'Pengiriman', 'sub' => 'Surat Jalan Aktif', 'icon' => 'local_shipping', 'rank' => 6],
-            'delivered'       => ['title' => 'Sampai di Tujuan', 'sub' => 'Update Vendor', 'icon' => 'where_to_vote', 'rank' => 7],
-            'completed'       => ['title' => 'Pesanan Selesai', 'sub' => 'Konfirmasi Buyer', 'icon' => 'check_circle', 'rank' => 8],
+            'po_issued'     => ['title' => 'PO Diterbitkan', 'sub' => 'Pesanan Masuk', 'icon' => 'receipt_long', 'rank' => 1],
+            'in_production' => ['title' => 'Diproses & Disiapkan', 'sub' => 'Produksi & Kemas', 'icon' => 'inventory_2', 'rank' => 2],
+            'shipped'       => ['title' => 'Dalam Pengiriman', 'sub' => 'Surat Jalan / Resi', 'icon' => 'local_shipping', 'rank' => 3],
+            'delivered'     => ['title' => 'Tiba di Tujuan', 'sub' => 'Bukti Serah Terima', 'icon' => 'where_to_vote', 'rank' => 4],
+            'completed'     => ['title' => 'Selesai (BAST Sah)', 'sub' => 'Konfirmasi Buyer', 'icon' => 'check_circle', 'rank' => 5],
         ];
 
-        // Map legacy statuses
+        // Map legacy statuses seamlessly into the 5-stage pipeline
         $statusAliases = [
             'pending_po_approval' => 'po_issued',
+            'po_approved'         => 'in_production',
             'processing'          => 'in_production',
+            'quality_control'     => 'in_production',
+            'packaging'           => 'in_production',
             'bast_signed'         => 'completed',
+            'return_requested'    => 'delivered',
+            'return_approved'     => 'delivered',
+            'replacement_shipped' => 'shipped',
+            'return_completed'    => 'completed',
+            'return_rejected'     => 'delivered',
         ];
         $normStatus = $statusAliases[$currentStatus] ?? $currentStatus;
         $currentRank = $steps[$normStatus]['rank'] ?? 1;
@@ -152,7 +162,7 @@ if (!function_exists('render_order_progress_stepper')) {
         }
 
         $html = '<div class="w-full py-2">';
-        $html .= '<div class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-2 relative">';
+        $html .= '<div class="grid grid-cols-2 sm:grid-cols-5 gap-3 relative">';
 
         foreach ($steps as $key => $s) {
             $isPast = $s['rank'] < $currentRank;

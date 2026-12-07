@@ -471,21 +471,18 @@
 
                 <!-- Info Banner mengenai Alur Pengiriman & Buyer -->
                 <div class="p-3.5 rounded-xl bg-blue-50 border border-blue-200 text-blue-900 text-[11px] leading-relaxed">
-                    <strong>Alur Pembaruan Vendor:</strong> Vendor bertugas memperbarui tahapan penyiapan, pengemasan, pengiriman, hingga <strong>Sampai di Tujuan (Lokasi Buyer)</strong>. Tahap penutupan transaksi (<strong>Pesanan Selesai & Pengesahan BAST</strong>) dikonfirmasi langsung oleh pihak <strong>Corporate Buyer</strong>.
+                    <strong>Alur Ringkas Vendor (3 Langkah):</strong> Perbarui status dari <strong>Diproses &amp; Disiapkan</strong> → <strong>Dalam Pengiriman</strong> → <strong>Tiba di Tujuan</strong>. Tahap penutupan (<strong>Selesai / BAST Sah</strong>) dikonfirmasi langsung oleh pihak <strong>Corporate Buyer</strong> setelah menerima barang.
                 </div>
 
                 <form action="<?= base_url('vendor/orders/update-shipping') ?>" method="POST" class="space-y-4"><?= csrf_field() ?>
                     <input type="hidden" name="order_id" value="<?= $order['id'] ?>">
 
                     <div>
-                        <label class="block font-bold text-slate-700 mb-1">Tahapan Pemrosesan oleh Vendor:</label>
+                        <label class="block font-bold text-slate-700 mb-1">Status Pemrosesan &amp; Pengiriman Vendor:</label>
                         <select name="order_status" class="w-full px-3 py-2 rounded-xl border border-slate-300 focus:border-blue-600 bg-white font-semibold">
-                            <option value="po_approved" <?= $order['order_status'] === 'po_approved' ? 'selected' : '' ?>>1. PO Dikonfirmasi Vendor</option>
-                            <option value="in_production" <?= in_array($order['order_status'], ['in_production', 'processing']) ? 'selected' : '' ?>>2. Proses Produksi / Penyiapan Barang</option>
-                            <option value="quality_control" <?= $order['order_status'] === 'quality_control' ? 'selected' : '' ?>>3. Pemeriksaan Mutu & Standar (QC)</option>
-                            <option value="packaging" <?= $order['order_status'] === 'packaging' ? 'selected' : '' ?>>4. Pengemasan & Paletisasi Master Box</option>
-                            <option value="shipped" <?= $order['order_status'] === 'shipped' ? 'selected' : '' ?>>5. Dalam Pengiriman (Surat Jalan Diterbitkan)</option>
-                            <option value="delivered" <?= in_array($order['order_status'], ['delivered', 'bast_signed', 'completed']) ? 'selected' : '' ?>>6. Sampai di Tujuan (Barang Tiba di Lokasi Buyer)</option>
+                            <option value="in_production" <?= in_array($order['order_status'], ['po_issued', 'pending_po_approval', 'po_approved', 'in_production', 'processing', 'quality_control', 'packaging']) ? 'selected' : '' ?>>1. Diproses &amp; Disiapkan (Produksi / Kemas)</option>
+                            <option value="shipped" <?= $order['order_status'] === 'shipped' ? 'selected' : '' ?>>2. Dalam Pengiriman (Surat Jalan / Resi)</option>
+                            <option value="delivered" <?= in_array($order['order_status'], ['delivered', 'bast_signed', 'completed']) ? 'selected' : '' ?>>3. Tiba di Tujuan (Lokasi Buyer)</option>
                         </select>
                     </div>
 

@@ -88,8 +88,8 @@
         </a>
         <a href="<?= base_url('vendor/deliveries?status=preparing') ?>" 
            class="px-3 py-1.5 rounded-xl transition flex items-center gap-1.5 <?= ($currentFilter === 'preparing') ? 'bg-blue-600 text-white shadow-sm' : 'bg-white text-slate-600 hover:bg-slate-100 border border-slate-200' ?>">
-            <span class="material-symbols-outlined text-[15px]">precision_manufacturing</span>
-            <span>Penyiapan & Packing</span>
+            <span class="material-symbols-outlined text-[15px]">inventory_2</span>
+            <span>Diproses &amp; Disiapkan</span>
         </a>
     </div>
 

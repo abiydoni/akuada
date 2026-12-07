@@ -285,21 +285,21 @@ class AdminController extends BaseController
         } catch (\Throwable $e) {}
 
         $statusLabels = [
-            'po_issued'       => 'Penerbitan PO',
-            'po_approved'     => 'PO Dikonfirmasi Vendor',
-            'in_production'   => 'Proses Produksi / Penyiapan Barang',
-            'quality_control' => 'Pemeriksaan Mutu & Standar (QC)',
-            'packaging'       => 'Pengemasan & Paletisasi Master Box',
-            'shipped'         => 'Dalam Pengiriman (Surat Jalan Diterbitkan)',
-            'delivered'       => 'Barang Tiba di Lokasi Buyer',
-            'bast_signed'     => 'Pengesahan BAST',
-            'completed'       => 'Selesai & Lunas',
+            'po_issued'           => 'PO Diterbitkan',
+            'po_approved'         => 'Diproses & Disiapkan',
+            'in_production'       => 'Diproses & Disiapkan',
+            'quality_control'     => 'Diproses & Disiapkan',
+            'packaging'           => 'Diproses & Disiapkan',
+            'shipped'             => 'Dalam Pengiriman',
+            'delivered'           => 'Tiba di Tujuan',
+            'bast_signed'         => 'Selesai (BAST Sah)',
+            'completed'           => 'Selesai (BAST Sah)',
             'return_requested'    => 'Klaim Retur Diajukan Buyer',
             'return_approved'     => 'Klaim Retur Disetujui Vendor',
             'replacement_shipped' => 'Barang Pengganti Dikirim Vendor',
             'return_completed'    => 'Klaim Retur Selesai',
             'return_rejected'     => 'Klaim Retur Ditolak Vendor',
-            'cancelled'       => 'Pesanan Dibatalkan',
+            'cancelled'           => 'Pesanan Dibatalkan',
         ];
         $statusTitle = $statusLabels[$status] ?? ucfirst($status);
 
@@ -1143,12 +1143,12 @@ class AdminController extends BaseController
 
             $cleanNotes = preg_replace('/\[OVER-LIMIT REQUEST:[^\]]+\]\s*/', '[OVER-LIMIT DISETUJUI ADMIN] ', (string)($order['customer_notes'] ?? ''));
             $orderModel->update($orderId, [
-                'order_status'   => ($order['order_status'] === 'po_issued') ? 'po_approved' : $order['order_status'],
+                'order_status'   => ($order['order_status'] === 'po_issued') ? 'in_production' : $order['order_status'],
                 'customer_notes' => $cleanNotes,
             ]);
 
             $logModel = new OrderStatusLogModel();
-            $logModel->logStatus($orderId, 'po_approved', 'Persetujuan Over-Limit Plafon Kredit TOP', 'Superadmin menyetujui pengajuan Over-Limit PO dan menaikkan plafon kredit buyer.', session('user_name') ?? 'Superadmin');
+            $logModel->logStatus($orderId, 'in_production', 'Persetujuan Over-Limit Plafon Kredit TOP', 'Superadmin menyetujui pengajuan Over-Limit PO dan menaikkan plafon kredit buyer.', session('user_name') ?? 'Superadmin');
 
             session()->setFlashdata('success', 'Pengajuan Over-Limit PO berhasil disetujui dan plafon kredit perusahaan buyer telah dinaikkan secara otomatis!');
         }
