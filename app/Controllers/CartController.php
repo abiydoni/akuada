@@ -446,6 +446,22 @@ class CartController extends BaseController
         $quotationModel     = new \App\Models\QuotationModel();
         $quotationItemModel = new \App\Models\QuotationItemModel();
 
+        // Deduplikasi otomatis: jika sudah ada penawaran aktif & identik, buka kembali yang ada
+        $existingQuotation = $quotationModel->findIdenticalActiveQuotation(
+            $buyerCompanyId > 0 ? $buyerCompanyId : null,
+            $primaryVendorId,
+            session('user_id') ? (int)session('user_id') : null,
+            $quotationItems,
+            round($grandTotal, 2),
+            (float)$ppnRate,
+            round($shippingAmount, 2)
+        );
+
+        if ($existingQuotation) {
+            session()->setFlashdata('toast', 'Menampilkan Surat Penawaran Resmi #' . $existingQuotation['quotation_number'] . ' yang sudah tersedia untuk item & harga yang sama.');
+            return redirect()->to('/quotations/view/' . $existingQuotation['id']);
+        }
+
         $validityDays    = max(1, (int)get_system_setting('inv_quotation_validity_days', 14));
         $quotationNumber = $quotationModel->generateQuotationNumber();
         $quotationDate   = date('Y-m-d');

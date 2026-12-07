@@ -26,6 +26,7 @@ $routes->match(['GET', 'POST'], 'cart/quotation', 'CartController::quotation');
 $routes->get('quotations/view/(:num)', 'QuotationController::view/$1');
 $routes->post('quotations/(:num)/revise', 'QuotationController::revise/$1');
 $routes->post('quotations/(:num)/to-po', 'QuotationController::convertToPo/$1');
+$routes->post('quotations/(:num)/delete', 'QuotationController::delete/$1');
 $routes->get('checkout', 'CartController::checkout');
 $routes->post('checkout/process', 'CartController::processCheckout');
 

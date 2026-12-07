@@ -356,6 +356,40 @@ class QuotationController extends BaseController
     }
 
     /**
+     * Hapus Surat Penawaran dari Riwayat (hanya diizinkan jika belum diterbitkan menjadi PO).
+     */
+    public function delete(int $id)
+    {
+        $ctx = $this->resolveAuthContext();
+        if (!$ctx['is_logged_in'] || !in_array($ctx['role'], ['customer', 'admin'], true)) {
+            return redirect()->to('/auth/login');
+        }
+
+        $backUrl = $ctx['role'] === 'admin' ? '/admin/quotations' : '/customer/quotations';
+        $quotation = $this->findAuthorizedQuotation($id, $ctx);
+        if (!$quotation) {
+            session()->setFlashdata('error', 'Surat Penawaran tidak ditemukan atau Anda tidak memiliki akses.');
+            return redirect()->to($backUrl);
+        }
+
+        if (($quotation['status'] ?? '') === 'converted' || !empty($quotation['converted_order_id'])) {
+            session()->setFlashdata('error', 'Surat Penawaran yang sudah diterbitkan menjadi PO tidak dapat dihapus demi jejak audit transaksi.');
+            return redirect()->to($backUrl);
+        }
+
+        $quotationModel = new QuotationModel();
+        $itemModel      = new QuotationItemModel();
+
+        // Lepaskan tautan revision_of_id pada revisi anak (jika ada)
+        $quotationModel->where('revision_of_id', $id)->set(['revision_of_id' => null])->update();
+        $itemModel->where('quotation_id', $id)->delete();
+        $quotationModel->delete($id);
+
+        session()->setFlashdata('toast', 'Surat Penawaran #' . $quotation['quotation_number'] . ' berhasil dihapus dari riwayat.');
+        return redirect()->to($backUrl);
+    }
+
+    /**
      * Halaman Riwayat Surat Penawaran (Quotation) di Portal Corporate Buyer.
      */
     public function customerIndex()

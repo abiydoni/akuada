@@ -184,6 +184,17 @@
                                         </button>
                                     </form>
                                 <?php endif; ?>
+
+                                <?php if ($eff !== 'converted'): ?>
+                                    <form action="<?= base_url('quotations/' . $q['id'] . '/delete') ?>" method="POST"
+                                          onsubmit="return confirm('Hapus Surat Penawaran <?= esc($q['quotation_number']) ?> dari riwayat?');">
+                                        <?= csrf_field() ?>
+                                        <button type="submit" title="Hapus Penawaran"
+                                                class="px-2.5 py-2 rounded-xl border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700 font-bold text-[11px] inline-flex items-center justify-center transition cursor-pointer">
+                                            <span class="material-symbols-outlined text-[16px]">delete</span>
+                                        </button>
+                                    </form>
+                                <?php endif; ?>
                             </div>
                         </div>
                     </div>

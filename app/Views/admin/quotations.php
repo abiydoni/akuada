@@ -147,11 +147,23 @@
                                     <?php endif; ?>
                                 </td>
                                 <td class="px-4 py-3.5 align-top text-right">
-                                    <a href="<?= base_url('quotations/view/' . $q['id']) ?>" target="_blank"
-                                       class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-purple-50 hover:bg-purple-100 text-purple-800 border border-purple-200 font-bold text-[11px] transition">
-                                        <span class="material-symbols-outlined text-[14px]">print</span>
-                                        <span>PDF</span>
-                                    </a>
+                                    <div class="inline-flex items-center justify-end gap-1.5">
+                                        <a href="<?= base_url('quotations/view/' . $q['id']) ?>" target="_blank"
+                                           class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-purple-50 hover:bg-purple-100 text-purple-800 border border-purple-200 font-bold text-[11px] transition">
+                                            <span class="material-symbols-outlined text-[14px]">print</span>
+                                            <span>PDF</span>
+                                        </a>
+                                        <?php if ($eff !== 'converted'): ?>
+                                            <form action="<?= base_url('quotations/' . $q['id'] . '/delete') ?>" method="POST" class="inline"
+                                                  onsubmit="return confirm('Hapus Surat Penawaran <?= esc($q['quotation_number']) ?> dari riwayat?');">
+                                                <?= csrf_field() ?>
+                                                <button type="submit" title="Hapus Penawaran"
+                                                        class="inline-flex items-center justify-center p-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 transition cursor-pointer">
+                                                    <span class="material-symbols-outlined text-[15px]">delete</span>
+                                                </button>
+                                            </form>
+                                        <?php endif; ?>
+                                    </div>
                                 </td>
                             </tr>
                         <?php endforeach; ?>

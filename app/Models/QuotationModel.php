@@ -64,6 +64,83 @@ class QuotationModel extends Model
     }
 
     /**
+     * Cari Surat Penawaran aktif & belum kadaluarsa yang identik (vendor, item, varian, qty, harga, total sama persis)
+     * agar klik "Cetak Penawaran" berulang tidak membuat duplikat di Riwayat Penawaran.
+     */
+    public function findIdenticalActiveQuotation(
+        ?int $customerCompanyId,
+        int $vendorCompanyId,
+        ?int $createdByUserId,
+        array $items,
+        float $grandTotal,
+        float $ppnRate,
+        float $shippingAmount
+    ): ?array {
+        if (empty($items) || $vendorCompanyId <= 0) {
+            return null;
+        }
+
+        $targetSig = $this->buildItemsSignature($items);
+
+        $builder = $this->where('status', 'active')
+            ->where('converted_order_id', null)
+            ->where('vendor_company_id', $vendorCompanyId)
+            ->where('valid_until >=', date('Y-m-d'));
+
+        if ($customerCompanyId && $customerCompanyId > 0) {
+            $builder->where('customer_company_id', $customerCompanyId);
+        } else {
+            $builder->where('customer_company_id', null);
+            if ($createdByUserId && $createdByUserId > 0) {
+                $builder->where('created_by_user_id', $createdByUserId);
+            }
+        }
+
+        $candidates = $builder->orderBy('id', 'DESC')->findAll(20);
+        if (empty($candidates)) {
+            return null;
+        }
+
+        $itemModel = new QuotationItemModel();
+        foreach ($candidates as $cand) {
+            if (abs((float)$cand['grand_total'] - $grandTotal) >= 1.0) {
+                continue;
+            }
+            if (abs((float)$cand['ppn_rate'] - $ppnRate) >= 0.01) {
+                continue;
+            }
+            if (abs((float)$cand['shipping_amount'] - $shippingAmount) >= 1.0) {
+                continue;
+            }
+
+            $candItems = $itemModel->where('quotation_id', (int)$cand['id'])->findAll();
+            if (count($candItems) !== count($items)) {
+                continue;
+            }
+
+            if ($this->buildItemsSignature($candItems) === $targetSig) {
+                return $cand;
+            }
+        }
+
+        return null;
+    }
+
+    private function buildItemsSignature(array $items): string
+    {
+        $parts = [];
+        foreach ($items as $it) {
+            $pid   = (int)($it['product_id'] ?? 0);
+            $vid   = (int)($it['variant_id'] ?? 0);
+            $qty   = (int)($it['qty'] ?? 0);
+            $price = number_format((float)($it['unit_price'] ?? 0), 2, '.', '');
+            $parts[] = "{$pid}:{$vid}:{$qty}:{$price}";
+        }
+        sort($parts, SORT_STRING);
+        return implode('|', $parts);
+    }
+
+    /**
      * Evaluasi kondisi harga katalog terbaru, ketersediaan stok, dan masa berlaku Quotation (Opsi C).
      * Mengembalikan rincian perbandingan harga lama (snapshot) vs harga katalog aktif saat ini.
      */
