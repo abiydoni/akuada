@@ -111,10 +111,13 @@
             </div>
 
             <div class="flex flex-wrap items-center gap-2">
-                <button type="button" onclick="openInvoiceSettingsModal()" class="px-4 py-2.5 rounded-xl bg-purple-50 hover:bg-purple-100 text-purple-800 border border-purple-200 font-bold text-xs transition flex items-center gap-1.5">
-                    <span class="material-symbols-outlined text-[18px]">tune</span>
-                    <span>Pengaturan Invoice (Pembayaran & TTD)</span>
-                </button>
+                <?php $canEditInvoiceSettings = !empty($isAdmin) || ((session('user_role') ?: session('role')) === 'admin'); ?>
+                <?php if ($canEditInvoiceSettings): ?>
+                    <button type="button" onclick="openInvoiceSettingsModal()" class="px-4 py-2.5 rounded-xl bg-purple-50 hover:bg-purple-100 text-purple-800 border border-purple-200 font-bold text-xs transition flex items-center gap-1.5">
+                        <span class="material-symbols-outlined text-[18px]">tune</span>
+                        <span>Pengaturan Invoice (Pembayaran & TTD)</span>
+                    </button>
+                <?php endif; ?>
                 <button type="button" onclick="window.print()" class="px-5 py-2.5 rounded-xl bg-gradient-to-r from-purple-700 via-blue-600 to-pink-500 hover:opacity-95 text-white font-bold text-xs transition flex items-center gap-2 shadow-md shadow-purple-500/25">
                     <span class="material-symbols-outlined text-[18px]">print</span>
                     <span>Cetak Invoice / Simpan PDF</span>
@@ -419,7 +422,8 @@
 
     </div>
 
-    <!-- Modal Pengaturan Cepat Invoice (Pembayaran, Penandatangan & Identitas Faktur) -->
+    <?php if (!empty($canEditInvoiceSettings)): ?>
+    <!-- Modal Pengaturan Cepat Invoice (Khusus Superadmin: Pembayaran, Penandatangan & Identitas Faktur) -->
     <div id="invoiceSettingsModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4 no-print overflow-y-auto">
         <div class="bg-white rounded-3xl border border-slate-200 shadow-2xl max-w-3xl w-full p-6 sm:p-8 space-y-5 text-xs my-8 max-h-[90vh] overflow-y-auto">
             <div class="flex items-center justify-between pb-3 border-b border-slate-200 sticky top-0 bg-white z-10">
@@ -438,6 +442,7 @@
             </div>
 
             <form action="<?= base_url('admin/settings/update') ?>" method="POST" class="space-y-5">
+                <?= csrf_field() ?>
                 <input type="hidden" name="order_id" value="<?= (int)$order['id'] ?>">
                 <!-- A. Rekening Pembayaran (Dinamis & Opsional) -->
                 <div class="space-y-3">
@@ -672,15 +677,18 @@
     <script>
         function openInvoiceSettingsModal() {
             const m = document.getElementById('invoiceSettingsModal');
+            if (!m) return;
             m.classList.remove('hidden');
             m.classList.add('flex');
         }
         function closeInvoiceSettingsModal() {
             const m = document.getElementById('invoiceSettingsModal');
+            if (!m) return;
             m.classList.add('hidden');
             m.classList.remove('flex');
         }
     </script>
+    <?php endif; ?>
 
 </body>
 </html>
