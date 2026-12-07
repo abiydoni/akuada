@@ -499,7 +499,7 @@ class CustomerController extends BaseController
                 session()->setFlashdata('error', 'Format foto bukti retur tidak valid. Gunakan JPG, PNG, WEBP, atau PDF maksimal 5MB.');
                 return redirect()->back();
             }
-            $photoUrl = base_url($savedPath);
+            $photoUrl = $savedPath;
         } else {
             $fallbackUrl = trim((string)$this->request->getPost('evidence_photo_url'));
             $photoUrl = (preg_match('#^https?://#i', $fallbackUrl) ? $fallbackUrl : null);
@@ -1173,7 +1173,7 @@ class CustomerController extends BaseController
                 session()->setFlashdata('error', 'Format bukti transfer tidak valid. Gunakan file JPG, PNG, WEBP, atau PDF maksimal 5MB.');
                 return redirect()->back();
             }
-            $proofUrl = base_url($savedProof);
+            $proofUrl = $savedProof;
         } else {
             $fallbackProof = trim((string)$this->request->getPost('payment_proof_url'));
             $proofUrl = preg_match('#^https?://#i', $fallbackProof) ? $fallbackProof : null;
@@ -1248,7 +1248,7 @@ class CustomerController extends BaseController
                 session()->setFlashdata('error', 'Format bukti transfer tidak valid. Gunakan file JPG, PNG, WEBP, atau PDF maksimal 5MB.');
                 return redirect()->back();
             }
-            $proofUrl = base_url($savedProof);
+            $proofUrl = $savedProof;
         } else {
             $fallbackProof = trim((string)$this->request->getPost('payment_proof_url'));
             $proofUrl = preg_match('#^https?://#i', $fallbackProof) ? $fallbackProof : null;

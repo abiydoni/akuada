@@ -584,14 +584,27 @@
 
             <!-- Bukti Bayar Preview jika ada -->
             <?php if (!empty($order['buyer_payment_proof'])): ?>
-                <div class="p-3 rounded-2xl bg-blue-50/60 border border-blue-200 flex items-center justify-between gap-2">
+                <?php
+                    $proofHref   = resolve_upload_url($order['buyer_payment_proof']);
+                    $proofExists = upload_file_exists($order['buyer_payment_proof']);
+                ?>
+                <div class="p-3 rounded-2xl <?= $proofExists ? 'bg-blue-50/60 border-blue-200' : 'bg-amber-50/70 border-amber-200' ?> border flex items-center justify-between gap-2">
                     <div class="flex items-center gap-2">
-                        <span class="material-symbols-outlined text-blue-600 text-[20px]">attachment</span>
-                        <span class="text-slate-700 font-bold text-[11px]">Bukti Transfer Pengirim:</span>
+                        <span class="material-symbols-outlined <?= $proofExists ? 'text-blue-600' : 'text-amber-600' ?> text-[20px]"><?= $proofExists ? 'attachment' : 'broken_image' ?></span>
+                        <div>
+                            <span class="text-slate-700 font-bold text-[11px] block">Bukti Transfer Pengirim:</span>
+                            <?php if (!$proofExists): ?>
+                                <span class="text-[10px] text-amber-800">File struk tercatat di database, namun file fisiknya sudah tidak ada di folder server.</span>
+                            <?php endif; ?>
+                        </div>
                     </div>
-                    <a href="<?= esc($order['buyer_payment_proof']) ?>" target="_blank" class="px-3 py-1 rounded-lg bg-blue-600 hover:bg-blue-700 text-white font-bold text-[11px] flex items-center gap-1 shadow-xs">
-                        <span class="material-symbols-outlined text-[14px]">visibility</span> Lihat Struk
-                    </a>
+                    <?php if ($proofExists): ?>
+                        <a href="<?= esc($proofHref) ?>" target="_blank" class="px-3 py-1 rounded-lg bg-blue-600 hover:bg-blue-700 text-white font-bold text-[11px] flex items-center gap-1 shadow-xs shrink-0">
+                            <span class="material-symbols-outlined text-[14px]">visibility</span> Lihat Struk
+                        </a>
+                    <?php else: ?>
+                        <span class="px-2.5 py-1 rounded-lg bg-amber-100 text-amber-900 border border-amber-300 font-bold text-[10px] shrink-0">File Tidak Tersedia</span>
+                    <?php endif; ?>
                 </div>
             <?php endif; ?>
 

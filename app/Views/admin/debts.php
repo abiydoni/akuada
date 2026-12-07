@@ -250,7 +250,7 @@
                                                         'target_bank'  => $o['buyer_payment_bank'] ?? 'Bank Mandiri (Escrow) AkuAda',
                                                         'payment_ref'  => $o['buyer_payment_ref'] ?? ('MUTASI-' . date('Ymd')),
                                                         'paid_date'    => !empty($o['buyer_paid_at']) ? (date('d M Y, H:i', strtotime($o['buyer_paid_at'])) . ' WIB') : '-',
-                                                        'proof_url'    => $o['buyer_payment_proof'] ?? '',
+                                                        'proof_url'    => upload_file_exists($o['buyer_payment_proof'] ?? '') ? resolve_upload_url($o['buyer_payment_proof']) : '',
                                                         'notes'        => $o['buyer_payment_notes'] ?? '-',
                                                     ]), ENT_QUOTES, 'UTF-8') ?>)"
                                                     class="w-full px-3 py-2 rounded-xl bg-gradient-to-r from-purple-700 to-indigo-700 hover:from-purple-800 hover:to-indigo-800 text-white font-extrabold text-xs transition inline-flex items-center justify-center gap-1.5 shadow-md shadow-purple-500/20">

@@ -1853,4 +1853,54 @@ if (!function_exists('save_encrypted_kyb_document')) {
     }
 }
 
+if (!function_exists('resolve_upload_url')) {
+    /**
+     * Ubah path file upload (relatif seperti `uploads/payments/abc.jpg` maupun URL lama
+     * seperti `http://localhost:8080/uploads/payments/abc.jpg`) menjadi URL aktif sesuai base_url saat ini.
+     */
+    function resolve_upload_url(?string $rawPath): string
+    {
+        $val = trim((string)$rawPath);
+        if ($val === '') {
+            return '';
+        }
+        // Jika URL absolut lama menunjuk ke /uploads/... pada domain lokal/lama, normalisasi ke domain aktif
+        if (preg_match('#^https?://[^/]+/(uploads/.+)$#i', $val, $m)) {
+            return base_url($m[1]);
+        }
+        if (preg_match('#^https?://#i', $val)) {
+            return $val;
+        }
+        return base_url(ltrim($val, '/'));
+    }
+}
+
+if (!function_exists('upload_file_exists')) {
+    /**
+     * Periksa apakah file upload lokal masih ada secara fisik di folder public/uploads/.
+     * Untuk URL eksternal non-uploads (mis. Google Drive), dianggap valid/true.
+     */
+    function upload_file_exists(?string $rawPath): bool
+    {
+        $val = trim((string)$rawPath);
+        if ($val === '') {
+            return false;
+        }
+        $rel = null;
+        if (preg_match('#^https?://[^/]+/(uploads/.+)$#i', $val, $m)) {
+            $rel = $m[1];
+        } elseif (!preg_match('#^https?://#i', $val)) {
+            $rel = ltrim($val, '/');
+        } else {
+            return true; // URL eksternal valid
+        }
+
+        if (str_starts_with($rel, 'secure-docs/')) {
+            return true;
+        }
+        $fullPath = FCPATH . str_replace('/', DIRECTORY_SEPARATOR, $rel);
+        return is_file($fullPath);
+    }
+}
+
 

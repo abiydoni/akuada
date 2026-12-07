@@ -215,7 +215,7 @@
                                                     'target_bank'  => $o['buyer_payment_bank'] ?? '-',
                                                     'payment_ref'  => $o['buyer_payment_ref'] ?? '-',
                                                     'paid_date'    => !empty($o['buyer_paid_at']) ? (date('d M Y, H:i', strtotime($o['buyer_paid_at'])) . ' WIB') : '-',
-                                                    'proof_url'    => $o['buyer_payment_proof'] ?? '',
+                                                    'proof_url'    => upload_file_exists($o['buyer_payment_proof'] ?? '') ? resolve_upload_url($o['buyer_payment_proof']) : '',
                                                     'notes'        => $o['buyer_payment_notes'] ?? '-',
                                                 ]), ENT_QUOTES, 'UTF-8') ?>)"
                                                 class="w-full px-2.5 py-1.5 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-300 font-bold text-xs inline-flex items-center justify-center gap-1 shadow-sm">

@@ -327,8 +327,8 @@
                     </div>
                 </div>
                 <div class="flex items-center gap-2">
-                    <?php if (!empty($order['buyer_payment_proof'])): ?>
-                        <a href="<?= esc($order['buyer_payment_proof']) ?>" target="_blank" class="px-3.5 py-2 rounded-xl bg-white hover:bg-blue-50 text-blue-800 border border-blue-300 font-bold text-xs flex items-center gap-1 shadow-sm">
+                    <?php if (!empty($order['buyer_payment_proof']) && upload_file_exists($order['buyer_payment_proof'])): ?>
+                        <a href="<?= esc(resolve_upload_url($order['buyer_payment_proof'])) ?>" target="_blank" class="px-3.5 py-2 rounded-xl bg-white hover:bg-blue-50 text-blue-800 border border-blue-300 font-bold text-xs flex items-center gap-1 shadow-sm">
                             <span class="material-symbols-outlined text-[16px]">image</span>
                             <span>Lihat Bukti Transfer</span>
                         </a>
