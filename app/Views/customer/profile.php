@@ -25,7 +25,7 @@
             <div class="space-y-1">
                 <strong class="font-extrabold text-amber-950 block text-xs">Data Legalitas Sedang Diverifikasi oleh Tim Compliance AkuAda</strong>
                 <p class="text-amber-800 text-[11px] leading-relaxed">
-                    Anda tetap dapat bertransaksi menggunakan <strong>Bank Virtual Account (Escrow)</strong>. Lengkapi berkas KYB &amp; rekening resmi PT di bawah untuk mempercepat verifikasi.
+                    Anda tetap dapat bertransaksi menggunakan <strong>Bank Virtual Account (Escrow)</strong>. Tim AkuAda akan melakukan verifikasi legalitas dan kunjungan langsung ke kantor perusahaan Anda.
                 </p>
             </div>
         </div>
@@ -51,7 +51,7 @@
                     <p class="text-slate-600 text-[11px] mt-0.5">
                         <?= $topProfile['top_approved']
                             ? 'Alamat pengiriman untuk transaksi TOP dikunci ke alamat resmi PT. Mengubah alamat kantor akan menonaktifkan TOP sementara untuk verifikasi ulang.'
-                            : 'Kredit TOP diaktifkan khusus oleh Admin setelah melengkapi berkas KYB (Surat Kuasa Direksi bermeterai, KTP Direksi, Selfie PIC, Rekening PT) & riwayat transaksi tunai (' . $topProfile['paid_cbd_count'] . ' lunas).' ?>
+                            : 'Kredit TOP diaktifkan khusus oleh Admin setelah verifikasi & kunjungan langsung (survei on-site) tim AkuAda ke perusahaan Anda serta riwayat transaksi tunai (' . $topProfile['paid_cbd_count'] . ' lunas).' ?>
                     </p>
                 </div>
             </div>
@@ -183,9 +183,9 @@
                         <input type="email" name="email" required value="<?= esc($company['email']) ?>" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 font-mono">
                     </div>
 
-                    <!-- Rekening Bank Resmi Atas Nama PT (Anti-Fraud Verifikasi KYB) -->
+                    <!-- Rekening Bank Resmi Atas Nama PT -->
                     <div class="md:col-span-2 pt-2 border-t border-slate-200">
-                        <strong class="text-purple-900 font-extrabold block mb-2">Rekening Bank Resmi Atas Nama Perusahaan (Syarat Pengajuan Kredit TOP)</strong>
+                        <strong class="text-purple-900 font-extrabold block mb-2">Rekening Bank Resmi Atas Nama Perusahaan (Untuk Pencairan Cashback &amp; Verifikasi Pembayaran PT)</strong>
                         <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
                             <div>
                                 <label class="block font-bold text-slate-700 mb-1">Nama Bank PT</label>
@@ -198,34 +198,6 @@
                             <div>
                                 <label class="block font-bold text-slate-700 mb-1">Atas Nama (Sesuai Nama PT)</label>
                                 <input type="text" name="bank_account_holder" value="<?= esc($company['bank_account_holder'] ?? ($company['company_name'] ?? '')) ?>" placeholder="PT ..." class="w-full px-3 py-2 rounded-xl border border-slate-300">
-                            </div>
-                        </div>
-                    </div>
-
-                    <!-- Upload Berkas KYB Anti-Fraud -->
-                    <div class="md:col-span-2 pt-2 border-t border-slate-200 space-y-2.5">
-                        <strong class="text-purple-900 font-extrabold block">Berkas Legalitas &amp; KYB Pengajuan Kredit TOP (PDF / JPG / PNG, maks. 10MB)</strong>
-                        <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
-                            <div>
-                                <label class="block font-bold text-slate-700 mb-1">Surat Kuasa Direksi (Bermeterai)</label>
-                                <input type="file" name="power_of_attorney_file" accept=".pdf,.png,.jpg,.jpeg,.webp" class="w-full text-[11px] bg-slate-50 rounded-xl border border-slate-300 p-1.5">
-                                <?php if (!empty($company['power_of_attorney_file'])): ?>
-                                    <a href="<?= base_url($company['power_of_attorney_file']) ?>" target="_blank" class="text-[10px] text-emerald-700 font-bold hover:underline">✓ Sudah diunggah</a>
-                                <?php endif; ?>
-                            </div>
-                            <div>
-                                <label class="block font-bold text-slate-700 mb-1">KTP Direksi Penandatangan</label>
-                                <input type="file" name="director_ktp_file" accept=".pdf,.png,.jpg,.jpeg,.webp" class="w-full text-[11px] bg-slate-50 rounded-xl border border-slate-300 p-1.5">
-                                <?php if (!empty($company['director_ktp_file'])): ?>
-                                    <a href="<?= base_url($company['director_ktp_file']) ?>" target="_blank" class="text-[10px] text-emerald-700 font-bold hover:underline">✓ Sudah diunggah</a>
-                                <?php endif; ?>
-                            </div>
-                            <div>
-                                <label class="block font-bold text-slate-700 mb-1">Selfie PIC Memegang KTP</label>
-                                <input type="file" name="pic_selfie_file" accept=".pdf,.png,.jpg,.jpeg,.webp" class="w-full text-[11px] bg-slate-50 rounded-xl border border-slate-300 p-1.5">
-                                <?php if (!empty($company['pic_selfie_file'])): ?>
-                                    <a href="<?= base_url($company['pic_selfie_file']) ?>" target="_blank" class="text-[10px] text-emerald-700 font-bold hover:underline">✓ Sudah diunggah</a>
-                                <?php endif; ?>
                             </div>
                         </div>
                     </div>

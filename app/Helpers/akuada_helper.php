@@ -486,7 +486,7 @@ if (!function_exists('get_buyer_top_kyb_checklist_items')) {
         return [
             'nib_qr_valid'        => 'QR Code NIB OSS sudah di-scan & cocok dengan data resmi oss.go.id',
             'ahu_director_match'  => 'Nama PT & Susunan Direksi sudah dicocokkan dengan Akta / AHU Online (ahu.go.id)',
-            'poa_ktp_selfie_ok'   => 'Surat Kuasa Direksi bermeterai + KTP Direksi + Selfie KTP PIC sudah diverifikasi',
+            'poa_ktp_selfie_ok'   => 'Kunjungan langsung (survei on-site) ke kantor/gudang perusahaan & verifikasi fisik PIC sudah dilakukan',
             'office_callback_ok'  => 'Call-back ke nomor telepon kantor resmi PT (via Google/Website PT) berhasil dikonfirmasi',
             'bank_pt_or_pks_ok'   => 'Histori transfer dari rekening bank atas nama PT (atau PKS fisik & Bilyet Giro) sudah sah',
         ];

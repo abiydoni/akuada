@@ -231,12 +231,12 @@ $creditShortfall    = max(0, $grandTotal - $availableCredit);
                                 <div>
                                     <strong class="text-indigo-950 font-extrabold block">Transaksi Aman via Escrow / Bank Virtual Account</strong>
                                     <p class="text-indigo-800/90 text-[11px] leading-relaxed">
-                                        Akun legalitas Anda terverifikasi. Untuk keamanan transaksi B2B, fasilitas <strong>Kredit TOP</strong> diaktifkan secara khusus oleh Admin setelah kelengkapan berkas KYB (Surat Kuasa Direksi bermeterai &amp; rekening resmi PT) serta riwayat transaksi tunai lancar.
+                                        Akun legalitas Anda terverifikasi. Untuk keamanan transaksi B2B, fasilitas <strong>Kredit TOP</strong> diaktifkan secara khusus oleh Admin setelah verifikasi &amp; kunjungan langsung (survei on-site) tim AkuAda ke perusahaan Anda serta riwayat transaksi tunai lancar.
                                     </p>
                                 </div>
                             </div>
                             <a href="<?= base_url('customer/company-profile') ?>" class="px-3 py-1.5 rounded-xl bg-white hover:bg-indigo-100 text-indigo-800 border border-indigo-300 font-bold text-[11px] flex-shrink-0">
-                                Lengkapi Berkas KYB &rarr;
+                                Lihat Profil Perusahaan &rarr;
                             </a>
                         </div>
                     <?php endif; ?>

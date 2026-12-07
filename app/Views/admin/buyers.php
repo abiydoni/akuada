@@ -24,7 +24,7 @@
         <div class="space-y-0.5">
             <strong class="font-bold text-slate-900 block">Kebijakan Anti-Fraud Kredit TOP AkuAda (Default Tunai/Escrow • TOP Khusus Persetujuan Manual):</strong>
             <p class="text-slate-600 leading-relaxed">
-                Verifikasi legalitas akun (<strong>Verif</strong>) <strong>TIDAK otomatis</strong> membuka fasilitas kredit tempo. Semua buyer baru wajib bertransaksi menggunakan <strong>Bank Virtual Account / Bayar di Muka (Escrow)</strong>. Fasilitas <strong>Kredit TOP</strong> hanya diaktifkan secara manual per perusahaan melalui tombol <strong>Approval TOP</strong> setelah lulus 5 Checklist KYB (QR NIB OSS, AHU Direksi, Surat Kuasa Bermeterai, Call-back Kantor Resmi, &amp; Uji Transfer Rekening PT / PKS &amp; BG), dengan alamat kirim dikunci ke alamat resmi PT dan auto-blokir jika ada tagihan jatuh tempo.
+                Verifikasi legalitas akun (<strong>Verif</strong>) <strong>TIDAK otomatis</strong> membuka fasilitas kredit tempo. Semua buyer baru wajib bertransaksi menggunakan <strong>Bank Virtual Account / Bayar di Muka (Escrow)</strong>. Fasilitas <strong>Kredit TOP</strong> hanya diaktifkan secara manual per perusahaan melalui tombol <strong>Approval TOP</strong> setelah lulus verifikasi legalitas &amp; <strong>kunjungan langsung (survei on-site)</strong> ke kantor perusahaan, dengan alamat kirim dikunci ke alamat resmi PT dan auto-blokir jika ada tagihan jatuh tempo.
             </p>
         </div>
     </div>
@@ -113,10 +113,7 @@
                                                 + (!empty($b['nib_file']) ? 1 : 0)
                                                 + (!empty($b['deed_file']) ? 1 : 0)
                                                 + (!empty($b['id_card_file']) ? 1 : 0)
-                                                + (!empty($b['sppkp_file']) ? 1 : 0)
-                                                + (!empty($b['power_of_attorney_file']) ? 1 : 0)
-                                                + (!empty($b['director_ktp_file']) ? 1 : 0)
-                                                + (!empty($b['pic_selfie_file']) ? 1 : 0);
+                                                + (!empty($b['sppkp_file']) ? 1 : 0);
                                             $docsPayload = [
                                                 'company_name'           => $b['company_name'] ?? '-',
                                                 'is_verified'            => !empty($b['is_verified']),
@@ -126,9 +123,6 @@
                                                 'deed_file'              => $b['deed_file'] ?? '',
                                                 'id_card_file'           => $b['id_card_file'] ?? '',
                                                 'sppkp_file'             => $b['sppkp_file'] ?? '',
-                                                'power_of_attorney_file' => $b['power_of_attorney_file'] ?? '',
-                                                'director_ktp_file'      => $b['director_ktp_file'] ?? '',
-                                                'pic_selfie_file'        => $b['pic_selfie_file'] ?? '',
                                                 'sector'                 => $b['business_field'] ?? '-',
                                                 'city'                   => $b['city'] ?? '-',
                                                 'province'               => $b['province'] ?? '-',
@@ -143,7 +137,7 @@
                                                     onclick='openDocsModal(<?= json_encode($docsPayload, JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_UNICODE) ?>)'
                                                     class="px-2 py-0.5 rounded-lg <?= $docCount > 0 ? 'bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200' : 'bg-slate-100 text-slate-500' ?> text-[10px] font-bold inline-flex items-center gap-1 transition cursor-pointer">
                                                 <span class="material-symbols-outlined text-[13px]">folder_open</span>
-                                                <span>Berkas KYB (<?= $docCount ?>/8 Dok)</span>
+                                                <span>Berkas Legalitas (<?= $docCount ?>/5 Dok)</span>
                                             </button>
                                             <?php if ($b['is_verified']): ?>
                                                 <a href="<?= base_url('admin/buyers/contract/' . $b['id']) ?>"
@@ -469,42 +463,6 @@
                     <div id="docsSppkpBtn"></div>
                 </div>
 
-                <!-- 6. Surat Kuasa Direksi Bermeterai -->
-                <div class="p-3 rounded-xl border border-purple-200 bg-purple-50/30 flex items-center justify-between gap-3">
-                    <div class="flex items-center gap-2.5">
-                        <span class="material-symbols-outlined text-purple-700 text-xl">history_edu</span>
-                        <div>
-                            <div class="font-bold text-slate-900">6. Surat Kuasa / Penunjukan PIC dari Direksi (Bermeterai)</div>
-                            <span class="text-[10px] text-slate-500">Syarat wajib anti-pencatutan PT untuk pengajuan Kredit TOP</span>
-                        </div>
-                    </div>
-                    <div id="docsPoaBtn"></div>
-                </div>
-
-                <!-- 7. KTP Direksi Penandatangan -->
-                <div class="p-3 rounded-xl border border-purple-200 bg-purple-50/30 flex items-center justify-between gap-3">
-                    <div class="flex items-center gap-2.5">
-                        <span class="material-symbols-outlined text-indigo-700 text-xl">id_card</span>
-                        <div>
-                            <div class="font-bold text-slate-900">7. KTP Direksi Penandatangan Surat Kuasa</div>
-                            <span class="text-[10px] text-slate-500">Cocokkan dengan nama Direksi pada Akta / AHU Online</span>
-                        </div>
-                    </div>
-                    <div id="docsDirKtpBtn"></div>
-                </div>
-
-                <!-- 8. Selfie PIC Memegang KTP -->
-                <div class="p-3 rounded-xl border border-purple-200 bg-purple-50/30 flex items-center justify-between gap-3">
-                    <div class="flex items-center gap-2.5">
-                        <span class="material-symbols-outlined text-pink-600 text-xl">face</span>
-                        <div>
-                            <div class="font-bold text-slate-900">8. Swafoto (Selfie) PIC Memegang KTP</div>
-                            <span class="text-[10px] text-slate-500">Verifikasi keaslian fisik pendaftar agar tidak disalahgunakan</span>
-                        </div>
-                    </div>
-                    <div id="docsSelfieBtn"></div>
-                </div>
-
                 <!-- Info Rekening Bank PT -->
                 <div class="p-3 rounded-xl bg-emerald-50/60 border border-emerald-200 text-[11px]">
                     <strong class="text-emerald-950 block">Rekening Bank Resmi Perusahaan (Untuk Uji Transfer Atas Nama PT):</strong>
@@ -703,9 +661,6 @@ function openDocsModal(d) {
     document.getElementById('docsDeedBtn').innerHTML = renderDocBtn(d.deed_file, 'Akta');
     document.getElementById('docsIdCardBtn').innerHTML = renderDocBtn(d.id_card_file, 'KTP PIC');
     document.getElementById('docsSppkpBtn').innerHTML = renderDocBtn(d.sppkp_file, 'SPPKP');
-    document.getElementById('docsPoaBtn').innerHTML = renderDocBtn(d.power_of_attorney_file, 'Surat Kuasa');
-    document.getElementById('docsDirKtpBtn').innerHTML = renderDocBtn(d.director_ktp_file, 'KTP Direksi');
-    document.getElementById('docsSelfieBtn').innerHTML = renderDocBtn(d.pic_selfie_file, 'Selfie PIC');
 
     const toggleBtn = document.getElementById('docsModalToggleLink');
     toggleBtn.href = d.toggle_url;

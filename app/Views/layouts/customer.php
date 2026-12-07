@@ -133,7 +133,7 @@ $customerBadges  = get_portal_sidebar_badges('customer', (int)($buyerInfo['id'] 
                             <span class="text-[9px] font-bold px-1.5 py-0.5 rounded bg-indigo-100 text-indigo-800">Tunai / VA</span>
                         </div>
                         <p class="text-[10px] text-indigo-800 leading-tight">
-                            Legalitas terverifikasi. Kredit TOP diaktifkan khusus oleh Admin setelah KYB lengkap.
+                            Legalitas terverifikasi. Kredit TOP diaktifkan khusus oleh Admin setelah kunjungan &amp; verifikasi perusahaan.
                         </p>
                     </div>
                 <?php else: ?>
