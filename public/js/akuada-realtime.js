@@ -188,13 +188,22 @@
     // 3. Realtime Engine & Polling Synchronizer
     const AkuAdaRealtime = {
         pollTimer: null,
-        intervalMs: 5000,
+        activeController: null,
+        isStopped: false,
+        intervalMs: 8000,
         lastSeenMessageId: 0,
         lastSeenOrderId: 0,
         isFirstRun: true,
         originalTitle: document.title,
 
         init: function() {
+            // Jangan jalankan polling pada halaman autentikasi (login/register) atau kurir mobile
+            // agar tidak pernah berbenturan dengan regenerasi sesi saat login
+            const path = window.location.pathname || '';
+            if (path.startsWith('/auth') || path.startsWith('/delivery/')) {
+                return;
+            }
+
             // Restore last seen IDs from localStorage with sessionStorage fallback
             const storedMsgId = localStorage.getItem('akuada_last_msg_id') || sessionStorage.getItem('akuada_last_msg_id') || '0';
             const storedOrderId = localStorage.getItem('akuada_last_order_id') || sessionStorage.getItem('akuada_last_order_id') || '0';
@@ -206,14 +215,48 @@
                 AkuAdaNotify.requestPermission();
             }, { once: true });
 
-            // Start loop
-            this.check();
-            this.pollTimer = setInterval(this.check.bind(this), this.intervalMs);
+            // Hentikan & batalkan polling yang sedang berjalan saat user navigasi / submit form
+            const self = this;
+            window.addEventListener('beforeunload', function() {
+                self.stop();
+            });
+            document.addEventListener('submit', function() {
+                self.stop();
+            });
+
+            // Start loop (tunda sedikit 1.5 detik agar tidak berebut kunci file sesi dengan render halaman)
+            setTimeout(function() {
+                if (!self.isStopped) {
+                    self.check();
+                    self.pollTimer = setInterval(self.check.bind(self), self.intervalMs);
+                }
+            }, 1500);
+        },
+
+        stop: function() {
+            this.isStopped = true;
+            if (this.pollTimer) {
+                clearInterval(this.pollTimer);
+                this.pollTimer = null;
+            }
+            if (this.activeController) {
+                try { this.activeController.abort(); } catch (e) {}
+                this.activeController = null;
+            }
         },
 
         check: function() {
+            if (this.isStopped || document.hidden) return;
             const self = this;
+            if (this.activeController) {
+                try { this.activeController.abort(); } catch (e) {}
+            }
+            const controller = (typeof AbortController !== 'undefined') ? new AbortController() : null;
+            this.activeController = controller;
+
             fetch('/api/realtime-check', {
+                credentials: 'same-origin',
+                signal: controller ? controller.signal : undefined,
                 headers: { 'X-Requested-With': 'XMLHttpRequest' }
             })
             .then(function(res) {
@@ -221,7 +264,7 @@
                 return res.json();
             })
             .then(function(data) {
-                if (data.status === 'success') {
+                if (!self.isStopped && data.status === 'success') {
                     self.handlePayload(data);
                 }
             })

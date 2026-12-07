@@ -488,6 +488,20 @@ class ChatController extends BaseController
         $isLoggedIn = !empty(session('user_id')) || !empty(session('is_logged_in'));
         $role = session('user_role') ?: (session('role') ?: 'guest');
         $companyId = (int)session('company_id');
+
+        // Lepaskan lock file sesi segera & jangan kirim ulang Set-Cookie sesi dari endpoint polling
+        // agar tidak pernah menimpa cookie sesi baru saat user baru login atau berpindah halaman.
+        session()->close();
+        $sessionCookieName = config('Session')->cookieName;
+        $cookieStore = $this->response->getCookieStore();
+        if ($cookieStore->has($sessionCookieName)) {
+            $remaining = $cookieStore->remove($sessionCookieName);
+            $cookieStore->clear();
+            foreach ($remaining as $cookie) {
+                $this->response->setCookie($cookie);
+            }
+        }
+
         $db = \Config\Database::connect();
 
         $unreadCount = 0;

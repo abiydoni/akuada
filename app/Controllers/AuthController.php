@@ -100,8 +100,8 @@ class AuthController extends BaseController
                 return redirect()->back();
             }
 
-            // Regenerasi ID sesi untuk mencegah session fixation
-            session()->regenerate();
+            // Regenerasi ID sesi (hapus sesi tamu lama) untuk mencegah session fixation & bentrok cookie
+            session()->regenerate(true);
 
             session()->set([
                 'is_logged_in'     => true,
