@@ -56,8 +56,8 @@
 
     <!-- Table -->
     <div class="bg-white rounded-2xl shadow-sm border border-slate-200/80 overflow-hidden">
-        <div class="overflow-x-auto">
-            <table class="w-full text-left border-collapse text-xs">
+        <div class="akuada-table-scroll">
+            <table class="w-full min-w-[1000px] text-left border-collapse text-xs">
                 <thead>
                     <tr class="bg-slate-50 border-b border-slate-200 text-[10px] font-bold uppercase tracking-wider text-slate-500">
                         <th class="py-3.5 px-5">No. Retur &amp; PO</th>

@@ -100,16 +100,16 @@
             </div>
         </div>
 
-        <div class="w-full">
-            <table class="w-full text-xs text-left border-collapse">
+        <div class="akuada-table-scroll">
+            <table class="w-full min-w-[1020px] text-xs text-left border-collapse">
                 <thead class="bg-slate-50/90 border-b border-slate-200 text-slate-600 font-semibold uppercase text-[11px] tracking-wider">
                     <tr>
-                        <th class="px-4 py-3.5">No. Invoice & PO</th>
-                        <th class="px-4 py-3.5">Vendor & Termin TOP</th>
-                        <th class="px-4 py-3.5 text-center">Tanggal Jatuh Tempo</th>
-                        <th class="px-4 py-3.5 text-right">Total Hutang Tagihan</th>
-                        <th class="px-4 py-3.5 text-center">Status Pelunasan</th>
-                        <th class="px-4 py-3.5 text-center w-48">Aksi Pembayaran</th>
+                        <th class="px-4 py-3.5 min-w-[175px]">No. Invoice & PO</th>
+                        <th class="px-4 py-3.5 min-w-[170px]">Vendor & Termin TOP</th>
+                        <th class="px-4 py-3.5 text-center min-w-[155px]">Tanggal Jatuh Tempo</th>
+                        <th class="px-4 py-3.5 text-right min-w-[165px]">Total Hutang Tagihan</th>
+                        <th class="px-4 py-3.5 text-center min-w-[165px]">Status Pelunasan</th>
+                        <th class="px-4 py-3.5 text-center min-w-[175px]">Aksi Pembayaran</th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-slate-100 bg-white">

@@ -50,8 +50,8 @@
                 Belum ada tiket bantuan pada filter ini.
             </div>
         <?php else: ?>
-            <div class="overflow-x-auto">
-                <table class="w-full text-left text-xs border-collapse">
+            <div class="akuada-table-scroll">
+                <table class="w-full min-w-[880px] text-left text-xs border-collapse">
                     <thead class="bg-slate-50 text-[10px] uppercase tracking-wider text-slate-500 border-b border-slate-200">
                         <tr>
                             <th class="px-4 py-3">No. Tiket &amp; Waktu</th>

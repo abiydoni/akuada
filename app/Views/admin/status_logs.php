@@ -26,8 +26,8 @@
             </div>
         </div>
 
-        <div class="w-full">
-            <table class="w-full text-xs text-left border-collapse">
+        <div class="akuada-table-scroll">
+            <table class="w-full min-w-[980px] text-xs text-left border-collapse">
                 <thead class="bg-slate-50/90 border-b border-slate-200 text-slate-600 font-semibold uppercase text-[11px] tracking-wider">
                     <tr>
                         <th class="px-4 py-3.5 w-44">Waktu & Referensi PO</th>

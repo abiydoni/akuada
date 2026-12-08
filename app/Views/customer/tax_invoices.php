@@ -29,15 +29,15 @@
             <span class="text-[11px] text-slate-500 font-medium">*Sesuai PER-03/PJ/2022: e-Faktur terbit sah saat penyerahan barang (Surat Jalan) atau saat pelunasan</span>
         </div>
 
-        <div class="w-full">
-            <table class="w-full text-xs text-left border-collapse">
+        <div class="akuada-table-scroll">
+            <table class="w-full min-w-[940px] text-xs text-left border-collapse">
                 <thead class="bg-slate-50/90 border-b border-slate-200 text-slate-600 font-semibold uppercase text-[11px] tracking-wider">
                     <tr>
-                        <th class="px-4 py-3.5 w-60">Nomor Seri Faktur Pajak (NSFP)</th>
-                        <th class="px-4 py-3.5">Referensi PO & Tanggal</th>
-                        <th class="px-4 py-3.5 text-right w-52">DPP & PPN <?= esc(format_tax_rate()) ?></th>
-                        <th class="px-4 py-3.5 text-right w-44">Total Nilai Faktur</th>
-                        <th class="px-4 py-3.5 text-center w-48">Aksi Dokumen</th>
+                        <th class="px-4 py-3.5 min-w-[210px]">Nomor Seri Faktur Pajak (NSFP)</th>
+                        <th class="px-4 py-3.5 min-w-[180px]">Referensi PO & Tanggal</th>
+                        <th class="px-4 py-3.5 text-right min-w-[185px]">DPP & PPN <?= esc(format_tax_rate()) ?></th>
+                        <th class="px-4 py-3.5 text-right min-w-[165px]">Total Nilai Faktur</th>
+                        <th class="px-4 py-3.5 text-center min-w-[175px]">Aksi Dokumen</th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-slate-100 bg-white">

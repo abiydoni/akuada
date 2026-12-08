@@ -76,8 +76,8 @@ $isBalanced = abs($totEndSigned) < 1.0;
 
     <!-- Trial Balance Table (Signed Opening & Ending Balance: + Debit, - Kredit) -->
     <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
-        <div class="overflow-x-auto">
-            <table class="w-full text-left border-collapse text-xs">
+        <div class="akuada-table-scroll">
+            <table class="w-full min-w-[1020px] text-left border-collapse text-xs">
                 <thead>
                     <tr class="bg-slate-900 text-white text-[10px] uppercase tracking-wider font-bold">
                         <th rowspan="2" class="py-3 px-4 border-r border-slate-700">Kode COA</th>

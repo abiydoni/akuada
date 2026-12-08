@@ -89,16 +89,16 @@
             </div>
         </div>
 
-        <div class="w-full">
-            <table class="w-full text-xs text-left border-collapse">
+        <div class="akuada-table-scroll">
+            <table class="w-full min-w-[1020px] text-xs text-left border-collapse">
                 <thead class="bg-slate-50 border-b border-slate-200 text-slate-600 font-semibold uppercase text-[11px]">
                     <tr>
-                        <th class="px-4 py-3.5">No. Faktur Vendor & PO</th>
-                        <th class="px-4 py-3.5">Perusahaan Buyer</th>
-                        <th class="px-4 py-3.5 text-center">Jatuh Tempo Pencairan</th>
-                        <th class="px-4 py-3.5 text-right">Rincian Hak Bersih Vendor</th>
-                        <th class="px-4 py-3.5 text-center">Status Pembayaran AkuAda</th>
-                        <th class="px-4 py-3.5 text-center w-36">Dokumen</th>
+                        <th class="px-4 py-3.5 min-w-[175px]">No. Faktur Vendor & PO</th>
+                        <th class="px-4 py-3.5 min-w-[180px]">Perusahaan Buyer</th>
+                        <th class="px-4 py-3.5 text-center min-w-[155px]">Jatuh Tempo Pencairan</th>
+                        <th class="px-4 py-3.5 text-right min-w-[185px]">Rincian Hak Bersih Vendor</th>
+                        <th class="px-4 py-3.5 text-center min-w-[165px]">Status Pembayaran AkuAda</th>
+                        <th class="px-4 py-3.5 text-center min-w-[140px]">Dokumen</th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-slate-100">

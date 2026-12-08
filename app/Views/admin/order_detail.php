@@ -165,8 +165,8 @@
             </div>
 
             <?php if (!empty($adminRetItems)): ?>
-                <div class="bg-white rounded-2xl border border-amber-200 overflow-hidden">
-                    <table class="w-full text-[11px] text-left">
+                <div class="bg-white rounded-2xl border border-amber-200 akuada-table-scroll">
+                    <table class="w-full min-w-[640px] text-[11px] text-left">
                         <thead class="bg-amber-100/60 text-amber-950 font-bold border-b border-amber-200">
                             <tr>
                                 <th class="px-3 py-2">Produk Diretur</th>
@@ -472,8 +472,8 @@
             <span class="material-symbols-outlined text-purple-600">inventory_2</span>
             Daftar Barang Pesanan
         </h3>
-        <div class="w-full overflow-x-auto">
-            <table class="w-full text-xs text-left border-collapse">
+        <div class="akuada-table-scroll">
+            <table class="w-full min-w-[760px] text-xs text-left border-collapse">
                 <thead class="bg-slate-50 border-b border-slate-200 text-slate-600 font-semibold uppercase text-[11px] tracking-wider">
                     <tr>
                         <th class="px-4 py-3">Barang / Spesifikasi</th>

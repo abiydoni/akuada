@@ -130,12 +130,12 @@
                 </div>
             </div>
 
-            <div class="w-full">
-                <table class="w-full text-xs text-left border-collapse">
+            <div class="akuada-table-scroll">
+                <table class="w-full min-w-[1040px] text-xs text-left border-collapse">
                     <thead class="bg-slate-50 border-b border-slate-200 text-slate-600 font-semibold uppercase text-[11px]">
                         <tr>
-                            <th class="px-4 py-3.5">No. PO & Invoice</th>
-                            <th class="px-4 py-3.5">Perusahaan Buyer</th>
+                            <th class="px-4 py-3.5 min-w-[165px]">No. PO & Invoice</th>
+                            <th class="px-4 py-3.5 min-w-[180px]">Perusahaan Buyer</th>
                             <th class="px-4 py-3.5 text-center">Jatuh Tempo TOP</th>
                             <th class="px-4 py-3.5 text-right">Nominal Tagihan</th>
                             <th class="px-4 py-3.5 text-center">Status & Bukti Transfer</th>
@@ -323,12 +323,12 @@
                 </div>
             </div>
 
-            <div class="w-full">
-                <table class="w-full text-xs text-left border-collapse">
+            <div class="akuada-table-scroll">
+                <table class="w-full min-w-[1060px] text-xs text-left border-collapse">
                     <thead class="bg-slate-50 border-b border-slate-200 text-slate-600 font-semibold uppercase text-[11px]">
                         <tr>
-                            <th class="px-4 py-3.5">No. PO & Faktur Vendor</th>
-                            <th class="px-4 py-3.5">Mitra Vendor & Rekening</th>
+                            <th class="px-4 py-3.5 min-w-[165px]">No. PO & Faktur Vendor</th>
+                            <th class="px-4 py-3.5 min-w-[200px]">Mitra Vendor & Rekening</th>
                             <th class="px-4 py-3.5 text-center">Jatuh Tempo Settlement</th>
                             <th class="px-4 py-3.5 text-right">Rincian Fee & Hutang Bersih</th>
                             <th class="px-4 py-3.5 text-center">Status Pencairan</th>
@@ -466,8 +466,8 @@
                 </div>
             </div>
 
-            <div class="w-full overflow-x-auto">
-                <table class="w-full text-xs text-left border-collapse">
+            <div class="akuada-table-scroll">
+                <table class="w-full min-w-[980px] text-xs text-left border-collapse">
                     <thead class="bg-slate-50 border-b border-slate-200 text-slate-600 font-semibold uppercase text-[11px]">
                         <tr>
                             <th class="px-4 py-3.5">No. PO &amp; Faktur Pajak</th>

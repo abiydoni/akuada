@@ -38,15 +38,15 @@
             </div>
         </div>
 
-        <div class="w-full">
-            <table class="w-full text-xs text-left border-collapse">
+        <div class="akuada-table-scroll">
+            <table class="w-full min-w-[920px] text-xs text-left border-collapse">
                 <thead class="bg-slate-50/90 border-b border-slate-200 text-slate-600 font-semibold uppercase text-[11px] tracking-wider">
                     <tr>
-                        <th class="px-4 py-3.5">Barang & SKU</th>
-                        <th class="px-4 py-3.5">Kategori & Stok</th>
-                        <th class="px-4 py-3.5 text-right w-48">Harga B2B & Hak Bersih</th>
-                        <th class="px-4 py-3.5 text-center w-36">Pajak & Status</th>
-                        <th class="px-4 py-3.5 text-center w-32">Aksi</th>
+                        <th class="px-4 py-3.5 min-w-[240px]">Barang & SKU</th>
+                        <th class="px-4 py-3.5 min-w-[170px]">Kategori & Stok</th>
+                        <th class="px-4 py-3.5 text-right min-w-[185px]">Harga B2B & Hak Bersih</th>
+                        <th class="px-4 py-3.5 text-center min-w-[140px]">Pajak & Status</th>
+                        <th class="px-4 py-3.5 text-center min-w-[130px]">Aksi</th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-slate-100 bg-white">

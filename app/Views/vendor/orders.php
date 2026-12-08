@@ -24,15 +24,15 @@
             </div>
         </div>
 
-        <div class="w-full">
-            <table class="w-full text-xs text-left border-collapse">
+        <div class="akuada-table-scroll">
+            <table class="w-full min-w-[940px] text-xs text-left border-collapse">
                 <thead class="bg-slate-50/90 border-b border-slate-200 text-slate-600 font-semibold uppercase text-[11px] tracking-wider">
                     <tr>
-                        <th class="px-4 py-3.5 w-48">No. PO & Dokumen</th>
-                        <th class="px-4 py-3.5">Perusahaan Pembeli (Buyer)</th>
-                        <th class="px-4 py-3.5 text-right w-48">Nilai DPP & Hak Vendor</th>
-                        <th class="px-4 py-3.5 text-center w-36">Status Pengadaan</th>
-                        <th class="px-4 py-3.5 text-center w-44">Aksi & Faktur</th>
+                        <th class="px-4 py-3.5 min-w-[190px]">No. PO & Dokumen</th>
+                        <th class="px-4 py-3.5 min-w-[190px]">Perusahaan Pembeli (Buyer)</th>
+                        <th class="px-4 py-3.5 text-right min-w-[185px]">Nilai DPP & Hak Vendor</th>
+                        <th class="px-4 py-3.5 text-center min-w-[145px]">Status Pengadaan</th>
+                        <th class="px-4 py-3.5 text-center min-w-[175px]">Aksi & Faktur</th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-slate-100 bg-white">

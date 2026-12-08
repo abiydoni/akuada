@@ -113,8 +113,8 @@
         </div>
 
         <!-- Panel 1: Riwayat Penarikan Dana (Withdrawals) -->
-        <div id="panelWithdrawals" class="overflow-x-auto">
-            <table class="w-full text-xs text-left border-collapse">
+        <div id="panelWithdrawals" class="akuada-table-scroll">
+            <table class="w-full min-w-[880px] text-xs text-left border-collapse">
                 <thead class="bg-slate-50/90 border-b border-slate-200 text-slate-600 font-bold uppercase text-[10px] tracking-wider">
                     <tr>
                         <th class="px-4 py-3.5">No. Penarikan & Tanggal</th>
@@ -191,8 +191,8 @@
         </div>
 
         <!-- Panel 2: Buku Mutasi Saldo Cashback (Mutations) -->
-        <div id="panelMutations" class="overflow-x-auto hidden">
-            <table class="w-full text-xs text-left border-collapse">
+        <div id="panelMutations" class="akuada-table-scroll hidden">
+            <table class="w-full min-w-[820px] text-xs text-left border-collapse">
                 <thead class="bg-slate-50/90 border-b border-slate-200 text-slate-600 font-bold uppercase text-[10px] tracking-wider">
                     <tr>
                         <th class="px-4 py-3.5">Tanggal & Waktu</th>

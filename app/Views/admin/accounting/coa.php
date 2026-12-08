@@ -46,8 +46,8 @@ $catBadges = [
 
     <!-- Master COA Table -->
     <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
-        <div class="overflow-x-auto">
-            <table class="w-full text-left border-collapse text-xs">
+        <div class="akuada-table-scroll">
+            <table class="w-full min-w-[1140px] text-left border-collapse text-xs">
                 <thead>
                     <tr class="bg-slate-900 text-white uppercase text-[10px] tracking-wider font-bold">
                         <th class="py-3.5 px-4">Kode COA</th>

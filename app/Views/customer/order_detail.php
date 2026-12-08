@@ -1129,8 +1129,8 @@
             </div>
 
             <!-- Items Table -->
-            <div class="overflow-x-auto rounded-2xl border border-slate-200">
-                <table class="w-full text-left text-xs">
+            <div class="akuada-table-scroll rounded-2xl border border-slate-200">
+                <table class="w-full min-w-[680px] text-left text-xs">
                     <thead class="bg-slate-100 text-slate-700 uppercase text-[10px] font-bold">
                         <tr>
                             <th class="px-3.5 py-2.5">No</th>

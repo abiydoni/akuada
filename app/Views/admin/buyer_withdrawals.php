@@ -73,8 +73,8 @@
             <span class="text-xs text-slate-500 font-medium">Total <?= count($withdrawals) ?> Data Riwayat</span>
         </div>
 
-        <div class="overflow-x-auto">
-            <table class="w-full text-xs text-left border-collapse">
+        <div class="akuada-table-scroll">
+            <table class="w-full min-w-[940px] text-xs text-left border-collapse">
                 <thead class="bg-slate-50/90 border-b border-slate-200 text-slate-600 font-bold uppercase text-[10px] tracking-wider">
                     <tr>
                         <th class="px-4 py-3.5">No. Pengajuan & Tanggal</th>

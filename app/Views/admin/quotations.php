@@ -75,8 +75,8 @@
 
     <!-- Table Card -->
     <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
-        <div class="overflow-x-auto">
-            <table class="w-full text-left text-xs border-collapse">
+        <div class="akuada-table-scroll">
+            <table class="w-full min-w-[980px] text-left text-xs border-collapse">
                 <thead>
                     <tr class="bg-slate-50 border-b border-slate-200 text-[10px] uppercase tracking-wider font-extrabold text-slate-500">
                         <th class="px-4 py-3.5">No. Quotation &amp; Masa Berlaku</th>

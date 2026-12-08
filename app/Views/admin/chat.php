@@ -59,8 +59,8 @@
                 Belum ada percobaan pelanggaran anti-bypass yang tercatat. Seluruh percakapan berjalan aman.
             </div>
         <?php else: ?>
-            <div class="overflow-x-auto">
-                <table class="w-full text-left text-xs border-collapse">
+            <div class="akuada-table-scroll">
+                <table class="w-full min-w-[860px] text-left text-xs border-collapse">
                     <thead class="bg-slate-50 text-[10px] uppercase tracking-wider text-slate-500 border-b border-slate-200">
                         <tr>
                             <th class="px-4 py-3">Waktu</th>

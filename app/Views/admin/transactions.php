@@ -19,18 +19,18 @@
         </div>
     </div>
 
-    <!-- Main Table Card - Fits 100% width with NO horizontal scroll -->
+    <!-- Main Table Card -->
     <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
-        <div class="w-full">
-            <table class="w-full text-xs text-left border-collapse">
+        <div class="akuada-table-scroll">
+            <table class="w-full min-w-[1080px] text-xs text-left border-collapse">
                 <thead class="bg-slate-50/90 border-b border-slate-200 text-slate-600 font-semibold uppercase text-[11px] tracking-wider">
                     <tr>
-                        <th class="px-4 py-3.5 w-44">No. PO & Dokumen</th>
-                        <th class="px-4 py-3.5">Corporate Buyer</th>
-                        <th class="px-4 py-3.5">Mitra Vendor</th>
-                        <th class="px-4 py-3.5 text-right w-48">Rincian Nilai & Fee</th>
-                        <th class="px-4 py-3.5 text-center w-36">Status & Bayar</th>
-                        <th class="px-4 py-3.5 text-center w-48">Aksi & Update</th>
+                        <th class="px-4 py-3.5 min-w-[175px]">No. PO & Dokumen</th>
+                        <th class="px-4 py-3.5 min-w-[180px]">Corporate Buyer</th>
+                        <th class="px-4 py-3.5 min-w-[160px]">Mitra Vendor</th>
+                        <th class="px-4 py-3.5 text-right min-w-[190px]">Rincian Nilai & Fee</th>
+                        <th class="px-4 py-3.5 text-center min-w-[155px]">Status & Bayar</th>
+                        <th class="px-4 py-3.5 text-center min-w-[190px]">Aksi & Update</th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-slate-100 bg-white">

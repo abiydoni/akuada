@@ -178,3 +178,78 @@
   border-left: 3px solid #7c3aed;
   font-weight: 600;
 }
+
+/* ==========================================================================
+   Portal Data Tables — Responsive, Anti-Stacking & Low-Resolution Friendly
+   Applies to Admin, Vendor, and Customer portals (excluded from print PDFs)
+   ========================================================================== */
+.akuada-table-scroll {
+  width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: thin;
+  scrollbar-color: #cbd5e1 #f8fafc;
+}
+
+.akuada-table-scroll::-webkit-scrollbar {
+  height: 7px;
+}
+.akuada-table-scroll::-webkit-scrollbar-track {
+  background: #f8fafc;
+  border-radius: 9999px;
+}
+.akuada-table-scroll::-webkit-scrollbar-thumb {
+  background: #cbd5e1;
+  border-radius: 9999px;
+}
+.akuada-table-scroll::-webkit-scrollbar-thumb:hover {
+  background: #8b5cf6;
+}
+
+/* Keep table headers crisp on a single line (never stacked vertically) */
+.akuada-table-scroll table thead th {
+  white-space: nowrap;
+  vertical-align: middle;
+}
+
+/* Prevent status badges, action pills/buttons, and currency/code numbers from wrapping mid-token */
+.akuada-table-scroll table tbody td .rounded-full,
+.akuada-table-scroll table tbody td a[class*="inline-flex"],
+.akuada-table-scroll table tbody td button[class*="inline-flex"],
+.akuada-table-scroll table tbody td span[class*="badge-"],
+.akuada-table-scroll table tbody td .font-mono:not(.whitespace-normal) {
+  white-space: nowrap;
+}
+
+/* Keep right-aligned financial cells crisp without breaking Rp from numbers (including Neraca & Laba Rugi) */
+.akuada-table-scroll table tbody td.text-right.font-mono,
+.akuada-table-scroll table tbody td.text-right.font-mono > div,
+section table tbody td.text-right.font-mono {
+  white-space: nowrap;
+}
+
+/* Compact cell spacing on lower-resolution laptops/tablets (< 1280px) */
+@media screen and (max-width: 1279px) {
+  .akuada-table-scroll table thead th {
+    padding-left: 0.75rem !important;
+    padding-right: 0.75rem !important;
+    padding-top: 0.65rem !important;
+    padding-bottom: 0.65rem !important;
+    font-size: 10.5px;
+  }
+  .akuada-table-scroll table tbody td {
+    padding-left: 0.75rem !important;
+    padding-right: 0.75rem !important;
+    padding-top: 0.7rem !important;
+    padding-bottom: 0.7rem !important;
+  }
+}
+
+@media print {
+  .akuada-table-scroll {
+    overflow: visible !important;
+  }
+  .akuada-table-scroll table {
+    min-width: 0 !important;
+  }
+}

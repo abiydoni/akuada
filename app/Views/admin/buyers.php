@@ -39,13 +39,13 @@
             </div>
         </div>
 
-        <div class="w-full">
-            <table class="w-full text-xs text-left border-collapse">
+        <div class="akuada-table-scroll">
+            <table class="w-full min-w-[1060px] text-xs text-left border-collapse">
                 <thead class="bg-slate-50/90 border-b border-slate-200 text-slate-600 font-semibold uppercase text-[11px] tracking-wider">
                     <tr>
-                        <th class="px-3 py-3.5 w-16 text-center">ID</th>
-                        <th class="px-4 py-3.5">Perusahaan Pembeli & Legalitas</th>
-                        <th class="px-4 py-3.5">Kontak PIC Procurement</th>
+                        <th class="px-3 py-3.5 w-14 text-center">ID</th>
+                        <th class="px-4 py-3.5 min-w-[230px]">Perusahaan Pembeli & Legalitas</th>
+                        <th class="px-4 py-3.5 min-w-[190px]">Kontak PIC Procurement</th>
                         <th class="px-4 py-3.5 text-right w-52">Status Kredit TOP &amp; Kuota</th>
                         <th class="px-4 py-3.5 text-right w-48">Cashback & Persentase</th>
                         <th class="px-4 py-3.5 text-center w-52">Aksi Manajemen</th>

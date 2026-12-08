@@ -224,8 +224,8 @@
             </span>
         </div>
 
-        <div class="w-full overflow-x-auto">
-            <table class="w-full text-xs text-left border-collapse">
+        <div class="akuada-table-scroll">
+            <table class="w-full min-w-[1140px] text-xs text-left border-collapse">
                 <thead class="bg-slate-50 text-slate-600 font-bold uppercase text-[10px] tracking-wider border-b border-slate-200">
                     <tr>
                         <th class="px-3 py-3.5 w-8 text-center">#</th>

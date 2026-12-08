@@ -122,8 +122,8 @@ $totalCashEnding  = (float)($activeLedger['ending_balance'] ?? 0);
                     </div>
                 </div>
 
-                <div class="overflow-x-auto">
-                    <table class="w-full text-left border-collapse text-xs">
+                <div class="akuada-table-scroll">
+                    <table class="w-full min-w-[1020px] text-left border-collapse text-xs">
                         <thead>
                             <tr class="bg-slate-50 border-b border-slate-200 text-[10px] uppercase font-bold text-slate-500">
                                 <th class="py-2.5 px-4 w-28">Tanggal</th>
