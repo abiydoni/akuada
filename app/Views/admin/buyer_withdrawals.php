@@ -74,21 +74,20 @@
         </div>
 
         <div class="akuada-table-scroll">
-            <table class="w-full min-w-[940px] text-xs text-left border-collapse">
+            <table class="w-full text-xs text-left border-collapse">
                 <thead class="bg-slate-50/90 border-b border-slate-200 text-slate-600 font-bold uppercase text-[10px] tracking-wider">
                     <tr>
-                        <th class="px-4 py-3.5">No. Pengajuan & Tanggal</th>
-                        <th class="px-4 py-3.5">Perusahaan Buyer</th>
-                        <th class="px-4 py-3.5 text-right">Nominal Penarikan</th>
-                        <th class="px-4 py-3.5">Rekening Tujuan Transfer</th>
-                        <th class="px-4 py-3.5 text-center">Status</th>
-                        <th class="px-4 py-3.5 text-center w-36">Aksi Admin</th>
+                        <th class="px-3.5 py-3">Pengajuan</th>
+                        <th class="px-3.5 py-3">Buyer &amp; Rekening Tujuan</th>
+                        <th class="px-3.5 py-3 text-right">Nominal</th>
+                        <th class="px-3.5 py-3 text-center">Status</th>
+                        <th class="px-3.5 py-3 text-center w-32">Aksi</th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-slate-100 bg-white">
                     <?php if (empty($withdrawals)): ?>
                         <tr>
-                            <td colspan="6" class="px-6 py-12 text-center">
+                            <td colspan="5" class="px-6 py-12 text-center">
                                 <div class="flex flex-col items-center justify-center text-slate-400">
                                     <span class="material-symbols-outlined text-4xl mb-2 text-slate-300">savings</span>
                                     <p class="font-bold text-slate-700">Belum Ada Permintaan Penarikan Dana</p>
@@ -100,49 +99,29 @@
 
                     <?php foreach ($withdrawals as $w): ?>
                         <tr class="hover:bg-slate-50/80 transition-colors">
-                            <td class="px-4 py-3.5">
-                                <strong class="font-mono font-bold text-slate-900 block"><?= esc($w['withdrawal_number']) ?></strong>
-                                <span class="text-[11px] text-slate-400 block"><?= date('d M Y, H:i', strtotime($w['created_at'])) ?> WIB</span>
+                            <td class="px-3.5 py-3 align-top">
+                                <strong class="font-mono font-bold text-slate-900 block whitespace-nowrap"><?= esc($w['withdrawal_number']) ?></strong>
+                                <span class="text-[10px] text-slate-400 block"><?= date('d M y, H:i', strtotime($w['created_at'])) ?></span>
                             </td>
-                            <td class="px-4 py-3.5">
-                                <div class="font-bold text-slate-900"><?= esc($w['company_name'] ?: 'Perusahaan Pembeli') ?></div>
-                                <div class="text-[11px] text-slate-500">PIC: <?= esc($w['user_name'] ?: '-') ?> (<?= esc($w['user_email'] ?: '-') ?>)</div>
-                                <div class="text-[10px] text-purple-700 font-semibold mt-0.5">Saldo Saat Ini: <?= format_rupiah($w['cashback_balance'] ?? 0) ?></div>
-                            </td>
-                            <td class="px-4 py-3.5 text-right">
-                                <div class="font-mono font-black text-sm text-slate-900"><?= format_rupiah($w['amount']) ?></div>
-                                <?php if (!empty($w['buyer_notes'])): ?>
-                                    <span class="text-[10px] text-slate-400 italic block mt-0.5" title="Catatan Buyer">"<?= esc($w['buyer_notes']) ?>"</span>
-                                <?php endif; ?>
-                            </td>
-                            <td class="px-4 py-3.5">
-                                <div class="font-bold text-slate-800 flex items-center gap-1">
-                                    <span class="material-symbols-outlined text-[15px] text-blue-600">account_balance</span>
-                                    <?= esc($w['bank_name']) ?>
+                            <td class="px-3.5 py-3 align-top">
+                                <div class="font-bold text-slate-900 leading-snug"><?= esc($w['company_name'] ?: 'Perusahaan Pembeli') ?></div>
+                                <div class="text-[11px] font-mono text-blue-800 mt-0.5">
+                                    <?= esc($w['bank_name']) ?> &bull; <strong><?= esc($w['bank_account_number']) ?></strong>
                                 </div>
-                                <div class="font-mono font-bold text-xs text-slate-900"><?= esc($w['bank_account_number']) ?></div>
-                                <div class="text-[11px] text-slate-500">a/n <?= esc($w['bank_account_holder']) ?></div>
+                                <div class="text-[10px] text-slate-500">a/n <?= esc($w['bank_account_holder']) ?></div>
                             </td>
-                            <td class="px-4 py-3.5 text-center">
+                            <td class="px-3.5 py-3 align-top text-right font-mono">
+                                <div class="font-black text-xs text-slate-900"><?= format_rupiah($w['amount']) ?></div>
+                                <div class="text-[10px] text-purple-700">Saldo <?= format_rupiah($w['cashback_balance'] ?? 0) ?></div>
+                            </td>
+                            <td class="px-3.5 py-3 align-top text-center">
                                 <?php if ($w['status'] === 'pending'): ?>
-                                    <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-amber-100 text-amber-800 text-[10px] font-extrabold border border-amber-200">
-                                        <span class="material-symbols-outlined text-[13px] animate-spin">sync</span> Menunggu Verifikasi
-                                    </span>
+                                    <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[10px] font-extrabold border border-amber-200">Menunggu</span>
                                 <?php elseif ($w['status'] === 'completed'): ?>
-                                    <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-extrabold border border-emerald-200">
-                                        <span class="material-symbols-outlined text-[13px]">check_circle</span> Berhasil Dicairkan
-                                    </span>
-                                    <div class="text-[10px] text-slate-400 mt-1">
-                                        Oleh: <?= esc($w['processed_by'] ?? 'Admin') ?><br>
-                                        <?= date('d/m/Y H:i', strtotime($w['processed_at'] ?? $w['updated_at'])) ?>
-                                    </div>
+                                    <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-extrabold border border-emerald-200">Dicairkan</span>
+                                    <div class="text-[10px] text-slate-400 mt-0.5"><?= date('d/m/y', strtotime($w['processed_at'] ?? $w['updated_at'])) ?></div>
                                 <?php else: ?>
-                                    <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-rose-100 text-rose-800 text-[10px] font-extrabold border border-rose-200">
-                                        <span class="material-symbols-outlined text-[13px]">cancel</span> Ditolak
-                                    </span>
-                                    <?php if (!empty($w['admin_notes'])): ?>
-                                        <div class="text-[10px] text-rose-700 mt-0.5 italic">"<?= esc($w['admin_notes']) ?>"</div>
-                                    <?php endif; ?>
+                                    <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-rose-100 text-rose-800 text-[10px] font-extrabold border border-rose-200">Ditolak</span>
                                 <?php endif; ?>
                             </td>
                             <td class="px-4 py-3.5 text-center">

@@ -245,7 +245,7 @@
             <span class="text-xs text-slate-500">Total <?= count($order['items']) ?> Jenis Item</span>
         </div>
         <div class="akuada-table-scroll">
-            <table class="w-full min-w-[740px] text-xs text-left border-collapse">
+            <table class="w-full text-xs text-left border-collapse">
                 <thead class="bg-slate-50/90 border-b border-slate-200 text-slate-600 font-semibold uppercase text-[11px] tracking-wider">
                     <tr>
                         <th class="px-4 py-3">Nama Barang & SKU</th>
@@ -643,7 +643,7 @@
 
             <?php if (!empty($retItems)): ?>
                 <div class="bg-white rounded-xl border border-rose-200 akuada-table-scroll">
-                    <table class="w-full min-w-[640px] text-[11px] text-left">
+                    <table class="w-full text-[11px] text-left">
                         <thead class="bg-rose-50/70 text-rose-900 font-bold border-b border-rose-100">
                             <tr>
                                 <th class="px-3 py-2">Produk Diretur</th>

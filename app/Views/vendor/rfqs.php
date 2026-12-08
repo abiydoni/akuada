@@ -64,7 +64,7 @@
                 <?php endif; ?>
 
                 <div class="rounded-xl border border-slate-200 akuada-table-scroll">
-                    <table class="w-full min-w-[760px] text-xs text-left border-collapse">
+                    <table class="w-full text-xs text-left border-collapse">
                         <thead class="bg-slate-50 border-b border-slate-200 text-slate-600 font-semibold uppercase text-[11px]">
                             <tr>
                                 <th class="px-4 py-3">Nama Barang & Spesifikasi</th>

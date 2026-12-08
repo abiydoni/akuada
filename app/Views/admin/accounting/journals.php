@@ -140,7 +140,7 @@ $grandCredit = array_sum(array_column($journals, 'total_credit'));
 
                 <!-- Voucher Lines -->
                 <div class="akuada-table-scroll">
-                    <table class="w-full min-w-[840px] text-left border-collapse text-xs">
+                    <table class="w-full text-left border-collapse text-xs">
                         <thead>
                             <tr class="text-[10px] uppercase tracking-wider text-slate-400 border-b border-slate-100 bg-white">
                                 <th class="py-2 px-5 w-32">Kode COA</th>

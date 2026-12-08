@@ -30,20 +30,19 @@
         </div>
 
         <div class="akuada-table-scroll">
-            <table class="w-full min-w-[940px] text-xs text-left border-collapse">
-                <thead class="bg-slate-50/90 border-b border-slate-200 text-slate-600 font-semibold uppercase text-[11px] tracking-wider">
+            <table class="w-full text-xs text-left border-collapse">
+                <thead class="bg-slate-50/90 border-b border-slate-200 text-slate-600 font-semibold uppercase text-[10px] tracking-wider">
                     <tr>
-                        <th class="px-4 py-3.5 min-w-[210px]">Nomor Seri Faktur Pajak (NSFP)</th>
-                        <th class="px-4 py-3.5 min-w-[180px]">Referensi PO & Tanggal</th>
-                        <th class="px-4 py-3.5 text-right min-w-[185px]">DPP & PPN <?= esc(format_tax_rate()) ?></th>
-                        <th class="px-4 py-3.5 text-right min-w-[165px]">Total Nilai Faktur</th>
-                        <th class="px-4 py-3.5 text-center min-w-[175px]">Aksi Dokumen</th>
+                        <th class="px-3.5 py-3">NSFP &amp; Status DJP</th>
+                        <th class="px-3.5 py-3">Referensi PO</th>
+                        <th class="px-3.5 py-3 text-right">Total &amp; PPN <?= esc(format_tax_rate()) ?></th>
+                        <th class="px-3.5 py-3 text-center w-36">Aksi</th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-slate-100 bg-white">
                     <?php if (empty($orders)): ?>
                         <tr>
-                            <td colspan="5" class="px-6 py-12 text-center">
+                            <td colspan="4" class="px-6 py-12 text-center">
                                 <div class="flex flex-col items-center justify-center text-slate-400">
                                     <span class="material-symbols-outlined text-4xl mb-2 text-slate-300">receipt</span>
                                     <p class="font-semibold text-slate-600">Belum ada pengajuan e-Faktur Pajak</p>
@@ -62,14 +61,14 @@
                         ?>
                         <tr class="hover:bg-slate-50/80 transition-colors">
                             <!-- NSFP & DJP Approval Status -->
-                            <td class="px-4 py-3.5 align-top">
+                            <td class="px-3.5 py-3 align-top">
                                 <?php if ($isTaxReady): ?>
-                                    <div class="font-mono font-bold text-blue-700 text-xs">
+                                    <div class="font-mono font-bold text-blue-700 text-xs whitespace-nowrap">
                                         <?= esc($nsfp) ?>
                                     </div>
                                     <div class="mt-1">
                                         <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
-                                            <span class="material-symbols-outlined text-[12px]">check_circle</span> DJP Approval Sukses / Terbit
+                                            <span class="material-symbols-outlined text-[11px]">check_circle</span> Terbit DJP
                                         </span>
                                     </div>
                                 <?php else: ?>
@@ -78,31 +77,27 @@
                                     </div>
                                     <div class="mt-1">
                                         <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-amber-50 text-amber-800 border border-amber-200" title="Faktur Pajak baru terbit resmi saat vendor memberangkatkan barang atau saat pembayaran lunas diterima.">
-                                            <span class="material-symbols-outlined text-[12px]">schedule</span> Belum Terbit (Tahap PO)
+                                            <span class="material-symbols-outlined text-[11px]">schedule</span> Tahap PO
                                         </span>
                                     </div>
                                 <?php endif; ?>
                             </td>
 
                             <!-- PO Ref & Date -->
-                            <td class="px-4 py-3.5 align-top">
+                            <td class="px-3.5 py-3 align-top">
                                 <a href="<?= base_url('customer/orders/' . $ord['id']) ?>" 
-                                   class="font-mono font-bold text-purple-700 hover:text-purple-900 hover:underline block text-xs">
+                                   class="font-mono font-bold text-purple-700 hover:text-purple-900 hover:underline block whitespace-nowrap text-xs">
                                     <?= esc($ord['po_number'] ?? $ord['order_number']) ?>
                                 </a>
-                                <span class="text-[11px] text-slate-400 font-mono block mt-0.5"><?= date('d M Y', strtotime($ord['created_at'])) ?></span>
+                                <span class="text-[10px] text-slate-400 font-mono block mt-0.5"><?= date('d M Y', strtotime($ord['created_at'])) ?></span>
                             </td>
 
-                            <!-- DPP & PPN 11% -->
-                            <td class="px-4 py-3.5 align-top text-right font-mono">
-                                <div class="font-semibold text-slate-800 text-xs"><?= format_rupiah($ord['subtotal']) ?></div>
-                                <div class="text-[11px] text-blue-700 font-bold mt-0.5">+ PPN: <?= format_rupiah($ord['ppn_amount']) ?></div>
+                            <!-- Total, DPP & PPN Combined -->
+                            <td class="px-3.5 py-3 align-top text-right font-mono">
+                                <div class="font-black text-slate-900 text-xs"><?= format_rupiah($ord['total_amount']) ?></div>
+                                <div class="text-[10px] text-slate-500 mt-0.5">DPP <?= format_rupiah($ord['subtotal']) ?></div>
+                                <div class="text-[10px] text-blue-700 font-bold">+ PPN <?= format_rupiah($ord['ppn_amount']) ?></div>
                             </td>
-
-                            <!-- Total -->
-                            <td class="px-4 py-3.5 align-top text-right font-mono">
-                                <div class="font-black text-slate-900 text-sm"><?= format_rupiah($ord['total_amount']) ?></div>
-                                <div class="text-[10px] text-slate-400 mt-0.5">Termasuk Pajak</div>
                             </td>
 
                             <!-- Action -->

@@ -51,10 +51,10 @@ $customerBadges  = get_portal_sidebar_badges('customer', (int)($buyerInfo['id'] 
         </div>
     </header>
 
-    <div class="max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8 py-8 w-full flex-grow flex flex-col md:flex-row gap-6">
+    <div class="max-w-[1600px] mx-auto px-3 sm:px-5 lg:px-6 py-6 w-full flex-grow flex flex-col md:flex-row gap-4 xl:gap-6">
         
         <!-- Customer Sidebar Navigation -->
-        <aside class="w-full md:w-64 flex-shrink-0">
+        <aside class="w-full md:w-56 xl:w-64 flex-shrink-0">
             <div class="bg-white rounded-2xl shadow-sm border border-slate-200/80 p-4 space-y-6 sticky top-24">
                 
                 <!-- Buyer Cashback Balance Card -->

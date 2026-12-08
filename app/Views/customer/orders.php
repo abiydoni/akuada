@@ -29,14 +29,14 @@
         </div>
 
         <div class="akuada-table-scroll">
-            <table class="w-full min-w-[940px] text-xs text-left border-collapse">
-                <thead class="bg-slate-50/90 border-b border-slate-200 text-slate-600 font-semibold uppercase text-[11px] tracking-wider">
+            <table class="w-full text-xs text-left border-collapse">
+                <thead class="bg-slate-50/90 border-b border-slate-200 text-slate-600 font-semibold uppercase text-[10px] tracking-wider">
                     <tr>
-                        <th class="px-4 py-3.5 min-w-[190px]">No. PO & Dokumen</th>
-                        <th class="px-4 py-3.5 min-w-[180px]">Vendor Rekanan</th>
-                        <th class="px-4 py-3.5 text-right min-w-[175px]">Total Nilai Tagihan</th>
-                        <th class="px-4 py-3.5 text-center min-w-[145px]">Status Pengadaan</th>
-                        <th class="px-4 py-3.5 text-center min-w-[175px]">Aksi Dokumen</th>
+                        <th class="px-3.5 py-3">No. PO &amp; Tgl</th>
+                        <th class="px-3.5 py-3">Vendor</th>
+                        <th class="px-3.5 py-3 text-right">Total Tagihan</th>
+                        <th class="px-3.5 py-3 text-center">Status</th>
+                        <th class="px-3.5 py-3 text-center w-36">Aksi</th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-slate-100 bg-white">
@@ -54,39 +54,32 @@
 
                     <?php foreach ($orders as $o): ?>
                         <tr class="hover:bg-slate-50/80 transition-colors">
-                            <!-- PO, Date & Documents -->
-                            <td class="px-4 py-3.5 align-top">
+                            <!-- PO & Date (Compact) -->
+                            <td class="px-3.5 py-3 align-top">
                                 <a href="<?= base_url('customer/orders/' . $o['id']) ?>" 
-                                   class="font-mono font-bold text-purple-700 hover:text-purple-900 hover:underline flex items-center gap-1 group text-xs">
-                                    <span><?= esc($o['po_number'] ?? $o['order_number']) ?></span>
-                                    <span class="material-symbols-outlined text-[13px] opacity-0 group-hover:opacity-100 transition">arrow_forward</span>
+                                   class="font-mono font-bold text-purple-700 hover:text-purple-900 hover:underline block whitespace-nowrap text-xs">
+                                    <?= esc($o['po_number'] ?? $o['order_number']) ?>
                                 </a>
-                                <span class="text-[11px] text-slate-400 font-mono block mt-0.5"><?= date('d/m/Y', strtotime($o['created_at'])) ?></span>
-
-                                <div class="mt-2 space-y-0.5 text-[10px] font-mono text-slate-500">
-                                    <div>BAST: <?= !empty($o['bast_number']) ? '<strong class="text-slate-700">' . esc($o['bast_number']) . '</strong>' : '<span class="text-slate-400 italic">Belum Terbit</span>' ?></div>
-                                    <div>e-Faktur: <?= !empty($o['tax_invoice_number']) ? '<strong class="text-blue-700">' . esc($o['tax_invoice_number']) . '</strong>' : '<span class="text-slate-400">-</span>' ?></div>
-                                </div>
+                                <span class="text-[10px] text-slate-400 font-mono block mt-0.5"><?= date('d/m/Y', strtotime($o['created_at'])) ?></span>
                             </td>
 
-                            <!-- Vendor (Full text, no cut-off) -->
-                            <td class="px-4 py-3.5 align-top">
-                                <div class="font-bold text-slate-900 leading-snug break-words"><?= esc(get_company_masked_name($o['vendor_company_id'] ?? 0, 'vendor')) ?></div>
-                                <div class="text-[11px] text-slate-400 mt-0.5">Mitra Resmi AkuAda</div>
-                            </td>
-
-                            <!-- Total & Payment Method -->
-                            <td class="px-4 py-3.5 align-top text-right font-mono">
-                                <div class="font-black text-slate-900 text-sm"><?= format_rupiah($o['total_amount']) ?></div>
+                            <!-- Vendor -->
+                            <td class="px-3.5 py-3 align-top">
+                                <div class="font-bold text-slate-900 leading-snug"><?= esc(get_company_masked_name($o['vendor_company_id'] ?? 0, 'vendor')) ?></div>
                                 <div class="mt-1"><?= badge_payment_method($o['payment_method']) ?></div>
+                            </td>
+
+                            <!-- Total & Cashback -->
+                            <td class="px-3.5 py-3 align-top text-right font-mono">
+                                <div class="font-black text-slate-900 text-xs"><?= format_rupiah($o['total_amount']) ?></div>
                                 <?php
                                     $cbRate = (float)(($o['cashback_percent'] ?? 0) > 0 ? $o['cashback_percent'] : get_buyer_cashback_rate((int)($o['customer_company_id'] ?? 0)));
                                     $cbVal = (float)(($o['cashback_amount'] ?? 0) > 0 ? $o['cashback_amount'] : round(((float)($o['subtotal'] ?? 0) * $cbRate) / 100, 2));
                                 ?>
                                 <?php if ($cbVal > 0): ?>
                                     <?php $isPaid = ($o['payment_status'] ?? '') === 'paid'; ?>
-                                    <div class="mt-1 text-[10px] font-bold inline-flex items-center gap-0.5 <?= $isPaid ? 'text-pink-700' : 'text-slate-400' ?>" title="<?= $isPaid ? 'Cashback telah masuk ke saldo' : 'Estimasi cashback saat pembayaran lunas' ?>">
-                                        <span class="material-symbols-outlined text-[12px] <?= $isPaid ? 'text-pink-600' : 'text-slate-400' ?>">savings</span>
+                                    <div class="mt-0.5 text-[10px] font-bold inline-flex items-center gap-0.5 <?= $isPaid ? 'text-pink-700' : 'text-slate-400' ?>" title="<?= $isPaid ? 'Cashback telah masuk ke saldo' : 'Estimasi cashback saat pembayaran lunas' ?>">
+                                        <span class="material-symbols-outlined text-[11px] <?= $isPaid ? 'text-pink-600' : 'text-slate-400' ?>">savings</span>
                                         <span><?= $isPaid ? '+' . format_rupiah($cbVal) : 'Est. +' . format_rupiah($cbVal) ?></span>
                                     </div>
                                 <?php endif; ?>

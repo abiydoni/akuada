@@ -80,43 +80,48 @@
 
                 <!-- Ledger Table -->
                 <div class="akuada-table-scroll">
-                    <table class="w-full min-w-[1020px] text-left border-collapse text-xs">
+                    <table class="w-full text-left border-collapse text-xs">
                         <thead>
                             <tr class="bg-slate-50 border-b border-slate-200 text-[10px] uppercase font-bold text-slate-500">
-                                <th class="py-2.5 px-4 w-28">Tanggal</th>
-                                <th class="py-2.5 px-4 w-40">No. Jurnal</th>
-                                <th class="py-2.5 px-4 w-36">No. Referensi</th>
-                                <th class="py-2.5 px-4">Keterangan / Uraian Mutasi</th>
-                                <th class="py-2.5 px-4 text-right w-36">Debit (IDR)</th>
-                                <th class="py-2.5 px-4 text-right w-36">Kredit (IDR)</th>
-                                <th class="py-2.5 px-5 text-right w-44">Saldo Berjalan</th>
+                                <th class="py-2.5 px-3.5">Tgl &amp; Jurnal</th>
+                                <th class="py-2.5 px-3.5">Keterangan &amp; Ref</th>
+                                <th class="py-2.5 px-3.5 text-right">Debit</th>
+                                <th class="py-2.5 px-3.5 text-right">Kredit</th>
+                                <th class="py-2.5 px-3.5 text-right">Saldo</th>
                             </tr>
                         </thead>
                         <tbody class="divide-y divide-slate-100">
                             <!-- Opening Balance Row -->
                             <tr class="bg-purple-50/40 font-semibold text-slate-700">
-                                <td class="py-2.5 px-4 font-mono text-slate-500"><?= $startDate ? esc($startDate) : 'Awal' ?></td>
-                                <td class="py-2.5 px-4 font-mono text-purple-700">SALDO-AWAL</td>
-                                <td class="py-2.5 px-4">-</td>
-                                <td class="py-2.5 px-4 italic">Saldo Awal Periode (Opening Balance)</td>
-                                <td class="py-2.5 px-4 text-right font-mono">-</td>
-                                <td class="py-2.5 px-4 text-right font-mono">-</td>
-                                <td class="py-2.5 px-5 text-right font-mono font-extrabold text-slate-900"><?= format_rupiah($lg['opening_balance']) ?></td>
+                                <td class="py-2.5 px-3.5 font-mono text-purple-700 whitespace-nowrap">
+                                    <div>SALDO-AWAL</div>
+                                    <div class="text-[10px] text-slate-400"><?= $startDate ? esc($startDate) : 'Awal' ?></div>
+                                </td>
+                                <td class="py-2.5 px-3.5 italic">Saldo Awal Periode (Opening Balance)</td>
+                                <td class="py-2.5 px-3.5 text-right font-mono">-</td>
+                                <td class="py-2.5 px-3.5 text-right font-mono">-</td>
+                                <td class="py-2.5 px-3.5 text-right font-mono font-extrabold text-slate-900"><?= format_rupiah($lg['opening_balance']) ?></td>
                             </tr>
 
                             <?php foreach ($lg['mutations'] as $m): ?>
                                 <tr class="hover:bg-slate-50/80 transition">
-                                    <td class="py-2.5 px-4 font-mono text-slate-600 whitespace-nowrap"><?= date('d/m/Y', strtotime($m['journal_date'])) ?></td>
-                                    <td class="py-2.5 px-4 font-mono font-bold text-purple-700 whitespace-nowrap"><?= esc($m['journal_number']) ?></td>
-                                    <td class="py-2.5 px-4 font-mono text-slate-600 whitespace-nowrap"><?= esc($m['reference_number'] ?: '-') ?></td>
-                                    <td class="py-2.5 px-4 text-slate-800"><?= esc($m['line_description'] ?: $m['journal_description']) ?></td>
-                                    <td class="py-2.5 px-4 text-right font-mono font-semibold text-indigo-700 whitespace-nowrap">
+                                    <td class="py-2.5 px-3.5 align-top font-mono whitespace-nowrap">
+                                        <div class="font-bold text-purple-700"><?= esc($m['journal_number']) ?></div>
+                                        <div class="text-[10px] text-slate-400"><?= date('d/m/Y', strtotime($m['journal_date'])) ?></div>
+                                    </td>
+                                    <td class="py-2.5 px-3.5 align-top text-slate-800">
+                                        <div class="leading-snug"><?= esc($m['line_description'] ?: $m['journal_description']) ?></div>
+                                        <?php if (!empty($m['reference_number'])): ?>
+                                            <div class="text-[10px] font-mono text-slate-400 mt-0.5">Ref: <?= esc($m['reference_number']) ?></div>
+                                        <?php endif; ?>
+                                    </td>
+                                    <td class="py-2.5 px-3.5 align-top text-right font-mono font-semibold text-indigo-700 whitespace-nowrap">
                                         <?= (float)$m['debit'] > 0 ? format_rupiah($m['debit']) : '-' ?>
                                     </td>
-                                    <td class="py-2.5 px-4 text-right font-mono font-semibold text-pink-700 whitespace-nowrap">
+                                    <td class="py-2.5 px-3.5 align-top text-right font-mono font-semibold text-pink-700 whitespace-nowrap">
                                         <?= (float)$m['credit'] > 0 ? format_rupiah($m['credit']) : '-' ?>
                                     </td>
-                                    <td class="py-2.5 px-5 text-right font-mono font-extrabold text-slate-900 whitespace-nowrap">
+                                    <td class="py-2.5 px-3.5 align-top text-right font-mono font-extrabold text-slate-900 whitespace-nowrap">
                                         <?= format_rupiah($m['running_balance']) ?>
                                     </td>
                                 </tr>
@@ -124,10 +129,10 @@
                         </tbody>
                         <tfoot class="bg-slate-100/80 border-t-2 border-slate-300 font-bold text-xs">
                             <tr>
-                                <td colspan="4" class="py-3 px-4 text-right text-slate-700 uppercase text-[10px]">Total Mutasi & Saldo Akhir [<?= esc($acc['account_code']) ?>]:</td>
-                                <td class="py-3 px-4 text-right font-mono text-indigo-800"><?= format_rupiah($lg['total_debit']) ?></td>
-                                <td class="py-3 px-4 text-right font-mono text-pink-800"><?= format_rupiah($lg['total_credit']) ?></td>
-                                <td class="py-3 px-5 text-right font-mono text-sm font-black text-purple-950"><?= format_rupiah($lg['ending_balance']) ?></td>
+                                <td colspan="2" class="py-3 px-3.5 text-right text-slate-700 uppercase text-[10px]">Total Mutasi &amp; Saldo Akhir [<?= esc($acc['account_code']) ?>]:</td>
+                                <td class="py-3 px-3.5 text-right font-mono text-indigo-800"><?= format_rupiah($lg['total_debit']) ?></td>
+                                <td class="py-3 px-3.5 text-right font-mono text-pink-800"><?= format_rupiah($lg['total_credit']) ?></td>
+                                <td class="py-3 px-3.5 text-right font-mono text-sm font-black text-purple-950"><?= format_rupiah($lg['ending_balance']) ?></td>
                             </tr>
                         </tfoot>
                     </table>

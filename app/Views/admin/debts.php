@@ -131,15 +131,14 @@
             </div>
 
             <div class="akuada-table-scroll">
-                <table class="w-full min-w-[1040px] text-xs text-left border-collapse">
-                    <thead class="bg-slate-50 border-b border-slate-200 text-slate-600 font-semibold uppercase text-[11px]">
+                <table class="w-full text-xs text-left border-collapse">
+                    <thead class="bg-slate-50 border-b border-slate-200 text-slate-600 font-semibold uppercase text-[10px]">
                         <tr>
-                            <th class="px-4 py-3.5 min-w-[165px]">No. PO & Invoice</th>
-                            <th class="px-4 py-3.5 min-w-[180px]">Perusahaan Buyer</th>
-                            <th class="px-4 py-3.5 text-center">Jatuh Tempo TOP</th>
-                            <th class="px-4 py-3.5 text-right">Nominal Tagihan</th>
-                            <th class="px-4 py-3.5 text-center">Status & Bukti Transfer</th>
-                            <th class="px-4 py-3.5 text-center w-52">Aksi Verifikasi</th>
+                            <th class="px-3.5 py-3">PO &amp; Invoice</th>
+                            <th class="px-3.5 py-3">Buyer &amp; Tempo</th>
+                            <th class="px-3.5 py-3 text-right">Nominal</th>
+                            <th class="px-3.5 py-3 text-center">Status Bayar</th>
+                            <th class="px-3.5 py-3 text-center w-36">Aksi</th>
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-slate-100">
@@ -155,7 +154,7 @@
                         ?>
                         <?php if (empty($filteredOrders)): ?>
                             <tr>
-                                <td colspan="6" class="px-6 py-10 text-center text-slate-400">Tidak ada data tagihan sesuai filter.</td>
+                                <td colspan="5" class="px-6 py-10 text-center text-slate-400">Tidak ada data tagihan sesuai filter.</td>
                             </tr>
                         <?php endif; ?>
                         <?php foreach ($filteredOrders as $o): ?>
@@ -168,69 +167,52 @@
                                 $invNo = $o['invoice_number'] ?? ('INV/AKUADA/' . date('Ym', strtotime($o['created_at'])) . '/' . str_pad($o['id'], 4, '0', STR_PAD_LEFT));
                             ?>
                             <tr class="hover:bg-slate-50/80 transition-colors <?= $isPending ? 'bg-amber-50/30' : '' ?>">
-                                <td class="px-4 py-3.5 align-top">
-                                    <a href="<?= base_url('admin/orders/' . $o['id']) ?>" class="font-mono font-bold text-purple-700 hover:underline block">
+                                <td class="px-3.5 py-3 align-top">
+                                    <a href="<?= base_url('admin/orders/' . $o['id']) ?>" class="font-mono font-bold text-purple-700 hover:underline block whitespace-nowrap">
                                         <?= esc($o['po_number'] ?? $o['order_number']) ?>
                                     </a>
-                                    <span class="text-[10px] font-mono text-slate-500"><?= esc($invNo) ?></span>
+                                    <span class="text-[10px] font-mono text-slate-400 block"><?= esc($invNo) ?></span>
                                     <div class="mt-1 flex items-center gap-1.5">
-                                        <a href="<?= base_url('admin/orders/invoice-customer/' . $o['id']) ?>" target="_blank" class="text-[10px] text-purple-700 hover:underline flex items-center gap-0.5">
-                                            <span class="material-symbols-outlined text-[12px]">receipt_long</span> Invoice
-                                        </a>
+                                        <a href="<?= base_url('admin/orders/invoice-customer/' . $o['id']) ?>" target="_blank" class="text-[10px] text-purple-700 hover:underline font-semibold">Invoice</a>
                                         <span class="text-slate-300">•</span>
-                                        <a href="<?= base_url('admin/orders/bast/' . $o['id']) ?>" target="_blank" class="text-[10px] text-blue-700 hover:underline flex items-center gap-0.5">
-                                            <span class="material-symbols-outlined text-[12px]">contract</span> BAST
-                                        </a>
+                                        <a href="<?= base_url('admin/orders/bast/' . $o['id']) ?>" target="_blank" class="text-[10px] text-blue-700 hover:underline font-semibold">BAST</a>
                                     </div>
                                 </td>
 
-                                <td class="px-4 py-3.5 align-top">
-                                    <div class="font-bold text-slate-900"><?= esc($o['buyer_name']) ?></div>
-                                    <div class="text-[11px] text-slate-500">PIC: <?= esc($o['buyer_pic'] ?? '-') ?></div>
+                                <td class="px-3.5 py-3 align-top">
+                                    <div class="font-bold text-slate-900 leading-snug"><?= esc($o['buyer_name']) ?></div>
+                                    <div class="text-[10px] text-slate-500 mt-0.5 flex flex-wrap items-center gap-1.5">
+                                        <span>Tempo: <strong class="font-mono text-slate-700"><?= date('d M y', strtotime($dueDate)) ?></strong></span>
+                                        <?php if (!$isPaid && !$isPending && $daysDiff < 0): ?>
+                                            <span class="px-1.5 py-0.2 rounded bg-rose-100 text-rose-800 font-bold">Lewat <?= abs($daysDiff) ?>h</span>
+                                        <?php elseif (!$isPaid && !$isPending): ?>
+                                            <span class="px-1.5 py-0.2 rounded bg-amber-50 text-amber-800 font-semibold">Sisa <?= $daysDiff ?>h</span>
+                                        <?php endif; ?>
+                                    </div>
                                     <div class="mt-1"><?= badge_payment_method($o['payment_method']) ?></div>
                                 </td>
 
-                                <td class="px-4 py-3.5 align-top text-center">
-                                    <div class="font-mono font-bold text-slate-900"><?= date('d M Y', strtotime($dueDate)) ?></div>
-                                    <?php if ($isPaid): ?>
-                                        <span class="inline-block mt-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">Lunas</span>
-                                    <?php elseif ($isPending): ?>
-                                        <span class="inline-block mt-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800 border border-amber-300 animate-pulse">Menunggu Verifikasi</span>
-                                    <?php elseif ($daysDiff < 0): ?>
-                                        <span class="inline-block mt-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-100 text-rose-800">Lewat <?= abs($daysDiff) ?> Hari</span>
-                                    <?php else: ?>
-                                        <span class="inline-block mt-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-amber-50 text-amber-800">Sisa <?= $daysDiff ?> Hari</span>
-                                    <?php endif; ?>
+                                <td class="px-3.5 py-3 align-top text-right font-mono">
+                                    <div class="font-black text-slate-900 text-xs"><?= format_rupiah($o['total_amount']) ?></div>
+                                    <div class="text-[10px] text-slate-400">DPP <?= format_rupiah($o['subtotal']) ?></div>
                                 </td>
 
-                                <td class="px-4 py-3.5 align-top text-right font-mono">
-                                    <div class="font-black text-slate-900 text-sm"><?= format_rupiah($o['total_amount']) ?></div>
-                                    <div class="text-[10px] text-slate-400">DPP: <?= format_rupiah($o['subtotal']) ?></div>
-                                </td>
-
-                                <td class="px-4 py-3.5 align-top text-center">
+                                <td class="px-3.5 py-3 align-top text-center">
                                     <?php if ($isPaid): ?>
-                                        <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-extrabold bg-emerald-100 text-emerald-800 border border-emerald-300">
-                                            <span class="material-symbols-outlined text-[13px]">check_circle</span> LUNAS TERVERIFIKASI
+                                        <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-emerald-100 text-emerald-800 border border-emerald-300">
+                                            <span class="material-symbols-outlined text-[12px]">check_circle</span> LUNAS
                                         </span>
-                                        <div class="text-[10px] font-mono text-slate-500 mt-1"><?= esc($o['buyer_payment_ref'] ?? '') ?></div>
-                                        <span class="text-[9px] text-slate-400 block"><?= !empty($o['buyer_paid_at']) ? date('d/m/Y H:i', strtotime($o['buyer_paid_at'])) : '' ?></span>
+                                        <div class="text-[10px] font-mono text-slate-500 mt-0.5"><?= esc($o['buyer_payment_ref'] ?? '') ?></div>
                                     <?php elseif ($isPending): ?>
-                                        <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-extrabold bg-amber-100 text-amber-900 border border-amber-400 shadow-sm">
-                                            <span class="material-symbols-outlined text-[13px]">notification_important</span> BUTUH VERIFIKASI
+                                        <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-amber-100 text-amber-900 border border-amber-400">
+                                            <span class="material-symbols-outlined text-[12px]">notification_important</span> VERIFIKASI
                                         </span>
-                                        <div class="text-[10px] font-mono text-slate-700 font-bold mt-1">Ref: <?= esc($o['buyer_payment_ref'] ?? '-') ?></div>
-                                        <span class="text-[10px] text-slate-500 block"><?= esc($o['buyer_sender_bank'] ?? 'Bank') ?> &rarr; <?= esc($o['buyer_payment_bank'] ?? 'Escrow') ?></span>
+                                        <div class="text-[10px] font-mono text-slate-700 font-bold mt-0.5"><?= esc($o['buyer_payment_ref'] ?? '-') ?></div>
                                     <?php else: ?>
                                         <?php if ($hasRejection): ?>
-                                            <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-rose-100 text-rose-800 border border-rose-300 mb-1">
-                                                <span class="material-symbols-outlined text-[13px]">cancel</span> DITOLAK
-                                            </span>
-                                            <div class="text-[10px] text-rose-700 bg-rose-50 p-1 rounded border border-rose-200 text-left max-w-[150px] mx-auto leading-tight">
-                                                <?= esc($o['payment_rejection_reason']) ?>
-                                            </div>
+                                            <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-rose-100 text-rose-800 border border-rose-300">DITOLAK</span>
                                         <?php else: ?>
-                                            <span class="px-2.5 py-1 rounded-full text-[10px] font-bold bg-slate-100 text-slate-600 border border-slate-200">BELUM DIBAYAR</span>
+                                            <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 text-slate-600 border border-slate-200">BELUM BAYAR</span>
                                         <?php endif; ?>
                                     <?php endif; ?>
                                 </td>
@@ -324,21 +306,20 @@
             </div>
 
             <div class="akuada-table-scroll">
-                <table class="w-full min-w-[1060px] text-xs text-left border-collapse">
-                    <thead class="bg-slate-50 border-b border-slate-200 text-slate-600 font-semibold uppercase text-[11px]">
+                <table class="w-full text-xs text-left border-collapse">
+                    <thead class="bg-slate-50 border-b border-slate-200 text-slate-600 font-semibold uppercase text-[10px]">
                         <tr>
-                            <th class="px-4 py-3.5 min-w-[165px]">No. PO & Faktur Vendor</th>
-                            <th class="px-4 py-3.5 min-w-[200px]">Mitra Vendor & Rekening</th>
-                            <th class="px-4 py-3.5 text-center">Jatuh Tempo Settlement</th>
-                            <th class="px-4 py-3.5 text-right">Rincian Fee & Hutang Bersih</th>
-                            <th class="px-4 py-3.5 text-center">Status Pencairan</th>
-                            <th class="px-4 py-3.5 text-center w-48">Aksi Pembayaran</th>
+                            <th class="px-3.5 py-3">No. PO</th>
+                            <th class="px-3.5 py-3">Vendor &amp; Rekening</th>
+                            <th class="px-3.5 py-3 text-right">Hak Bersih</th>
+                            <th class="px-3.5 py-3 text-center">Status &amp; Tempo</th>
+                            <th class="px-3.5 py-3 text-center w-36">Aksi</th>
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-slate-100">
                         <?php if (empty($orders)): ?>
                             <tr>
-                                <td colspan="6" class="px-6 py-10 text-center text-slate-400">Belum ada data hutang settlement ke vendor.</td>
+                                <td colspan="5" class="px-6 py-10 text-center text-slate-400">Belum ada data hutang settlement ke vendor.</td>
                             </tr>
                         <?php endif; ?>
                         <?php foreach ($orders as $o): ?>
@@ -353,37 +334,29 @@
                                 $vBank = ($o['vendor_bank_name'] ?: 'BCA Corporate') . ' - ' . ($o['vendor_bank_account_number'] ?: '8800-1122-3344') . ' a/n ' . ($o['vendor_bank_account_holder'] ?: $o['vendor_name']);
                             ?>
                             <tr class="hover:bg-slate-50/80">
-                                <td class="px-4 py-3.5 align-top">
-                                    <a href="<?= base_url('admin/orders/' . $o['id']) ?>" class="font-mono font-bold text-blue-700 hover:underline block">
+                                <td class="px-3.5 py-3 align-top">
+                                    <a href="<?= base_url('admin/orders/' . $o['id']) ?>" class="font-mono font-bold text-blue-700 hover:underline block whitespace-nowrap">
                                         <?= esc($o['po_number'] ?? $o['order_number']) ?>
                                     </a>
-                                    <span class="text-[10px] font-mono text-slate-500">Status Buyer: <?= strtoupper($o['payment_status']) ?></span>
+                                    <span class="text-[10px] font-mono text-slate-400">Buyer: <?= strtoupper($o['payment_status']) ?></span>
                                 </td>
-                                <td class="px-4 py-3.5 align-top">
-                                    <div class="font-bold text-slate-900"><?= esc($o['vendor_name']) ?></div>
-                                    <div class="text-[11px] font-mono text-emerald-700 mt-0.5"><?= esc($vBank) ?></div>
+                                <td class="px-3.5 py-3 align-top">
+                                    <div class="font-bold text-slate-900 leading-snug"><?= esc($o['vendor_name']) ?></div>
+                                    <div class="text-[10px] font-mono text-emerald-700 mt-0.5 truncate max-w-[210px]" title="<?= esc($vBank) ?>"><?= esc($vBank) ?></div>
                                 </td>
-                                <td class="px-4 py-3.5 align-top text-center">
-                                    <div class="font-mono font-bold text-slate-900"><?= date('d M Y', strtotime($vDue)) ?></div>
+                                <td class="px-3.5 py-3 align-top text-right font-mono">
+                                    <div class="font-black text-emerald-800 text-xs"><?= format_rupiah($totalPayableToVendor) ?></div>
+                                    <div class="text-[10px] text-purple-700">Fee: <?= format_rupiah($fee) ?></div>
+                                </td>
+                                <td class="px-3.5 py-3 align-top text-center">
                                     <?php if ($vPaid): ?>
-                                        <span class="inline-block mt-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700">Dicairkan</span>
-                                    <?php elseif ($vDays < 0): ?>
-                                        <span class="inline-block mt-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-100 text-rose-800">Lewat <?= abs($vDays) ?> Hari</span>
+                                        <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-300">DICAIRKAN</span>
+                                        <div class="text-[10px] font-mono text-slate-400 mt-0.5"><?= date('d M y', strtotime($vDue)) ?></div>
                                     <?php else: ?>
-                                        <span class="inline-block mt-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-blue-50 text-blue-800">Sisa <?= $vDays ?> Hari</span>
-                                    <?php endif; ?>
-                                </td>
-                                <td class="px-4 py-3.5 align-top text-right font-mono">
-                                    <div class="font-black text-emerald-800 text-sm"><?= format_rupiah($totalPayableToVendor) ?></div>
-                                    <div class="text-[10px] text-slate-500">Barang Net: <?= format_rupiah($netDpp) ?><?= $shipAmt > 0 ? ' + Ongkir: ' . format_rupiah($shipAmt) : '' ?></div>
-                                    <div class="text-[10px] text-purple-700">Potongan Fee AkuAda: <?= format_rupiah($fee) ?></div>
-                                </td>
-                                <td class="px-4 py-3.5 align-top text-center">
-                                    <?php if ($vPaid): ?>
-                                        <span class="px-2.5 py-1 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-300">LUNAS DICAIRKAN</span>
-                                        <div class="text-[10px] font-mono text-slate-500 mt-1"><?= esc($o['vendor_payout_ref'] ?? '') ?></div>
-                                    <?php else: ?>
-                                        <span class="px-2.5 py-1 rounded-full text-[10px] font-bold bg-amber-100 text-amber-900 border border-amber-300">BELUM DIBAYAR</span>
+                                        <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-900 border border-amber-300">BELUM BAYAR</span>
+                                        <div class="text-[10px] font-mono mt-0.5 <?= $vDays < 0 ? 'text-rose-700 font-bold' : 'text-slate-500' ?>">
+                                            <?= date('d M y', strtotime($vDue)) ?> (<?= $vDays < 0 ? 'Lewat ' . abs($vDays) . 'h' : 'Sisa ' . $vDays . 'h' ?>)
+                                        </div>
                                     <?php endif; ?>
                                 </td>
                                 <td class="px-4 py-3.5 align-top text-center">
@@ -467,15 +440,14 @@
             </div>
 
             <div class="akuada-table-scroll">
-                <table class="w-full min-w-[980px] text-xs text-left border-collapse">
-                    <thead class="bg-slate-50 border-b border-slate-200 text-slate-600 font-semibold uppercase text-[11px]">
+                <table class="w-full text-xs text-left border-collapse">
+                    <thead class="bg-slate-50 border-b border-slate-200 text-slate-600 font-semibold uppercase text-[10px]">
                         <tr>
-                            <th class="px-4 py-3.5">No. PO &amp; Faktur Pajak</th>
-                            <th class="px-4 py-3.5">Buyer &amp; Vendor</th>
-                            <th class="px-4 py-3.5 text-right">DPP Barang</th>
-                            <th class="px-4 py-3.5 text-right">Nominal PPN</th>
-                            <th class="px-4 py-3.5 text-center">Status Setor PPN</th>
-                            <th class="px-4 py-3.5 text-center w-44">Aksi</th>
+                            <th class="px-3.5 py-3">PO &amp; NSFP</th>
+                            <th class="px-3.5 py-3">Buyer &amp; Vendor</th>
+                            <th class="px-3.5 py-3 text-right">PPN &amp; DPP</th>
+                            <th class="px-3.5 py-3 text-center">Status Setor</th>
+                            <th class="px-3.5 py-3 text-center w-36">Aksi</th>
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-slate-100">
@@ -484,7 +456,7 @@
                         ?>
                         <?php if (empty($ppnRows)): ?>
                             <tr>
-                                <td colspan="6" class="px-6 py-10 text-center text-slate-400">Belum ada transaksi dengan PPN.</td>
+                                <td colspan="5" class="px-6 py-10 text-center text-slate-400">Belum ada transaksi dengan PPN.</td>
                             </tr>
                         <?php endif; ?>
                         <?php foreach ($ppnRows as $o): ?>
@@ -493,32 +465,26 @@
                                 $ppnPaid = (($o['ppn_remitted_status'] ?? 'unpaid') === 'paid');
                             ?>
                             <tr class="hover:bg-slate-50/80">
-                                <td class="px-4 py-3.5 align-top">
-                                    <a href="<?= base_url('admin/orders/' . $o['id']) ?>" class="font-mono font-bold text-purple-700 hover:underline block">
+                                <td class="px-3.5 py-3 align-top">
+                                    <a href="<?= base_url('admin/orders/' . $o['id']) ?>" class="font-mono font-bold text-purple-700 hover:underline block whitespace-nowrap">
                                         <?= esc($o['po_number'] ?? $o['order_number']) ?>
                                     </a>
-                                    <span class="text-[10px] font-mono text-slate-500">NSFP: <?= esc($o['tax_invoice_number'] ?? '-') ?></span>
+                                    <span class="text-[10px] font-mono text-slate-400"><?= esc($o['tax_invoice_number'] ?? '-') ?></span>
                                 </td>
-                                <td class="px-4 py-3.5 align-top">
-                                    <div class="font-bold text-slate-900"><?= esc($o['buyer_name']) ?></div>
-                                    <div class="text-[11px] text-slate-500">Vendor: <?= esc($o['vendor_name']) ?></div>
+                                <td class="px-3.5 py-3 align-top">
+                                    <div class="font-bold text-slate-900 leading-snug"><?= esc($o['buyer_name']) ?></div>
+                                    <div class="text-[10px] text-slate-500">Vendor: <?= esc($o['vendor_name']) ?></div>
                                 </td>
-                                <td class="px-4 py-3.5 align-top text-right font-mono text-slate-700">
-                                    <?= format_rupiah($o['subtotal'] ?? 0) ?>
+                                <td class="px-3.5 py-3 align-top text-right font-mono">
+                                    <div class="font-black text-emerald-800 text-xs"><?= format_rupiah($ppnAmt) ?></div>
+                                    <div class="text-[10px] text-slate-400">DPP <?= format_rupiah($o['subtotal'] ?? 0) ?></div>
                                 </td>
-                                <td class="px-4 py-3.5 align-top text-right font-mono">
-                                    <div class="font-black text-emerald-800 text-sm"><?= format_rupiah($ppnAmt) ?></div>
-                                    <div class="text-[10px] text-slate-400">Buyer: <?= strtoupper($o['payment_status'] ?? 'unpaid') ?></div>
-                                </td>
-                                <td class="px-4 py-3.5 align-top text-center">
+                                <td class="px-3.5 py-3 align-top text-center">
                                     <?php if ($ppnPaid): ?>
-                                        <span class="px-2.5 py-1 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-300">SUDAH DISETOR</span>
-                                        <div class="text-[10px] font-mono text-slate-500 mt-1"><?= esc($o['ppn_remitted_ref'] ?? '-') ?></div>
-                                        <?php if (!empty($o['ppn_remitted_at'])): ?>
-                                            <div class="text-[10px] text-slate-400"><?= date('d M Y H:i', strtotime($o['ppn_remitted_at'])) ?></div>
-                                        <?php endif; ?>
+                                        <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-300">DISETOR</span>
+                                        <div class="text-[10px] font-mono text-slate-400 mt-0.5"><?= esc($o['ppn_remitted_ref'] ?? '-') ?></div>
                                     <?php else: ?>
-                                        <span class="px-2.5 py-1 rounded-full text-[10px] font-bold bg-amber-100 text-amber-900 border border-amber-300">BELUM DISETOR</span>
+                                        <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-900 border border-amber-300">BELUM SETOR</span>
                                     <?php endif; ?>
                                 </td>
                                 <td class="px-4 py-3.5 align-top text-center">

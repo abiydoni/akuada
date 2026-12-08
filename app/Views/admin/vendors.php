@@ -40,21 +40,20 @@
         </div>
 
         <div class="akuada-table-scroll">
-            <table class="w-full min-w-[1040px] text-xs text-left border-collapse">
-                <thead class="bg-slate-50/90 border-b border-slate-200 text-slate-600 font-semibold uppercase text-[11px] tracking-wider">
+            <table class="w-full text-xs text-left border-collapse">
+                <thead class="bg-slate-50/90 border-b border-slate-200 text-slate-600 font-semibold uppercase text-[10px] tracking-wider">
                     <tr>
-                        <th class="px-3 py-3.5 w-14 text-center">ID</th>
-                        <th class="px-4 py-3.5 min-w-[230px]">Perusahaan Vendor & Legalitas</th>
-                        <th class="px-4 py-3.5 min-w-[180px]">Kontak PIC Vendor</th>
-                        <th class="px-4 py-3.5 text-center w-36 text-purple-900">Fee Komisi PKS</th>
-                        <th class="px-4 py-3.5 text-center w-36">Status Akun</th>
-                        <th class="px-4 py-3.5 text-center w-52">Aksi Manajemen</th>
+                        <th class="px-3.5 py-3">Mitra Vendor &amp; Legalitas</th>
+                        <th class="px-3.5 py-3">Kontak PIC</th>
+                        <th class="px-3.5 py-3 text-center">Fee PKS</th>
+                        <th class="px-3.5 py-3 text-center">Status</th>
+                        <th class="px-3.5 py-3 text-center w-40">Aksi</th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-slate-100 bg-white">
                     <?php if (empty($vendors)): ?>
                         <tr>
-                            <td colspan="6" class="px-6 py-12 text-center">
+                            <td colspan="5" class="px-6 py-12 text-center">
                                 <div class="flex flex-col items-center justify-center text-slate-400">
                                     <span class="material-symbols-outlined text-4xl mb-2 text-slate-300">store</span>
                                     <p class="font-semibold text-slate-600">Belum ada mitra vendor terdaftar</p>
@@ -66,105 +65,77 @@
 
                     <?php foreach ($vendors as $vendor): ?>
                         <tr class="hover:bg-slate-50/80 transition-colors">
-                            <!-- ID Vendor -->
-                            <td class="px-3 py-3.5 align-top text-center font-mono font-bold text-slate-700">
-                                <span class="px-2 py-1 rounded-lg bg-slate-100 text-slate-900 border border-slate-200 block text-xs">
-                                    #<?= esc($vendor['id']) ?>
-                                </span>
-                            </td>
-
-                            <!-- Company & Legalities (No cut-off) -->
-                            <td class="px-4 py-3.5 align-top">
-                                <div class="flex items-start gap-3">
-                                    <div class="w-9 h-9 rounded-xl bg-purple-100 text-purple-700 font-black flex items-center justify-center text-sm shadow-sm flex-shrink-0 mt-0.5">
-                                        <?= strtoupper(substr($vendor['company_name'], 0, 1)) ?>
+                            <!-- Company & Legalities -->
+                            <td class="px-3.5 py-3 align-top">
+                                <div class="space-y-0.5">
+                                    <div class="font-bold text-slate-900 leading-snug">
+                                        <span class="text-[10px] font-mono text-purple-700 mr-1">#<?= esc($vendor['id']) ?></span>
+                                        <?= esc($vendor['company_name']) ?>
                                     </div>
-                                    <div class="space-y-0.5">
-                                        <div class="font-bold text-slate-900 leading-snug break-words">
-                                            <?= esc($vendor['company_name']) ?>
-                                            <span class="ml-1 text-[10px] font-mono font-bold px-1.5 py-0.2 rounded bg-purple-50 text-purple-700 border border-purple-200">ID: <?= esc($vendor['id']) ?></span>
-                                        </div>
-                                        <div class="text-[11px] text-slate-500 font-mono"><?= esc($vendor['email']) ?></div>
-                                        <div class="text-[11px] text-slate-400 font-mono pt-0.5">
-                                            <span class="font-bold text-slate-600 uppercase"><?= esc($vendor['legal_type']) ?></span> • 
-                                            NPWP: <?= esc($vendor['npwp'] ?? '-') ?> • 
-                                            Kota: <?= esc($vendor['city'] ?? 'Jakarta') ?>
-                                        </div>
+                                    <div class="text-[11px] text-slate-500 font-mono truncate max-w-[220px]" title="<?= esc($vendor['email']) ?>"><?= esc($vendor['email']) ?></div>
+                                    <div class="text-[10px] text-slate-400">
+                                        <span class="font-bold text-slate-600 uppercase"><?= esc($vendor['legal_type']) ?></span> • <?= esc($vendor['city'] ?? 'Jakarta') ?>
                                     </div>
                                 </div>
                             </td>
 
-                            <!-- PIC (No cut-off) -->
-                            <td class="px-4 py-3.5 align-top">
-                                <div class="font-bold text-slate-800 break-words"><?= esc($vendor['pic_name']) ?></div>
+                            <!-- PIC -->
+                            <td class="px-3.5 py-3 align-top">
+                                <div class="font-bold text-slate-800 leading-snug"><?= esc($vendor['pic_name']) ?></div>
                                 <div class="text-[11px] text-slate-500 font-mono mt-0.5"><?= esc($vendor['pic_phone']) ?></div>
                             </td>
 
                             <!-- Fee PKS -->
-                            <td class="px-4 py-3.5 align-top text-center">
-                                <span class="px-2.5 py-1 rounded-lg bg-gradient-to-r from-purple-100 to-indigo-100 text-purple-900 font-black text-xs border border-purple-200 inline-block">
+                            <td class="px-3.5 py-3 align-top text-center">
+                                <span class="px-2 py-0.5 rounded-lg bg-purple-100 text-purple-900 font-black text-xs border border-purple-200 inline-block">
                                     <?= number_format((float)($vendor['commission_rate'] ?? 2.5), 1) ?>%
                                 </span>
-                                <span class="text-[10px] text-slate-400 block mt-0.5">Kontrak PKS</span>
                             </td>
 
                             <!-- Status -->
-                            <td class="px-4 py-3.5 align-top text-center">
+                            <td class="px-3.5 py-3 align-top text-center">
                                 <?php if ($vendor['is_verified']): ?>
-                                    <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
-                                        <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span> Terverifikasi
+                                    <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                                        <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span> Verif
                                     </span>
                                 <?php else: ?>
-                                    <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-amber-50 text-amber-700 border border-amber-200">
-                                        <span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span> Menunggu Audit
+                                    <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-amber-50 text-amber-700 border border-amber-200">
+                                        <span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span> Pending
                                     </span>
                                 <?php endif; ?>
                             </td>
 
                             <!-- Actions -->
-                            <td class="px-4 py-3.5 align-top text-center">
-                                <div class="grid grid-cols-2 gap-1.5">
+                            <td class="px-3.5 py-3 align-top text-center">
+                                <div class="grid grid-cols-2 gap-1">
                                     <?php if ($vendor['is_verified']): ?>
-                                        <!-- Lihat Kontrak PKS Vendor -->
                                         <a href="<?= base_url('admin/vendors/contract/' . $vendor['id']) ?>" 
-                                           class="col-span-2 px-2.5 py-1.5 rounded-lg text-xs font-extrabold bg-emerald-600 hover:bg-emerald-700 text-white transition inline-flex items-center justify-center gap-1 shadow-xs"
+                                           class="col-span-2 px-2 py-1 rounded-lg text-[11px] font-extrabold bg-emerald-600 hover:bg-emerald-700 text-white transition inline-flex items-center justify-center gap-1 shadow-xs"
                                            title="Lihat & Cetak Kontrak PKS Kemitraan Vendor">
-                                            <span class="material-symbols-outlined text-[15px]">gavel</span>
-                                            <span>Lihat Kontrak & Benefit</span>
+                                            <span class="material-symbols-outlined text-[13px]">gavel</span>
+                                            <span>Kontrak PKS</span>
                                         </a>
                                     <?php endif; ?>
 
-                                    <!-- Edit Profil -->
                                     <a href="<?= base_url('admin/vendors/edit/' . $vendor['id']) ?>" 
-                                       class="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-purple-50 hover:bg-purple-100 text-purple-700 transition inline-flex items-center justify-center gap-1 border border-purple-200"
-                                       title="Edit Data Lengkap Vendor">
-                                        <span class="material-symbols-outlined text-[15px]">edit</span>
+                                       class="px-2 py-1 rounded-lg text-[11px] font-bold bg-purple-50 hover:bg-purple-100 text-purple-700 transition inline-flex items-center justify-center gap-0.5 border border-purple-200">
                                         <span>Edit</span>
                                     </a>
 
-                                    <!-- Atur Fee Modal -->
                                     <button type="button" onclick="openFeeModal(<?= $vendor['id'] ?>, '<?= esc($vendor['company_name']) ?>', <?= (float)($vendor['commission_rate'] ?? 2.5) ?>)" 
-                                            class="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-50 hover:bg-slate-100 text-slate-700 transition inline-flex items-center justify-center gap-1 border border-slate-200"
-                                            title="Atur persentase fee komisi">
-                                        <span class="material-symbols-outlined text-[15px]">tune</span>
+                                            class="px-2 py-1 rounded-lg text-[11px] font-semibold bg-slate-50 hover:bg-slate-100 text-slate-700 transition inline-flex items-center justify-center gap-0.5 border border-slate-200">
                                         <span>Fee</span>
                                     </button>
 
-                                    <!-- Toggle Verifikasi -->
                                     <a href="<?= base_url('admin/vendors/toggle/' . $vendor['id']) ?>" 
                                        data-confirm="Ubah status verifikasi untuk <?= esc($vendor['company_name']) ?>?"
-                                       class="px-2.5 py-1.5 rounded-lg text-xs font-semibold transition text-center inline-flex items-center justify-center gap-0.5 <?= $vendor['is_verified'] ? 'bg-amber-50 text-amber-700 hover:bg-amber-100 border border-amber-200' : 'bg-emerald-50 text-emerald-700 hover:bg-emerald-100 border border-emerald-200' ?>"
-                                       title="<?= $vendor['is_verified'] ? 'Cabut verifikasi mitra' : 'Setujui verifikasi mitra' ?>">
-                                        <span class="material-symbols-outlined text-[14px]"><?= $vendor['is_verified'] ? 'block' : 'verified' ?></span>
+                                       class="px-2 py-1 rounded-lg text-[11px] font-semibold transition text-center inline-flex items-center justify-center <?= $vendor['is_verified'] ? 'bg-amber-50 text-amber-700 hover:bg-amber-100 border border-amber-200' : 'bg-emerald-50 text-emerald-700 hover:bg-emerald-100 border border-emerald-200' ?>">
                                         <span><?= $vendor['is_verified'] ? 'Cabut' : 'Verif' ?></span>
                                     </a>
 
-                                    <!-- Hapus Vendor -->
                                     <a href="<?= base_url('admin/vendors/delete/' . $vendor['id']) ?>" 
                                        data-confirm="Apakah Anda yakin ingin MENGHAPUS PERMANEN vendor <?= esc($vendor['company_name']) ?>? Seluruh produk katalog dan akun loginnya akan dihapus!"
-                                       class="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-rose-50 hover:bg-rose-100 text-rose-700 transition inline-flex items-center justify-center gap-0.5 border border-rose-200"
-                                       title="Hapus Vendor Permanen">
-                                        <span class="material-symbols-outlined text-[15px]">delete</span>
+                                       class="px-2 py-1 rounded-lg text-[11px] font-semibold bg-rose-50 hover:bg-rose-100 text-rose-700 transition inline-flex items-center justify-center border border-rose-200">
                                         <span>Hapus</span>
                                     </a>
                                 </div>

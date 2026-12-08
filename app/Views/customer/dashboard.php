@@ -170,14 +170,14 @@
         </div>
 
         <div class="akuada-table-scroll">
-            <table class="w-full min-w-[860px] text-xs text-left border-collapse">
-                <thead class="bg-slate-50/90 border-b border-slate-200 text-slate-600 font-semibold uppercase text-[11px] tracking-wider">
+            <table class="w-full text-xs text-left border-collapse">
+                <thead class="bg-slate-50/90 border-b border-slate-200 text-slate-600 font-semibold uppercase text-[10px] tracking-wider">
                     <tr>
-                        <th class="px-4 py-3.5 min-w-[175px]">No. PO & Tanggal</th>
-                        <th class="px-4 py-3.5 min-w-[180px]">Vendor Rekanan</th>
-                        <th class="px-4 py-3.5 text-right min-w-[170px]">Nilai Tagihan PO</th>
-                        <th class="px-4 py-3.5 text-center min-w-[140px]">Status & Bayar</th>
-                        <th class="px-4 py-3.5 text-center min-w-[140px]">Aksi</th>
+                        <th class="px-3.5 py-3">No. PO</th>
+                        <th class="px-3.5 py-3">Vendor</th>
+                        <th class="px-3.5 py-3 text-right">Nilai PO</th>
+                        <th class="px-3.5 py-3 text-center">Status</th>
+                        <th class="px-3.5 py-3 text-center w-28">Aksi</th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-slate-100 bg-white">

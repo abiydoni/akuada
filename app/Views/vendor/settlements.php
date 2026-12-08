@@ -90,21 +90,20 @@
         </div>
 
         <div class="akuada-table-scroll">
-            <table class="w-full min-w-[1020px] text-xs text-left border-collapse">
-                <thead class="bg-slate-50 border-b border-slate-200 text-slate-600 font-semibold uppercase text-[11px]">
+            <table class="w-full text-xs text-left border-collapse">
+                <thead class="bg-slate-50 border-b border-slate-200 text-slate-600 font-semibold uppercase text-[10px]">
                     <tr>
-                        <th class="px-4 py-3.5 min-w-[175px]">No. Faktur Vendor & PO</th>
-                        <th class="px-4 py-3.5 min-w-[180px]">Perusahaan Buyer</th>
-                        <th class="px-4 py-3.5 text-center min-w-[155px]">Jatuh Tempo Pencairan</th>
-                        <th class="px-4 py-3.5 text-right min-w-[185px]">Rincian Hak Bersih Vendor</th>
-                        <th class="px-4 py-3.5 text-center min-w-[165px]">Status Pembayaran AkuAda</th>
-                        <th class="px-4 py-3.5 text-center min-w-[140px]">Dokumen</th>
+                        <th class="px-3.5 py-3">Faktur &amp; PO</th>
+                        <th class="px-3.5 py-3">Buyer</th>
+                        <th class="px-3.5 py-3 text-right">Hak Bersih</th>
+                        <th class="px-3.5 py-3 text-center">Status &amp; Tempo</th>
+                        <th class="px-3.5 py-3 text-center w-28">Dokumen</th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-slate-100">
                     <?php if (empty($orders)): ?>
                         <tr>
-                            <td colspan="6" class="px-6 py-10 text-center text-slate-400">Belum ada tagihan piutang settlement.</td>
+                            <td colspan="5" class="px-6 py-10 text-center text-slate-400">Belum ada tagihan piutang settlement.</td>
                         </tr>
                     <?php endif; ?>
                     <?php foreach ($orders as $o): ?>
@@ -118,57 +117,46 @@
                             $vInv = $o['vendor_invoice_number'] ?? ('VINV/' . date('Ym', strtotime($o['created_at'])) . '/' . str_pad($o['id'], 4, '0', STR_PAD_LEFT));
                         ?>
                         <tr class="hover:bg-slate-50/80">
-                            <td class="px-4 py-3.5 align-top">
-                                <div class="font-mono font-bold text-slate-900"><?= esc($vInv) ?></div>
-                                <a href="<?= base_url('vendor/orders/' . $o['id']) ?>" class="font-mono text-[11px] text-blue-700 hover:underline block">
-                                    PO: <?= esc($o['po_number'] ?? $o['order_number']) ?>
+                            <td class="px-3.5 py-3 align-top">
+                                <div class="font-mono font-bold text-slate-900 whitespace-nowrap"><?= esc($vInv) ?></div>
+                                <a href="<?= base_url('vendor/orders/' . $o['id']) ?>" class="font-mono text-[10px] text-blue-700 hover:underline block whitespace-nowrap">
+                                    <?= esc($o['po_number'] ?? $o['order_number']) ?>
                                 </a>
                             </td>
-                            <td class="px-4 py-3.5 align-top">
-                                <div class="font-bold text-slate-800"><?= esc(get_company_masked_name($o['customer_company_id'] ?? 0, 'buyer')) ?></div>
+                            <td class="px-3.5 py-3 align-top">
+                                <div class="font-bold text-slate-800 leading-snug"><?= esc(get_company_masked_name($o['customer_company_id'] ?? 0, 'buyer')) ?></div>
                                 <div class="mt-1"><?= badge_order_status($o['order_status']) ?></div>
                             </td>
-                            <td class="px-4 py-3.5 align-top text-center">
-                                <div class="font-mono font-bold text-slate-900"><?= date('d M Y', strtotime($vDue)) ?></div>
-                                <?php if ($vPaid): ?>
-                                    <span class="inline-block mt-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700">
-                                        Cair <?= !empty($o['vendor_paid_at']) ? date('d/m/Y', strtotime($o['vendor_paid_at'])) : '' ?>
-                                    </span>
-                                <?php elseif ($vDays < 0): ?>
-                                    <span class="inline-block mt-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-100 text-rose-800">Lewat <?= abs($vDays) ?> Hari</span>
-                                <?php else: ?>
-                                    <span class="inline-block mt-1 px-2 py-0.5 rounded-full text-[10px] font-medium bg-blue-50 text-blue-700">Sisa <?= $vDays ?> Hari</span>
-                                <?php endif; ?>
+                            <td class="px-3.5 py-3 align-top text-right font-mono">
+                                <div class="font-black text-emerald-700 text-xs"><?= format_rupiah($totalReceive) ?></div>
+                                <div class="text-[10px] text-slate-400">DPP <?= format_rupiah($o['subtotal']) ?></div>
                             </td>
-                            <td class="px-4 py-3.5 align-top text-right font-mono">
-                                <div class="font-black text-emerald-700 text-sm"><?= format_rupiah($totalReceive) ?></div>
-                                <div class="text-[10px] text-slate-500">DPP: <?= format_rupiah($o['subtotal']) ?> | Fee: -<?= format_rupiah($fee) ?></div>
-                                <div class="text-[10px] text-slate-400">e-Faktur PPN disetor AkuAda</div>
-                            </td>
-                            <td class="px-4 py-3.5 align-top text-center">
+                            <td class="px-3.5 py-3 align-top text-center">
                                 <?php if ($vPaid): ?>
-                                    <span class="px-2.5 py-1 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-300">LUNAS DICAIRKAN</span>
-                                    <?php if (!empty($o['vendor_payout_ref'])): ?>
-                                        <div class="text-[10px] font-mono text-slate-500 mt-1">Ref: <?= esc($o['vendor_payout_ref']) ?></div>
-                                    <?php endif; ?>
+                                    <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-300">DICAIRKAN</span>
+                                    <div class="text-[10px] font-mono text-slate-400 mt-0.5"><?= !empty($o['vendor_paid_at']) ? date('d/m/y', strtotime($o['vendor_paid_at'])) : date('d/m/y', strtotime($vDue)) ?></div>
                                 <?php elseif (($o['vendor_payout_status'] ?? '') === 'pending_payout'): ?>
-                                    <span class="px-2.5 py-1 rounded-full text-[10px] font-black bg-amber-100 text-amber-900 border border-amber-300 animate-pulse">SEDANG DIPROSES</span>
+                                    <span class="px-2 py-0.5 rounded-full text-[10px] font-black bg-amber-100 text-amber-900 border border-amber-300">DIPROSES</span>
+                                    <div class="text-[10px] font-mono text-slate-400 mt-0.5">Est. <?= date('d M y', strtotime($vDue)) ?></div>
                                 <?php else: ?>
-                                    <span class="px-2.5 py-1 rounded-full text-[10px] font-bold bg-slate-100 text-slate-700 border border-slate-300">MENUNGGU PENCAIRAN</span>
+                                    <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 text-slate-700 border border-slate-300">MENUNGGU</span>
+                                    <div class="text-[10px] font-mono mt-0.5 <?= $vDays < 0 ? 'text-rose-700 font-bold' : 'text-slate-500' ?>">
+                                        <?= date('d M y', strtotime($vDue)) ?> (<?= $vDays < 0 ? 'Lewat ' . abs($vDays) . 'h' : 'Sisa ' . $vDays . 'h' ?>)
+                                    </div>
                                     <?php if (in_array($o['order_status'], ['delivered', 'bast_signed', 'completed'])): ?>
                                         <form action="<?= base_url('vendor/settlements/request-payout') ?>" method="POST" data-confirm="Ajukan pencairan dana senilai <?= format_rupiah($totalReceive) ?> ke rekening bank Anda?"><?= csrf_field() ?>
                                             <input type="hidden" name="order_id" value="<?= $o['id'] ?>">
-                                            <button type="submit" class="mt-1.5 px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-[10px] transition inline-flex items-center gap-1 shadow-sm">
-                                                <span class="material-symbols-outlined text-[12px]">payments</span> Ajukan Pencairan
+                                            <button type="submit" class="mt-1 px-2 py-0.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-[10px] transition inline-flex items-center gap-0.5 shadow-xs">
+                                                <span>Ajukan Cair</span>
                                             </button>
                                         </form>
                                     <?php endif; ?>
                                 <?php endif; ?>
                             </td>
-                            <td class="px-4 py-3.5 align-top text-center">
-                                <a href="<?= base_url('vendor/orders/vendor-invoice/' . $o['id']) ?>" target="_blank" class="px-3 py-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 font-bold text-xs inline-flex items-center gap-1">
-                                    <span class="material-symbols-outlined text-[14px]">receipt_long</span>
-                                    <span>Faktur Tagihan</span>
+                            <td class="px-3.5 py-3 align-top text-center">
+                                <a href="<?= base_url('vendor/orders/vendor-invoice/' . $o['id']) ?>" target="_blank" class="px-2.5 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 font-bold text-[11px] inline-flex items-center gap-1">
+                                    <span class="material-symbols-outlined text-[13px]">receipt_long</span>
+                                    <span>Faktur</span>
                                 </a>
                             </td>
                         </tr>

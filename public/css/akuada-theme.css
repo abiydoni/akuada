@@ -180,8 +180,7 @@
 }
 
 /* ==========================================================================
-   Portal Data Tables — Responsive, Anti-Stacking & Low-Resolution Friendly
-   Applies to Admin, Vendor, and Customer portals (excluded from print PDFs)
+   Portal Data Tables — Compact, Clean & No Horizontal Scroll on Desktop/Laptop
    ========================================================================== */
 .akuada-table-scroll {
   width: 100%;
@@ -191,57 +190,38 @@
   scrollbar-color: #cbd5e1 #f8fafc;
 }
 
-.akuada-table-scroll::-webkit-scrollbar {
-  height: 7px;
-}
-.akuada-table-scroll::-webkit-scrollbar-track {
-  background: #f8fafc;
-  border-radius: 9999px;
-}
-.akuada-table-scroll::-webkit-scrollbar-thumb {
-  background: #cbd5e1;
-  border-radius: 9999px;
-}
-.akuada-table-scroll::-webkit-scrollbar-thumb:hover {
-  background: #8b5cf6;
+.akuada-table-scroll table {
+  width: 100%;
 }
 
-/* Keep table headers crisp on a single line (never stacked vertically) */
+/* Crisp table headers — allow short clean wrap only if truly needed on tiny screens */
 .akuada-table-scroll table thead th {
-  white-space: nowrap;
   vertical-align: middle;
+  line-height: 1.25;
 }
 
-/* Prevent status badges, action pills/buttons, and currency/code numbers from wrapping mid-token */
+/* Keep badges, buttons, and currency figures crisp without awkward mid-number breaks */
 .akuada-table-scroll table tbody td .rounded-full,
 .akuada-table-scroll table tbody td a[class*="inline-flex"],
 .akuada-table-scroll table tbody td button[class*="inline-flex"],
 .akuada-table-scroll table tbody td span[class*="badge-"],
-.akuada-table-scroll table tbody td .font-mono:not(.whitespace-normal) {
-  white-space: nowrap;
-}
-
-/* Keep right-aligned financial cells crisp without breaking Rp from numbers (including Neraca & Laba Rugi) */
 .akuada-table-scroll table tbody td.text-right.font-mono,
 .akuada-table-scroll table tbody td.text-right.font-mono > div,
 section table tbody td.text-right.font-mono {
   white-space: nowrap;
 }
 
-/* Compact cell spacing on lower-resolution laptops/tablets (< 1280px) */
-@media screen and (max-width: 1279px) {
+/* Compact density on laptop / low-resolution screens (< 1366px) so tables fit cleanly without horizontal scroll */
+@media screen and (max-width: 1365px) {
   .akuada-table-scroll table thead th {
-    padding-left: 0.75rem !important;
-    padding-right: 0.75rem !important;
-    padding-top: 0.65rem !important;
-    padding-bottom: 0.65rem !important;
-    font-size: 10.5px;
+    padding: 0.6rem 0.65rem !important;
+    font-size: 10px !important;
+    letter-spacing: 0.02em;
   }
   .akuada-table-scroll table tbody td {
-    padding-left: 0.75rem !important;
-    padding-right: 0.75rem !important;
-    padding-top: 0.7rem !important;
-    padding-bottom: 0.7rem !important;
+    padding: 0.6rem 0.65rem !important;
+    font-size: 11.5px;
+    line-height: 1.35;
   }
 }
 

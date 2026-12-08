@@ -62,21 +62,20 @@
     <!-- Table -->
     <div class="bg-white rounded-2xl shadow-sm border border-slate-200/80 overflow-hidden">
         <div class="akuada-table-scroll">
-            <table class="w-full min-w-[1040px] text-left border-collapse text-xs">
+            <table class="w-full text-left border-collapse text-xs">
                 <thead>
                     <tr class="bg-slate-50 border-b border-slate-200 text-[10px] font-bold uppercase tracking-wider text-slate-500">
-                        <th class="py-3.5 px-5">No. Retur &amp; PO</th>
-                        <th class="py-3.5 px-5">Buyer &amp; Vendor</th>
-                        <th class="py-3.5 px-5">Tipe &amp; Rincian Item Diretur</th>
-                        <th class="py-3.5 px-5 text-right">Nilai Retur</th>
-                        <th class="py-3.5 px-5 text-center">Solusi &amp; Status</th>
-                        <th class="py-3.5 px-5 text-center">Aksi</th>
+                        <th class="py-3 px-3.5">Retur &amp; PO</th>
+                        <th class="py-3 px-3.5">Pihak &amp; Item Retur</th>
+                        <th class="py-3 px-3.5 text-right">Nilai Retur</th>
+                        <th class="py-3 px-3.5 text-center">Status</th>
+                        <th class="py-3 px-3.5 text-center w-24">Aksi</th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-slate-100">
                     <?php if (empty($returns)): ?>
                         <tr>
-                            <td colspan="6" class="py-12 text-center text-slate-400">
+                            <td colspan="5" class="py-12 text-center text-slate-400">
                                 <span class="material-symbols-outlined text-4xl text-slate-300 block mb-1">assignment_turned_in</span>
                                 <strong class="text-slate-600 block">Belum ada pengajuan klaim retur</strong>
                                 <span class="text-[11px]">Seluruh pengiriman berjalan normal tanpa komplain retur.</span>
@@ -88,51 +87,45 @@
                                 $statusMap = [
                                     'pending'   => ['bg' => 'bg-amber-100 text-amber-900 border-amber-300', 'label' => 'Menunggu Vendor'],
                                     'approved'  => ['bg' => 'bg-sky-100 text-sky-900 border-sky-300', 'label' => 'Pengganti Dikirim'],
-                                    'completed' => ['bg' => 'bg-emerald-100 text-emerald-900 border-emerald-300', 'label' => 'Credit Note Selesai'],
-                                    'rejected'  => ['bg' => 'bg-rose-100 text-rose-900 border-rose-300', 'label' => 'Ditolak Vendor'],
+                                    'completed' => ['bg' => 'bg-emerald-100 text-emerald-900 border-emerald-300', 'label' => 'CN Selesai'],
+                                    'rejected'  => ['bg' => 'bg-rose-100 text-rose-900 border-rose-300', 'label' => 'Ditolak'],
                                 ];
                                 $st = $statusMap[$r['status'] ?? 'pending'] ?? ['bg' => 'bg-slate-100 text-slate-700 border-slate-200', 'label' => ucfirst((string)$r['status'])];
                             ?>
                             <tr class="hover:bg-slate-50/80 transition">
-                                <td class="py-4 px-5">
-                                    <div class="font-mono font-extrabold text-rose-700"><?= esc($r['return_number']) ?></div>
-                                    <a href="<?= base_url('admin/orders/' . $r['order_id']) ?>" class="font-mono text-[11px] font-bold text-purple-700 hover:underline block mt-0.5">
-                                        PO: <?= esc($r['po_number'] ?? $r['order_number']) ?>
+                                <td class="py-3 px-3.5 align-top">
+                                    <div class="font-mono font-extrabold text-rose-700 whitespace-nowrap"><?= esc($r['return_number']) ?></div>
+                                    <a href="<?= base_url('admin/orders/' . $r['order_id']) ?>" class="font-mono text-[10px] font-bold text-purple-700 hover:underline block mt-0.5 whitespace-nowrap">
+                                        <?= esc($r['po_number'] ?? $r['order_number']) ?>
                                     </a>
-                                    <span class="text-[10px] text-slate-400"><?= !empty($r['created_at']) ? date('d M Y, H:i', strtotime($r['created_at'])) : '-' ?></span>
+                                    <span class="text-[10px] text-slate-400"><?= !empty($r['created_at']) ? date('d M y', strtotime($r['created_at'])) : '-' ?></span>
                                 </td>
-                                <td class="py-4 px-5">
-                                    <div class="font-bold text-slate-900"><?= esc($r['buyer_name'] ?? 'Buyer') ?></div>
-                                    <div class="text-[11px] text-slate-500 mt-0.5">Vendor: <strong class="text-slate-700"><?= esc($r['vendor_name'] ?? 'Vendor') ?></strong></div>
-                                </td>
-                                <td class="py-4 px-5 max-w-xs">
-                                    <div class="flex flex-wrap items-center gap-1.5 mb-1">
-                                        <span class="px-2 py-0.5 rounded-full text-[9px] font-extrabold <?= ($r['return_type'] ?? 'partial') === 'partial' ? 'bg-amber-100 text-amber-900' : 'bg-rose-100 text-rose-900' ?>">
-                                            <?= ($r['return_type'] ?? 'partial') === 'partial' ? 'RETUR SEBAGIAN' : 'RETUR PENUH' ?>
-                                        </span>
-                                        <?php if (!empty($r['credit_note_number'])): ?>
-                                            <span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-mono text-[9px] font-bold"><?= esc($r['credit_note_number']) ?></span>
-                                        <?php endif; ?>
+                                <td class="py-3 px-3.5 align-top">
+                                    <div class="font-bold text-slate-900 leading-snug">
+                                        <?= esc($r['buyer_name'] ?? 'Buyer') ?> <span class="text-slate-400 font-normal">&rarr;</span> <span class="text-slate-700 font-semibold"><?= esc($r['vendor_name'] ?? 'Vendor') ?></span>
                                     </div>
-                                    <div class="font-semibold text-slate-800 line-clamp-2"><?= esc($r['item_description'] ?: 'Seluruh item PO') ?></div>
-                                    <div class="text-[10px] text-slate-500 italic line-clamp-1 mt-0.5">"<?= esc($r['damage_description']) ?>"</div>
+                                    <div class="flex flex-wrap items-center gap-1 mt-1">
+                                        <span class="px-1.5 py-0.2 rounded-full text-[9px] font-extrabold <?= ($r['return_type'] ?? 'partial') === 'partial' ? 'bg-amber-100 text-amber-900' : 'bg-rose-100 text-rose-900' ?>">
+                                            <?= ($r['return_type'] ?? 'partial') === 'partial' ? 'SEBAGIAN' : 'PENUH' ?>
+                                        </span>
+                                        <span class="text-[11px] font-medium text-slate-700 line-clamp-1"><?= esc($r['item_description'] ?: 'Seluruh item PO') ?></span>
+                                    </div>
                                 </td>
-                                <td class="py-4 px-5 text-right font-mono">
+                                <td class="py-3 px-3.5 align-top text-right font-mono">
                                     <div class="font-black text-slate-900"><?= format_rupiah((float)($r['returned_total'] ?? 0)) ?></div>
-                                    <div class="text-[10px] text-slate-500">DPP: <?= format_rupiah((float)($r['returned_dpp'] ?? 0)) ?></div>
+                                    <div class="text-[10px] text-slate-400">DPP <?= format_rupiah((float)($r['returned_dpp'] ?? 0)) ?></div>
                                 </td>
-                                <td class="py-4 px-5 text-center space-y-1">
-                                    <span class="inline-flex px-2.5 py-0.5 rounded-full border text-[10px] font-bold <?= $st['bg'] ?>">
+                                <td class="py-3 px-3.5 align-top text-center space-y-1">
+                                    <span class="inline-flex px-2 py-0.5 rounded-full border text-[10px] font-bold <?= $st['bg'] ?>">
                                         <?= esc($st['label']) ?>
                                     </span>
-                                    <div class="text-[10px] text-slate-500 font-semibold">
-                                        <?= ($r['resolution_requested'] ?? '') === 'replacement' ? '🔄 Ganti Barang' : '💰 Credit Note' ?>
+                                    <div class="text-[10px] text-slate-500">
+                                        <?= ($r['resolution_requested'] ?? '') === 'replacement' ? 'Ganti Barang' : 'Credit Note' ?>
                                     </div>
                                 </td>
-                                <td class="py-4 px-5 text-center">
-                                    <a href="<?= base_url('admin/orders/' . $r['order_id']) ?>" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-purple-50 hover:bg-purple-100 text-purple-800 font-bold text-[11px] border border-purple-200 transition">
-                                        <span class="material-symbols-outlined text-[15px]">visibility</span>
-                                        <span>Rincian PO</span>
+                                <td class="py-3 px-3.5 align-top text-center">
+                                    <a href="<?= base_url('admin/orders/' . $r['order_id']) ?>" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-purple-50 hover:bg-purple-100 text-purple-800 font-bold text-[11px] border border-purple-200 transition">
+                                        <span>Detail</span>
                                     </a>
                                 </td>
                             </tr>

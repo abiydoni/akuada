@@ -47,19 +47,15 @@ $catBadges = [
     <!-- Master COA Table -->
     <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
         <div class="akuada-table-scroll">
-            <table class="w-full min-w-[1140px] text-left border-collapse text-xs">
+            <table class="w-full text-left border-collapse text-xs">
                 <thead>
                     <tr class="bg-slate-900 text-white uppercase text-[10px] tracking-wider font-bold">
-                        <th class="py-3.5 px-4">Kode COA</th>
-                        <th class="py-3.5 px-4">Nama Akun Perkiraan</th>
-                        <th class="py-3.5 px-3">Kategori & Kelompok</th>
-                        <th class="py-3.5 px-3 text-center">Saldo Normal</th>
-                        <th class="py-3.5 px-3 text-center">Pos Laporan</th>
-                        <th class="py-3.5 px-4 text-right">Saldo Awal</th>
-                        <th class="py-3.5 px-4 text-right">Mutasi Debit</th>
-                        <th class="py-3.5 px-4 text-right">Mutasi Kredit</th>
-                        <th class="py-3.5 px-4 text-right">Saldo Akhir</th>
-                        <th class="py-3.5 px-3 text-center">Aksi</th>
+                        <th class="py-3 px-3.5">Akun COA</th>
+                        <th class="py-3 px-3">Kategori &amp; Pos</th>
+                        <th class="py-3 px-3 text-right">Saldo Awal</th>
+                        <th class="py-3 px-3 text-right">Mutasi D / K</th>
+                        <th class="py-3 px-3.5 text-right">Saldo Akhir</th>
+                        <th class="py-3 px-2.5 text-center w-20">Aksi</th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-slate-100">
@@ -67,57 +63,49 @@ $catBadges = [
                         $badge = $catBadges[$acc['account_category']] ?? $catBadges['ASSET'];
                     ?>
                         <tr class="hover:bg-purple-50/30 transition">
-                            <td class="py-3 px-4 font-mono font-black text-purple-800 text-sm whitespace-nowrap">
-                                <a href="<?= base_url('admin/accounting/ledger?coa_id=' . $acc['id']) ?>" class="hover:underline flex items-center gap-1" title="Lihat Buku Besar Akun Ini">
-                                    <span><?= esc($acc['account_code']) ?></span>
+                            <td class="py-2.5 px-3.5 align-top">
+                                <a href="<?= base_url('admin/accounting/ledger?coa_id=' . $acc['id']) ?>" class="hover:underline inline-flex items-center gap-1.5" title="Lihat Buku Besar Akun Ini">
+                                    <span class="font-mono font-black text-purple-800 whitespace-nowrap"><?= esc($acc['account_code']) ?></span>
+                                    <span class="font-bold text-slate-900"><?= esc($acc['account_name']) ?></span>
                                     <?php if ($acc['is_cash_bank']): ?>
-                                        <span class="material-symbols-outlined text-[14px] text-blue-600" title="Akun Kas & Bank">account_balance</span>
+                                        <span class="material-symbols-outlined text-[13px] text-blue-600" title="Akun Kas & Bank">account_balance</span>
                                     <?php endif; ?>
                                 </a>
-                            </td>
-                            <td class="py-3 px-4">
-                                <div class="font-bold text-slate-900"><?= esc($acc['account_name']) ?></div>
                                 <?php if (!empty($acc['bank_account_number'])): ?>
-                                    <div class="text-[10px] font-mono text-blue-600 font-semibold">No. Rek: <?= esc($acc['bank_account_number']) ?></div>
-                                <?php elseif (!empty($acc['description'])): ?>
-                                    <div class="text-[10px] text-slate-400 line-clamp-1"><?= esc($acc['description']) ?></div>
+                                    <div class="text-[10px] font-mono text-blue-600 font-semibold">Rek: <?= esc($acc['bank_account_number']) ?></div>
                                 <?php endif; ?>
                             </td>
-                            <td class="py-3 px-3">
-                                <span class="inline-block px-2 py-0.5 rounded border text-[10px] font-bold <?= $badge['cls'] ?>">
-                                    <?= $badge['label'] ?>
-                                </span>
-                                <div class="text-[10px] text-slate-500 mt-0.5 font-medium"><?= esc($acc['account_group']) ?></div>
+                            <td class="py-2.5 px-3 align-top">
+                                <div class="flex flex-wrap items-center gap-1">
+                                    <span class="inline-block px-1.5 py-0.2 rounded border text-[10px] font-bold <?= $badge['cls'] ?>">
+                                        <?= $badge['label'] ?>
+                                    </span>
+                                    <span class="px-1.5 py-0.2 rounded font-mono text-[9px] font-bold <?= $acc['normal_balance'] === 'DEBIT' ? 'bg-indigo-50 text-indigo-700' : 'bg-pink-50 text-pink-700' ?>">
+                                        <?= $acc['normal_balance'] === 'DEBIT' ? 'D' : 'K' ?>
+                                    </span>
+                                    <span class="px-1.5 py-0.2 rounded text-[9px] font-bold <?= $acc['report_position'] === 'NERACA' ? 'bg-slate-100 text-slate-700' : 'bg-amber-50 text-amber-800' ?>">
+                                        <?= $acc['report_position'] === 'NERACA' ? 'Neraca' : 'L/R' ?>
+                                    </span>
+                                </div>
+                                <div class="text-[10px] text-slate-400 mt-0.5 truncate max-w-[160px]"><?= esc($acc['account_group']) ?></div>
                             </td>
-                            <td class="py-3 px-3 text-center">
-                                <span class="px-2 py-0.5 rounded font-mono text-[10px] font-bold <?= $acc['normal_balance'] === 'DEBIT' ? 'bg-indigo-50 text-indigo-700' : 'bg-pink-50 text-pink-700' ?>">
-                                    <?= esc($acc['normal_balance']) ?>
-                                </span>
-                            </td>
-                            <td class="py-3 px-3 text-center">
-                                <span class="px-2 py-0.5 rounded text-[10px] font-bold <?= $acc['report_position'] === 'NERACA' ? 'bg-slate-100 text-slate-800' : 'bg-amber-50 text-amber-800' ?>">
-                                    <?= $acc['report_position'] === 'NERACA' ? 'NERACA' : 'LABA RUGI' ?>
-                                </span>
-                            </td>
-                            <td class="py-3 px-4 text-right font-mono text-slate-600 whitespace-nowrap">
+                            <td class="py-2.5 px-3 align-top text-right font-mono text-slate-600 whitespace-nowrap">
                                 <?= format_rupiah($acc['opening_balance']) ?>
                             </td>
-                            <td class="py-3 px-4 text-right font-mono text-indigo-700 whitespace-nowrap">
-                                <?= $acc['mutation_debit'] > 0 ? format_rupiah($acc['mutation_debit']) : '-' ?>
+                            <td class="py-2.5 px-3 align-top text-right font-mono whitespace-nowrap">
+                                <div class="text-[11px] text-indigo-700">D: <?= $acc['mutation_debit'] > 0 ? format_rupiah($acc['mutation_debit']) : '-' ?></div>
+                                <div class="text-[11px] text-pink-700">K: <?= $acc['mutation_credit'] > 0 ? format_rupiah($acc['mutation_credit']) : '-' ?></div>
                             </td>
-                            <td class="py-3 px-4 text-right font-mono text-pink-700 whitespace-nowrap">
-                                <?= $acc['mutation_credit'] > 0 ? format_rupiah($acc['mutation_credit']) : '-' ?>
-                            </td>
-                            <td class="py-3 px-4 text-right font-mono font-extrabold text-slate-900 whitespace-nowrap">
+                            <td class="py-2.5 px-3.5 align-top text-right font-mono font-extrabold text-slate-900 whitespace-nowrap">
                                 <?= format_rupiah($acc['ending_balance']) ?>
                             </td>
-                            <td class="py-3 px-3 text-center whitespace-nowrap">
+                            <td class="py-2.5 px-2.5 align-top text-center whitespace-nowrap">
                                 <div class="inline-flex items-center gap-1">
-                                    <a href="<?= base_url('admin/accounting/ledger?coa_id=' . $acc['id']) ?>" class="p-1.5 rounded-lg bg-slate-100 hover:bg-purple-100 text-slate-700 hover:text-purple-700 transition" title="Buka Buku Besar">
-                                        <span class="material-symbols-outlined text-[16px]">menu_book</span>
+                                    <a href="<?= base_url('admin/accounting/ledger?coa_id=' . $acc['id']) ?>" class="p-1 rounded-lg bg-slate-100 hover:bg-purple-100 text-slate-700 hover:text-purple-700 transition" title="Buka Buku Besar">
+                                        <span class="material-symbols-outlined text-[15px]">menu_book</span>
                                     </a>
-                                    <button type="button" onclick='openEditCoaModal(<?= json_encode($acc, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP) ?>)' class="p-1.5 rounded-lg bg-slate-100 hover:bg-blue-100 text-slate-700 hover:text-blue-700 transition" title="Edit Akun COA">
-                                        <span class="material-symbols-outlined text-[16px]">edit</span>
+                                    <button type="button" onclick='openEditCoaModal(<?= json_encode($acc, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP) ?>)' class="p-1 rounded-lg bg-slate-100 hover:bg-blue-100 text-slate-700 hover:text-blue-700 transition" title="Edit Akun COA">
+                                        <span class="material-symbols-outlined text-[15px]">edit</span>
                                     </button>
                                 </div>
                             </td>

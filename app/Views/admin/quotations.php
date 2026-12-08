@@ -76,21 +76,20 @@
     <!-- Table Card -->
     <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
         <div class="akuada-table-scroll">
-            <table class="w-full min-w-[980px] text-left text-xs border-collapse">
+            <table class="w-full text-left text-xs border-collapse">
                 <thead>
                     <tr class="bg-slate-50 border-b border-slate-200 text-[10px] uppercase tracking-wider font-extrabold text-slate-500">
-                        <th class="px-4 py-3.5">No. Quotation &amp; Masa Berlaku</th>
-                        <th class="px-4 py-3.5">Corporate Buyer</th>
-                        <th class="px-4 py-3.5">Mitra Vendor</th>
-                        <th class="px-4 py-3.5 text-right">Nilai Penawaran</th>
-                        <th class="px-4 py-3.5">Status Live Katalog</th>
-                        <th class="px-4 py-3.5 text-right">Aksi</th>
+                        <th class="px-3.5 py-3">Quotation &amp; Berlaku</th>
+                        <th class="px-3.5 py-3">Buyer &amp; Vendor</th>
+                        <th class="px-3.5 py-3 text-right">Nilai</th>
+                        <th class="px-3.5 py-3">Status</th>
+                        <th class="px-3.5 py-3 text-right w-28">Aksi</th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-slate-100">
                     <?php if (empty($quotations)): ?>
                         <tr>
-                            <td colspan="6" class="px-6 py-12 text-center text-slate-400">
+                            <td colspan="5" class="px-6 py-12 text-center text-slate-400">
                                 <span class="material-symbols-outlined text-4xl block mb-1 text-slate-300">request_quote</span>
                                 Belum ada Surat Penawaran (Quotation) yang tercatat.
                             </td>
@@ -101,33 +100,29 @@
                                 $eff  = $q['effective_status'];
                                 $live = $q['live'];
                                 $badgeMap = [
-                                    'active'        => ['bg' => 'bg-emerald-100 text-emerald-800 border-emerald-200', 'label' => 'Aktif · Harga Sesuai'],
+                                    'active'        => ['bg' => 'bg-emerald-100 text-emerald-800 border-emerald-200', 'label' => 'Aktif'],
                                     'price_changed' => ['bg' => 'bg-amber-100 text-amber-900 border-amber-300', 'label' => 'Harga Berubah'],
-                                    'unavailable'   => ['bg' => 'bg-rose-100 text-rose-800 border-rose-200', 'label' => 'Stok / Item Berubah'],
+                                    'unavailable'   => ['bg' => 'bg-rose-100 text-rose-800 border-rose-200', 'label' => 'Stok Berubah'],
                                     'expired'       => ['bg' => 'bg-slate-200 text-slate-700 border-slate-300', 'label' => 'Kadaluarsa'],
-                                    'converted'     => ['bg' => 'bg-blue-100 text-blue-800 border-blue-200', 'label' => 'Sudah Jadi PO'],
-                                    'superseded'    => ['bg' => 'bg-slate-100 text-slate-600 border-slate-200', 'label' => 'Sudah Direvisi'],
+                                    'converted'     => ['bg' => 'bg-blue-100 text-blue-800 border-blue-200', 'label' => 'Jadi PO'],
+                                    'superseded'    => ['bg' => 'bg-slate-100 text-slate-600 border-slate-200', 'label' => 'Direvisi'],
                                 ];
                                 $badge = $badgeMap[$eff] ?? $badgeMap['active'];
                             ?>
                             <tr class="hover:bg-slate-50/70">
-                                <td class="px-4 py-3.5 align-top">
-                                    <a href="<?= base_url('quotations/view/' . $q['id']) ?>" target="_blank" class="font-mono font-black text-purple-800 hover:underline block">
+                                <td class="px-3.5 py-3 align-top">
+                                    <a href="<?= base_url('quotations/view/' . $q['id']) ?>" target="_blank" class="font-mono font-black text-purple-800 hover:underline block whitespace-nowrap">
                                         <?= esc($q['quotation_number']) ?>
                                     </a>
-                                    <span class="text-[10px] text-slate-500 block mt-0.5">
-                                        <?= date('d M Y', strtotime($q['quotation_date'])) ?> &rarr; s/d <?= date('d M Y', strtotime($q['valid_until'])) ?>
+                                    <span class="text-[10px] text-slate-500 block mt-0.5 whitespace-nowrap">
+                                        s/d <?= date('d M y', strtotime($q['valid_until'])) ?> &middot; <?= (int)$q['item_count'] ?> item
                                     </span>
-                                    <span class="text-[10px] text-slate-400"><?= (int)$q['item_count'] ?> item</span>
                                 </td>
-                                <td class="px-4 py-3.5 align-top">
-                                    <strong class="text-slate-900 block"><?= esc($q['buyer_company_name']) ?></strong>
-                                    <span class="text-[11px] text-slate-500"><?= esc($q['buyer_pic_name'] ?: '-') ?></span>
+                                <td class="px-3.5 py-3 align-top">
+                                    <strong class="text-slate-900 block leading-snug"><?= esc($q['buyer_company_name']) ?></strong>
+                                    <span class="text-[10px] text-slate-500">Vendor: <?= esc($q['vendor_real_name']) ?></span>
                                 </td>
-                                <td class="px-4 py-3.5 align-top">
-                                    <span class="font-semibold text-slate-800"><?= esc($q['vendor_real_name']) ?></span>
-                                </td>
-                                <td class="px-4 py-3.5 align-top text-right font-mono">
+                                <td class="px-3.5 py-3 align-top text-right font-mono">
                                     <strong class="text-slate-900 block"><?= format_rupiah($q['grand_total']) ?></strong>
                                     <?php if ($eff === 'price_changed'): ?>
                                         <?php $diff = (float)$live['grand_total_diff']; ?>
@@ -136,21 +131,21 @@
                                         </span>
                                     <?php endif; ?>
                                 </td>
-                                <td class="px-4 py-3.5 align-top">
-                                    <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-extrabold border <?= $badge['bg'] ?>">
+                                <td class="px-3.5 py-3 align-top">
+                                    <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-extrabold border <?= $badge['bg'] ?>">
                                         <?= $badge['label'] ?>
                                     </span>
                                     <?php if (!empty($q['converted_order'])): ?>
-                                        <a href="<?= base_url('admin/orders/' . $q['converted_order']['id']) ?>" class="block text-[10px] font-mono font-bold text-blue-700 hover:underline mt-1">
-                                            &rarr; <?= esc($q['converted_order']['po_number']) ?>
+                                        <a href="<?= base_url('admin/orders/' . $q['converted_order']['id']) ?>" class="block text-[10px] font-mono font-bold text-blue-700 hover:underline mt-0.5 whitespace-nowrap">
+                                            <?= esc($q['converted_order']['po_number']) ?>
                                         </a>
                                     <?php endif; ?>
                                 </td>
-                                <td class="px-4 py-3.5 align-top text-right">
-                                    <div class="inline-flex items-center justify-end gap-1.5">
+                                <td class="px-3.5 py-3 align-top text-right">
+                                    <div class="inline-flex items-center justify-end gap-1">
                                         <a href="<?= base_url('quotations/view/' . $q['id']) ?>" target="_blank"
-                                           class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-purple-50 hover:bg-purple-100 text-purple-800 border border-purple-200 font-bold text-[11px] transition">
-                                            <span class="material-symbols-outlined text-[14px]">print</span>
+                                           class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-purple-50 hover:bg-purple-100 text-purple-800 border border-purple-200 font-bold text-[11px] transition">
+                                            <span class="material-symbols-outlined text-[13px]">print</span>
                                             <span>PDF</span>
                                         </a>
                                         <?php if ($eff !== 'converted'): ?>
@@ -158,8 +153,8 @@
                                                   onsubmit="return confirm('Hapus Surat Penawaran <?= esc($q['quotation_number']) ?> dari riwayat?');">
                                                 <?= csrf_field() ?>
                                                 <button type="submit" title="Hapus Penawaran"
-                                                        class="inline-flex items-center justify-center p-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 transition cursor-pointer">
-                                                    <span class="material-symbols-outlined text-[15px]">delete</span>
+                                                        class="inline-flex items-center justify-center p-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 transition cursor-pointer">
+                                                    <span class="material-symbols-outlined text-[14px]">delete</span>
                                                 </button>
                                             </form>
                                         <?php endif; ?>

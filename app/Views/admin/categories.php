@@ -30,21 +30,19 @@
         </div>
 
         <div class="akuada-table-scroll">
-            <table class="w-full min-w-[920px] text-xs text-left border-collapse">
-                <thead class="bg-slate-50/90 border-b border-slate-200 text-slate-600 font-semibold uppercase text-[11px] tracking-wider">
+            <table class="w-full text-xs text-left border-collapse">
+                <thead class="bg-slate-50/90 border-b border-slate-200 text-slate-600 font-semibold uppercase text-[10px] tracking-wider">
                     <tr>
-                        <th class="px-4 py-3.5 text-center w-16">Urutan</th>
-                        <th class="px-4 py-3.5 w-60">Ikon & Nama Kategori</th>
-                        <th class="px-4 py-3.5 w-44 font-mono">Slug URL</th>
-                        <th class="px-4 py-3.5">Deskripsi Lengkap</th>
-                        <th class="px-4 py-3.5 text-center w-32">Jumlah Produk</th>
-                        <th class="px-4 py-3.5 text-center w-28">Aksi</th>
+                        <th class="px-3.5 py-3">Kategori &amp; Slug</th>
+                        <th class="px-3.5 py-3">Deskripsi</th>
+                        <th class="px-3.5 py-3 text-center w-24">Produk</th>
+                        <th class="px-3.5 py-3 text-center w-24">Aksi</th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-slate-100 bg-white">
                     <?php if (empty($categories)): ?>
                         <tr>
-                            <td colspan="6" class="px-6 py-12 text-center">
+                            <td colspan="4" class="px-6 py-12 text-center">
                                 <div class="flex flex-col items-center justify-center text-slate-400">
                                     <span class="material-symbols-outlined text-4xl mb-2 text-slate-300">category</span>
                                     <p class="font-semibold text-slate-600">Belum ada kategori pengadaan</p>
@@ -56,52 +54,44 @@
 
                     <?php foreach ($categories as $cat): ?>
                         <tr class="hover:bg-slate-50/80 transition-colors">
-                            <!-- Sort Order -->
-                            <td class="px-4 py-3.5 align-top text-center font-bold text-slate-400 font-mono text-xs">
-                                <?= $cat['sort_order'] ?>
-                            </td>
-
-                            <!-- Category Name & Icon (Full text, no cut-off) -->
-                            <td class="px-4 py-3.5 align-top">
-                                <div class="flex items-start gap-3">
-                                    <div class="w-9 h-9 rounded-xl bg-purple-100 text-purple-700 flex items-center justify-center font-bold shadow-sm flex-shrink-0 mt-0.5">
-                                        <span class="material-symbols-outlined text-[20px]"><?= esc($cat['icon'] ?: 'category') ?></span>
+                            <!-- Category Name, Order, Icon & Slug -->
+                            <td class="px-3.5 py-3 align-top">
+                                <div class="flex items-start gap-2.5">
+                                    <div class="w-8 h-8 rounded-xl bg-purple-100 text-purple-700 flex items-center justify-center font-bold shadow-xs flex-shrink-0 mt-0.5">
+                                        <span class="material-symbols-outlined text-[18px]"><?= esc($cat['icon'] ?: 'category') ?></span>
                                     </div>
-                                    <div class="space-y-0.5">
-                                        <div class="font-bold text-slate-900 leading-snug break-words"><?= esc($cat['name']) ?></div>
-                                        <div class="text-[10px] text-slate-400 font-mono">icon: <?= esc($cat['icon'] ?: 'category') ?></div>
+                                    <div class="space-y-0.5 min-w-0">
+                                        <div class="font-bold text-slate-900 leading-snug">
+                                            <span class="text-[10px] font-mono text-slate-400 mr-1">#<?= $cat['sort_order'] ?></span><?= esc($cat['name']) ?>
+                                        </div>
+                                        <div class="text-[10px] text-purple-700 font-mono truncate"><?= esc($cat['slug']) ?></div>
                                     </div>
                                 </div>
                             </td>
 
-                            <!-- Slug -->
-                            <td class="px-4 py-3.5 align-top font-mono text-purple-700 font-semibold break-all">
-                                <?= esc($cat['slug']) ?>
-                            </td>
-
-                            <!-- Description (Full text, no truncate) -->
-                            <td class="px-4 py-3.5 align-top text-slate-600 leading-relaxed break-words">
-                                <?= esc($cat['description'] ?? '-') ?>
+                            <!-- Description -->
+                            <td class="px-3.5 py-3 align-top text-slate-600 leading-snug">
+                                <div class="line-clamp-2" title="<?= esc($cat['description'] ?? '-') ?>"><?= esc($cat['description'] ?? '-') ?></div>
                             </td>
 
                             <!-- Product Count -->
-                            <td class="px-4 py-3.5 align-top text-center">
-                                <span class="px-2.5 py-1 rounded-full font-bold text-[10px] <?= ($cat['product_count'] > 0) ? 'bg-purple-100 text-purple-800' : 'bg-slate-100 text-slate-500' ?> inline-block">
-                                    <?= $cat['product_count'] ?? 0 ?> Produk
+                            <td class="px-3.5 py-3 align-top text-center">
+                                <span class="px-2 py-0.5 rounded-full font-bold text-[10px] <?= ($cat['product_count'] > 0) ? 'bg-purple-100 text-purple-800' : 'bg-slate-100 text-slate-500' ?> inline-block">
+                                    <?= $cat['product_count'] ?? 0 ?> Item
                                 </span>
                             </td>
 
                             <!-- Action -->
-                            <td class="px-4 py-3.5 align-top text-center">
-                                <div class="inline-flex items-center gap-1.5">
+                            <td class="px-3.5 py-3 align-top text-center">
+                                <div class="inline-flex items-center gap-1">
                                     <button onclick="editCategory(<?= htmlspecialchars(json_encode($cat), ENT_QUOTES, 'UTF-8') ?>)" 
                                             class="p-1.5 hover:bg-purple-50 text-purple-600 rounded-lg transition border border-purple-200" title="Edit Kategori">
-                                        <span class="material-symbols-outlined text-[17px]">edit</span>
+                                        <span class="material-symbols-outlined text-[16px]">edit</span>
                                     </button>
                                     <a href="<?= base_url('admin/categories/delete/' . $cat['id']) ?>" 
                                        data-confirm="Apakah Anda yakin ingin menghapus kategori <?= esc($cat['name']) ?>?" 
                                        class="p-1.5 hover:bg-rose-50 text-rose-600 rounded-lg transition border border-rose-200" title="Hapus Kategori">
-                                        <span class="material-symbols-outlined text-[17px]">delete</span>
+                                        <span class="material-symbols-outlined text-[16px]">delete</span>
                                     </a>
                                 </div>
                             </td>

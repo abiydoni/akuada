@@ -225,23 +225,20 @@
         </div>
 
         <div class="akuada-table-scroll">
-            <table class="w-full min-w-[1140px] text-xs text-left border-collapse">
+            <table class="w-full text-xs text-left border-collapse">
                 <thead class="bg-slate-50 text-slate-600 font-bold uppercase text-[10px] tracking-wider border-b border-slate-200">
                     <tr>
-                        <th class="px-3 py-3.5 w-8 text-center">#</th>
-                        <th class="px-3 py-3.5">No. PO &amp; Pihak</th>
-                        <th class="px-3 py-3.5 text-right">DPP &amp; Total Buyer</th>
-                        <th class="px-3 py-3.5 text-right">Hak Vendor</th>
-                        <th class="px-3 py-3.5 text-right">Fee Platform</th>
-                        <th class="px-3 py-3.5 text-right">Cashback Buyer</th>
-                        <th class="px-3 py-3.5 text-right">Laba Bersih AkuAda</th>
-                        <th class="px-3 py-3.5 text-center">Bayar</th>
+                        <th class="px-3 py-3">No. PO &amp; Pihak</th>
+                        <th class="px-3 py-3 text-right">DPP &amp; Vendor</th>
+                        <th class="px-3 py-3 text-right">Fee &amp; Cashback</th>
+                        <th class="px-3 py-3 text-right">Laba Bersih</th>
+                        <th class="px-3 py-3 text-center">Bayar</th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-slate-100 bg-white">
                     <?php if (empty($orders)): ?>
                         <tr>
-                            <td colspan="8" class="px-6 py-12 text-center text-slate-400">
+                            <td colspan="5" class="px-6 py-12 text-center text-slate-400">
                                 Tidak ada transaksi yang cocok dengan filter saat ini.
                             </td>
                         </tr>
@@ -264,64 +261,38 @@
                                 $moCbAwarded = !empty($mo['is_cashback_awarded']);
                             ?>
                             <tr class="hover:bg-slate-50/80 transition-colors">
-                                <td class="px-3 py-3.5 align-top text-center font-mono text-slate-400 font-bold"><?= $idx + 1 ?></td>
-                                <td class="px-3 py-3.5 align-top">
-                                    <a href="<?= base_url('admin/orders/' . $mo['id']) ?>" class="font-mono font-bold text-purple-700 hover:text-purple-900 hover:underline block text-xs">
+                                <td class="px-3 py-3 align-top">
+                                    <a href="<?= base_url('admin/orders/' . $mo['id']) ?>" class="font-mono font-bold text-purple-700 hover:text-purple-900 hover:underline block text-xs whitespace-nowrap">
                                         <?= esc($mo['po_number'] ?? $mo['order_number']) ?>
                                     </a>
                                     <div class="font-bold text-slate-900 text-[11px] mt-0.5 leading-snug"><?= esc($mo['buyer_name'] ?? '-') ?></div>
-                                    <div class="text-[10px] text-slate-500 flex items-center gap-1">
-                                        <span class="material-symbols-outlined text-[12px] text-slate-400">store</span>
-                                        <span><?= esc($mo['vendor_name'] ?? '-') ?></span>
-                                    </div>
-                                    <span class="text-[10px] text-slate-400 font-mono block mt-0.5"><?= date('d/m/Y H:i', strtotime($mo['created_at'])) ?></span>
-                                </td>
-                                <td class="px-3 py-3.5 align-top text-right font-mono">
-                                    <div class="font-black text-slate-900">DPP: <?= format_rupiah($moSub) ?></div>
-                                    <div class="text-[10px] text-blue-600">+ PPN: <?= format_rupiah($moPpn) ?></div>
-                                    <?php if ($moShip > 0): ?>
-                                        <div class="text-[10px] text-slate-500">+ Ongkir: <?= format_rupiah($moShip) ?></div>
-                                    <?php endif; ?>
-                                    <div class="text-[10px] text-slate-700 font-bold border-t border-slate-100 pt-0.5 mt-0.5">Buyer: <?= format_rupiah($moGmv) ?></div>
-                                </td>
-                                <td class="px-3 py-3.5 align-top text-right font-mono">
-                                    <div class="font-bold text-indigo-800"><?= format_rupiah($moVNet) ?></div>
-                                    <div class="text-[10px] text-slate-400">DPP &minus; Fee</div>
-                                    <?php if ($moShip > 0): ?>
-                                        <div class="text-[10px] text-indigo-600 font-semibold">+ Ongkir: <?= format_rupiah($moShip) ?></div>
-                                        <div class="text-[10px] text-indigo-900 font-bold border-t border-slate-100 pt-0.5 mt-0.5">Total: <?= format_rupiah($moVNet + $moShip) ?></div>
-                                    <?php endif; ?>
-                                </td>
-                                <td class="px-3 py-3.5 align-top text-right font-mono">
-                                    <div class="font-bold text-emerald-700">+ <?= format_rupiah($moFee) ?></div>
-                                    <div class="text-[10px] text-emerald-600 font-semibold"><?= number_format($moFeePct, 2, ',', '.') ?>% <?= esc($basisShort) ?></div>
-                                </td>
-                                <td class="px-3 py-3.5 align-top text-right font-mono">
-                                    <div class="font-bold text-rose-600">&minus; <?= format_rupiah($moCb) ?></div>
                                     <div class="text-[10px] text-slate-500">
-                                        <?= number_format($moCbPct, 2, ',', '.') ?>% DPP
-                                        &middot;
-                                        <span class="<?= $moCbAwarded ? 'text-emerald-600 font-bold' : 'text-amber-600 font-semibold' ?>">
-                                            <?= $moCbAwarded ? 'Cair' : 'Estimasi' ?>
-                                        </span>
+                                        <?= esc($mo['vendor_name'] ?? '-') ?> &middot; <span class="font-mono"><?= date('d/m/y', strtotime($mo['created_at'])) ?></span>
                                     </div>
                                 </td>
-                                <td class="px-3 py-3.5 align-top text-right font-mono">
-                                    <div class="inline-flex flex-col items-end">
-                                        <span class="px-2.5 py-0.5 rounded-lg font-black text-xs <?= $moNet >= 0 ? 'bg-emerald-50 text-emerald-800 border border-emerald-200' : 'bg-rose-50 text-rose-800 border border-rose-200' ?>">
-                                            <?= ($moNet < 0 ? '-' : '') . format_rupiah(abs($moNet)) ?>
-                                        </span>
-                                        <span class="text-[10px] text-slate-500 mt-0.5"><?= number_format($moNetDppPct, 2, ',', '.') ?>% DPP</span>
-                                    </div>
+                                <td class="px-3 py-3 align-top text-right font-mono">
+                                    <div class="font-black text-slate-900">DPP <?= format_rupiah($moSub) ?></div>
+                                    <div class="text-[10px] text-indigo-700 font-semibold">Vendor <?= format_rupiah($moVNet + $moShip) ?></div>
+                                    <div class="text-[10px] text-slate-400">Buyer <?= format_rupiah($moGmv) ?></div>
                                 </td>
-                                <td class="px-3 py-3.5 align-top text-center">
+                                <td class="px-3 py-3 align-top text-right font-mono">
+                                    <div class="font-bold text-emerald-700">+<?= format_rupiah($moFee) ?> <span class="text-[9px] font-normal">(<?= number_format($moFeePct, 1, ',', '.') ?>%)</span></div>
+                                    <div class="text-[10px] font-bold text-rose-600 mt-0.5">&minus;<?= format_rupiah($moCb) ?> <span class="text-[9px] font-normal text-slate-400">(<?= $moCbAwarded ? 'Cair' : 'Est' ?>)</span></div>
+                                </td>
+                                <td class="px-3 py-3 align-top text-right font-mono">
+                                    <span class="px-2 py-0.5 rounded-lg font-black text-xs inline-block <?= $moNet >= 0 ? 'bg-emerald-50 text-emerald-800 border border-emerald-200' : 'bg-rose-50 text-rose-800 border border-rose-200' ?>">
+                                        <?= ($moNet < 0 ? '-' : '') . format_rupiah(abs($moNet)) ?>
+                                    </span>
+                                    <div class="text-[10px] text-slate-400 mt-0.5"><?= number_format($moNetDppPct, 1, ',', '.') ?>% DPP</div>
+                                </td>
+                                <td class="px-3 py-3 align-top text-center">
                                     <div class="inline-flex flex-col items-center gap-1">
                                         <?php if ($moPaid): ?>
-                                            <span class="px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-bold border border-emerald-200">Lunas</span>
+                                            <span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-bold border border-emerald-200">Lunas</span>
                                         <?php else: ?>
-                                            <span class="px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[10px] font-bold border border-amber-200">Belum Lunas</span>
+                                            <span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[10px] font-bold border border-amber-200">Belum</span>
                                         <?php endif; ?>
-                                        <span class="text-[10px] text-slate-400"><?= badge_payment_method($mo['payment_method']) ?></span>
+                                        <?= badge_payment_method($mo['payment_method']) ?>
                                     </div>
                                 </td>
                             </tr>
@@ -331,36 +302,24 @@
                 <?php if (!empty($orders)): ?>
                     <tfoot class="bg-slate-900 text-white font-mono text-xs">
                         <tr>
-                            <td colspan="2" class="px-3 py-3.5 font-sans font-extrabold uppercase tracking-wider text-[11px]">
-                                Total Keseluruhan (<?= count($orders) ?> PO)
+                            <td class="px-3 py-3 font-sans font-extrabold uppercase tracking-wider text-[11px]">
+                                Total (<?= count($orders) ?> PO)
                             </td>
-                            <td class="px-3 py-3.5 text-right">
-                                <div class="font-bold">DPP: <?= format_rupiah($totalSubtotal) ?></div>
-                                <div class="text-[10px] text-slate-300">Buyer: <?= format_rupiah($totalGmv) ?></div>
+                            <td class="px-3 py-3 text-right">
+                                <div class="font-bold">DPP <?= format_rupiah($totalSubtotal) ?></div>
+                                <div class="text-[10px] text-indigo-300">Vendor <?= format_rupiah($totalVendorPayout + $totalShipping) ?></div>
                             </td>
-                            <td class="px-3 py-3.5 text-right">
-                                <div class="font-bold text-indigo-300"><?= format_rupiah($totalVendorPayout) ?></div>
-                                <?php if ($totalShipping > 0): ?>
-                                    <div class="text-[10px] text-indigo-200">+ Ongkir: <?= format_rupiah($totalShipping) ?></div>
-                                <?php else: ?>
-                                    <div class="text-[10px] text-slate-300">Hak Vendor</div>
-                                <?php endif; ?>
+                            <td class="px-3 py-3 text-right">
+                                <div class="font-bold text-emerald-300">+<?= format_rupiah($totalPlatformFee) ?></div>
+                                <div class="text-[10px] text-rose-300">&minus;<?= format_rupiah($totalBuyerCashback) ?></div>
                             </td>
-                            <td class="px-3 py-3.5 text-right">
-                                <div class="font-bold text-emerald-300">+ <?= format_rupiah($totalPlatformFee) ?></div>
-                                <div class="text-[10px] text-emerald-200/80"><?= number_format($effectiveFeePercent, 2, ',', '.') ?>% <?= esc($basisShort) ?></div>
-                            </td>
-                            <td class="px-3 py-3.5 text-right">
-                                <div class="font-bold text-rose-300">&minus; <?= format_rupiah($totalBuyerCashback) ?></div>
-                                <div class="text-[10px] text-rose-200/80"><?= number_format($effectiveCbPercent, 2, ',', '.') ?>% DPP</div>
-                            </td>
-                            <td class="px-3 py-3.5 text-right">
+                            <td class="px-3 py-3 text-right">
                                 <div class="font-black text-sm <?= $isNetPositive ? 'text-emerald-300' : 'text-rose-300' ?>">
                                     <?= ($netPlatformProfit < 0 ? '-' : '') . format_rupiah(abs($netPlatformProfit)) ?>
                                 </div>
-                                <div class="text-[10px] text-slate-300"><?= number_format($netMarginVsDpp, 2, ',', '.') ?>% DPP</div>
+                                <div class="text-[10px] text-slate-300"><?= number_format($netMarginVsDpp, 1, ',', '.') ?>% DPP</div>
                             </td>
-                            <td class="px-3 py-3.5 text-center font-sans text-[10px] text-slate-300">Net</td>
+                            <td class="px-3 py-3 text-center font-sans text-[10px] text-slate-300">Net</td>
                         </tr>
                     </tfoot>
                 <?php endif; ?>

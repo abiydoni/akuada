@@ -40,21 +40,20 @@
         </div>
 
         <div class="akuada-table-scroll">
-            <table class="w-full min-w-[1060px] text-xs text-left border-collapse">
-                <thead class="bg-slate-50/90 border-b border-slate-200 text-slate-600 font-semibold uppercase text-[11px] tracking-wider">
+            <table class="w-full text-xs text-left border-collapse">
+                <thead class="bg-slate-50/90 border-b border-slate-200 text-slate-600 font-semibold uppercase text-[10px] tracking-wider">
                     <tr>
-                        <th class="px-3 py-3.5 w-14 text-center">ID</th>
-                        <th class="px-4 py-3.5 min-w-[230px]">Perusahaan Pembeli & Legalitas</th>
-                        <th class="px-4 py-3.5 min-w-[190px]">Kontak PIC Procurement</th>
-                        <th class="px-4 py-3.5 text-right w-52">Status Kredit TOP &amp; Kuota</th>
-                        <th class="px-4 py-3.5 text-right w-48">Cashback & Persentase</th>
-                        <th class="px-4 py-3.5 text-center w-52">Aksi Manajemen</th>
+                        <th class="px-3.5 py-3">Buyer &amp; Legalitas</th>
+                        <th class="px-3.5 py-3">Kontak PIC</th>
+                        <th class="px-3.5 py-3 text-right">Kredit TOP</th>
+                        <th class="px-3.5 py-3 text-right">Cashback</th>
+                        <th class="px-3.5 py-3 text-center w-40">Aksi</th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-slate-100 bg-white">
                     <?php if (empty($buyers)): ?>
                         <tr>
-                            <td colspan="6" class="px-6 py-12 text-center">
+                            <td colspan="5" class="px-6 py-12 text-center">
                                 <div class="flex flex-col items-center justify-center text-slate-400">
                                     <span class="material-symbols-outlined text-4xl mb-2 text-slate-300">corporate_fare</span>
                                     <p class="font-semibold text-slate-600">Belum ada akun corporate buyer terdaftar</p>
@@ -74,102 +73,82 @@
                             $reqData = $hasPendingIncrease ? $creditRequests[$b['id']] : null;
                         ?>
                         <tr class="hover:bg-slate-50/80 transition-colors <?= $hasPendingIncrease ? 'bg-amber-50/30' : '' ?>">
-                            <!-- ID Buyer -->
-                            <td class="px-3 py-3.5 align-top text-center font-mono font-bold text-slate-700">
-                                <span class="px-2 py-1 rounded-lg bg-slate-100 text-slate-900 border border-slate-200 block text-xs">
-                                    #<?= esc($b['id']) ?>
-                                </span>
-                            </td>
-
                             <!-- Company & Legality -->
-                            <td class="px-4 py-3.5 align-top">
-                                <div class="flex items-start gap-3">
-                                    <div class="w-9 h-9 rounded-xl bg-pink-100 text-pink-700 font-black flex items-center justify-center text-sm shadow-sm flex-shrink-0 mt-0.5">
-                                        <?= strtoupper(substr($b['company_name'], 0, 1)) ?>
+                            <td class="px-3.5 py-3 align-top">
+                                <div class="space-y-1">
+                                    <div class="font-bold text-slate-900 leading-snug">
+                                        <span class="text-[10px] font-mono text-pink-700 mr-1">#<?= esc($b['id']) ?></span>
+                                        <?= esc($b['company_name']) ?>
                                     </div>
-                                    <div class="space-y-0.5">
-                                        <div class="font-bold text-slate-900 leading-snug break-words">
-                                            <?= esc($b['company_name']) ?>
-                                            <span class="ml-1 text-[10px] font-mono font-bold px-1.5 py-0.2 rounded bg-pink-50 text-pink-700 border border-pink-200">ID: <?= esc($b['id']) ?></span>
-                                        </div>
-                                        <div class="flex flex-wrap items-center gap-1.5 pt-0.5">
-                                            <span class="px-1.5 py-0.5 rounded bg-purple-50 text-purple-700 font-bold text-[10px] border border-purple-200 uppercase"><?= esc($b['legal_type']) ?></span>
-                                            <?php if ($b['is_verified']): ?>
-                                                <span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700 text-[10px] font-semibold">
-                                                    <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span> Terverifikasi
-                                                </span>
-                                            <?php else: ?>
-                                                <span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-amber-50 text-amber-700 text-[10px] font-semibold">
-                                                    <span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span> Belum Verif
-                                                </span>
-                                            <?php endif; ?>
-                                        </div>
-                                        <div class="text-[11px] text-slate-400 font-mono pt-0.5">
-                                            NPWP: <?= esc($b['npwp'] ?? '-') ?> | NIB: <?= esc($b['nib'] ?? '-') ?>
-                                        </div>
-
-                                        <?php
-                                            $docCount = (!empty($b['npwp_file']) ? 1 : 0)
-                                                + (!empty($b['nib_file']) ? 1 : 0)
-                                                + (!empty($b['deed_file']) ? 1 : 0)
-                                                + (!empty($b['id_card_file']) ? 1 : 0)
-                                                + (!empty($b['sppkp_file']) ? 1 : 0)
-                                                + (!empty($b['survey_pks_file']) ? 1 : 0);
-                                            $docsPayload = [
-                                                'company_name'           => $b['company_name'] ?? '-',
-                                                'is_verified'            => !empty($b['is_verified']),
-                                                'toggle_url'             => base_url('admin/buyers/toggle/' . $b['id']),
-                                                'npwp_file'              => $b['npwp_file'] ?? '',
-                                                'nib_file'               => $b['nib_file'] ?? '',
-                                                'deed_file'              => $b['deed_file'] ?? '',
-                                                'id_card_file'           => $b['id_card_file'] ?? '',
-                                                'sppkp_file'             => $b['sppkp_file'] ?? '',
-                                                'survey_pks_file'        => $b['survey_pks_file'] ?? '',
-                                                'sector'                 => $b['business_field'] ?? '-',
-                                                'city'                   => $b['city'] ?? '-',
-                                                'province'               => $b['province'] ?? '-',
-                                                'address'                => $b['address'] ?? '-',
-                                                'bank_name'              => $b['bank_name'] ?? '-',
-                                                'bank_account_number'    => $b['bank_account_number'] ?? '-',
-                                                'bank_account_holder'    => $b['bank_account_holder'] ?? '-',
-                                            ];
-                                        ?>
-                                        <div class="pt-1 flex flex-wrap items-center gap-1.5">
-                                            <button type="button" 
-                                                    onclick='openDocsModal(<?= json_encode($docsPayload, JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_UNICODE) ?>)'
-                                                    class="px-2 py-0.5 rounded-lg <?= $docCount > 0 ? 'bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200' : 'bg-slate-100 text-slate-500' ?> text-[10px] font-bold inline-flex items-center gap-1 transition cursor-pointer">
-                                                <span class="material-symbols-outlined text-[13px]">folder_open</span>
-                                                <span>Berkas Legalitas &amp; Survei (<?= $docCount ?>/6 Dok)</span>
-                                            </button>
-                                            <?php if ($b['is_verified']): ?>
-                                                <a href="<?= base_url('admin/buyers/contract/' . $b['id']) ?>"
-                                                   class="px-2.5 py-0.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-300 text-[10px] font-extrabold inline-flex items-center gap-1 transition shadow-2xs"
-                                                   title="Lihat Kontrak Kerjasama & Benefit Buyer">
-                                                    <span class="material-symbols-outlined text-[13px] text-emerald-600">gavel</span>
-                                                    <span>Kontrak & Benefit</span>
-                                                </a>
-                                            <?php endif; ?>
-                                        </div>
-
-                                        <?php if ($hasPendingIncrease): ?>
-                                            <div class="mt-1.5 p-2 rounded-xl bg-amber-100 border border-amber-300 text-amber-900">
-                                                <span class="font-extrabold text-[10px] uppercase block flex items-center gap-1">
-                                                    <span class="material-symbols-outlined text-[13px]">notification_important</span>
-                                                    Permintaan Kenaikan Plafon Baru:
-                                                </span>
-                                                <strong class="font-mono text-purple-950 block"><?= format_rupiah($reqData['requested_limit'] ?? 0) ?></strong>
-                                                <span class="text-[10px] text-slate-600 italic block mt-0.5">"<?= esc($reqData['notes'] ?? '-') ?>"</span>
-                                            </div>
+                                    <div class="flex flex-wrap items-center gap-1">
+                                        <span class="px-1.5 py-0.5 rounded bg-purple-50 text-purple-700 font-bold text-[10px] border border-purple-200 uppercase"><?= esc($b['legal_type']) ?></span>
+                                        <?php if ($b['is_verified']): ?>
+                                            <span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700 text-[10px] font-semibold">
+                                                <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span> Verif
+                                            </span>
+                                        <?php else: ?>
+                                            <span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-amber-50 text-amber-700 text-[10px] font-semibold">
+                                                <span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span> Pending
+                                            </span>
                                         <?php endif; ?>
                                     </div>
+
+                                    <?php
+                                        $docCount = (!empty($b['npwp_file']) ? 1 : 0)
+                                            + (!empty($b['nib_file']) ? 1 : 0)
+                                            + (!empty($b['deed_file']) ? 1 : 0)
+                                            + (!empty($b['id_card_file']) ? 1 : 0)
+                                            + (!empty($b['sppkp_file']) ? 1 : 0)
+                                            + (!empty($b['survey_pks_file']) ? 1 : 0);
+                                        $docsPayload = [
+                                            'company_name'           => $b['company_name'] ?? '-',
+                                            'is_verified'            => !empty($b['is_verified']),
+                                            'toggle_url'             => base_url('admin/buyers/toggle/' . $b['id']),
+                                            'npwp_file'              => $b['npwp_file'] ?? '',
+                                            'nib_file'               => $b['nib_file'] ?? '',
+                                            'deed_file'              => $b['deed_file'] ?? '',
+                                            'id_card_file'           => $b['id_card_file'] ?? '',
+                                            'sppkp_file'             => $b['sppkp_file'] ?? '',
+                                            'survey_pks_file'        => $b['survey_pks_file'] ?? '',
+                                            'sector'                 => $b['business_field'] ?? '-',
+                                            'city'                   => $b['city'] ?? '-',
+                                            'province'               => $b['province'] ?? '-',
+                                            'address'                => $b['address'] ?? '-',
+                                            'bank_name'              => $b['bank_name'] ?? '-',
+                                            'bank_account_number'    => $b['bank_account_number'] ?? '-',
+                                            'bank_account_holder'    => $b['bank_account_holder'] ?? '-',
+                                        ];
+                                    ?>
+                                    <div class="pt-0.5 flex flex-wrap items-center gap-1">
+                                        <button type="button" 
+                                                onclick='openDocsModal(<?= json_encode($docsPayload, JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_UNICODE) ?>)'
+                                                class="px-2 py-0.5 rounded-lg <?= $docCount > 0 ? 'bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200' : 'bg-slate-100 text-slate-500' ?> text-[10px] font-bold inline-flex items-center gap-1 transition cursor-pointer">
+                                            <span class="material-symbols-outlined text-[12px]">folder_open</span>
+                                            <span>Berkas (<?= $docCount ?>/6)</span>
+                                        </button>
+                                        <?php if ($b['is_verified']): ?>
+                                            <a href="<?= base_url('admin/buyers/contract/' . $b['id']) ?>"
+                                               class="px-2 py-0.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-300 text-[10px] font-extrabold inline-flex items-center gap-0.5 transition"
+                                               title="Lihat Kontrak Kerjasama & Benefit Buyer">
+                                                <span class="material-symbols-outlined text-[12px] text-emerald-600">gavel</span>
+                                                <span>Kontrak</span>
+                                            </a>
+                                        <?php endif; ?>
+                                    </div>
+
+                                    <?php if ($hasPendingIncrease): ?>
+                                        <div class="mt-1 p-1.5 rounded-lg bg-amber-100 border border-amber-300 text-amber-900 text-[10px]">
+                                            <strong class="block">Req Plafon: <?= format_rupiah($reqData['requested_limit'] ?? 0) ?></strong>
+                                        </div>
+                                    <?php endif; ?>
                                 </div>
                             </td>
 
                             <!-- PIC -->
-                            <td class="px-4 py-3.5 align-top">
-                                <div class="font-bold text-slate-800 break-words"><?= esc($b['pic_name']) ?></div>
+                            <td class="px-3.5 py-3 align-top">
+                                <div class="font-bold text-slate-800 leading-snug"><?= esc($b['pic_name']) ?></div>
                                 <div class="text-[11px] text-slate-500 font-mono mt-0.5"><?= esc($b['pic_phone'] ?? '-') ?></div>
-                                <div class="text-[11px] text-slate-400 break-words"><?= esc($b['email']) ?></div>
+                                <div class="text-[10px] text-slate-400 truncate max-w-[160px]" title="<?= esc($b['email']) ?>"><?= esc($b['email']) ?></div>
                             </td>
 
                             <!-- Status Kredit TOP & Kuota Nota Per Perusahaan -->
@@ -254,59 +233,43 @@
                             </td>
 
                             <!-- Actions -->
-                            <td class="px-4 py-3.5 align-top text-center">
-                                <div class="grid grid-cols-2 gap-1.5">
-                                    <!-- Approval / Kelola Kredit TOP (Terpisah dari Verif Legalitas) -->
+                            <td class="px-3.5 py-3 align-top text-center">
+                                <div class="grid grid-cols-2 gap-1">
+                                    <!-- Approval / Kelola Kredit TOP -->
                                     <button type="button"
                                             onclick='openTopApprovalModal(<?= json_encode($topModalPayload, JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_UNICODE) ?>)'
-                                            class="col-span-2 px-2.5 py-1.5 rounded-lg text-xs font-extrabold <?= $bTopApproved ? 'bg-indigo-600 hover:bg-indigo-700 text-white' : 'bg-gradient-to-r from-purple-700 to-indigo-700 hover:from-purple-800 hover:to-indigo-800 text-white' ?> transition inline-flex items-center justify-center gap-1 shadow-xs cursor-pointer"
-                                            title="Kelola Persetujuan Kredit TOP & Checklist KYB Anti-Fraud">
-                                        <span class="material-symbols-outlined text-[15px]"><?= $bTopApproved ? 'tune' : 'shield_lock' ?></span>
-                                        <span><?= $bTopApproved ? 'Kelola / Cabut TOP' : 'Approval Kredit TOP' ?></span>
+                                            class="col-span-2 px-2 py-1 rounded-lg text-[11px] font-extrabold <?= $bTopApproved ? 'bg-indigo-600 hover:bg-indigo-700 text-white' : 'bg-gradient-to-r from-purple-700 to-indigo-700 hover:from-purple-800 hover:to-indigo-800 text-white' ?> transition inline-flex items-center justify-center gap-1 shadow-xs cursor-pointer"
+                                            title="Kelola Persetujuan Kredit TOP">
+                                        <span class="material-symbols-outlined text-[14px]"><?= $bTopApproved ? 'tune' : 'shield_lock' ?></span>
+                                        <span><?= $bTopApproved ? 'Kelola TOP' : 'Approval TOP' ?></span>
                                     </button>
 
-                                    <?php if ($b['is_verified']): ?>
-                                        <!-- Lihat Kontrak Kerjasama -->
-                                        <a href="<?= base_url('admin/buyers/contract/' . $b['id']) ?>" 
-                                           class="col-span-2 px-2.5 py-1.5 rounded-lg text-xs font-bold bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 transition inline-flex items-center justify-center gap-1"
-                                           title="Lihat & Cetak Kontrak Kerjasama Beserta Benefit Buyer">
-                                            <span class="material-symbols-outlined text-[15px]">gavel</span>
-                                            <span>Lihat Kontrak &amp; Benefit</span>
-                                        </a>
-                                    <?php endif; ?>
-
-                                    <!-- Edit Profil -->
                                     <a href="<?= base_url('admin/buyers/edit/' . $b['id']) ?>" 
-                                       class="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-purple-50 hover:bg-purple-100 text-purple-700 transition inline-flex items-center justify-center gap-1 border border-purple-200"
+                                       class="px-2 py-1 rounded-lg text-[11px] font-bold bg-purple-50 hover:bg-purple-100 text-purple-700 transition inline-flex items-center justify-center gap-0.5 border border-purple-200"
                                        title="Edit Data Lengkap Buyer">
-                                        <span class="material-symbols-outlined text-[15px]">edit</span>
+                                        <span class="material-symbols-outlined text-[13px]">edit</span>
                                         <span>Edit</span>
                                     </a>
 
-                                    <!-- Atur Cashback Modal -->
                                     <button type="button" 
                                             onclick="openCashbackModal(<?= $b['id'] ?>, '<?= esc($b['company_name']) ?>', '<?= esc($b['cashback_rate'] ?? '') ?>', <?= esc(get_buyer_cashback_rate()) ?>)"
-                                            class="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-50 hover:bg-slate-100 text-slate-700 transition inline-flex items-center justify-center gap-1 border border-slate-200"
+                                            class="px-2 py-1 rounded-lg text-[11px] font-semibold bg-slate-50 hover:bg-slate-100 text-slate-700 transition inline-flex items-center justify-center gap-0.5 border border-slate-200"
                                             title="Atur persentase cashback">
-                                        <span class="material-symbols-outlined text-[15px]">percent</span>
-                                        <span>Cashback</span>
+                                        <span class="material-symbols-outlined text-[13px]">percent</span>
+                                        <span>Rate</span>
                                     </button>
 
-                                    <!-- Toggle Verifikasi -->
                                     <a href="<?= base_url('admin/buyers/toggle/' . $b['id']) ?>" 
                                        data-confirm="Ubah status verifikasi untuk <?= esc($b['company_name']) ?>?"
-                                       class="px-2.5 py-1.5 rounded-lg text-xs font-semibold transition text-center inline-flex items-center justify-center gap-0.5 <?= $b['is_verified'] ? 'bg-amber-50 text-amber-700 hover:bg-amber-100 border border-amber-200' : 'bg-emerald-50 text-emerald-700 hover:bg-emerald-100 border border-emerald-200' ?>"
+                                       class="px-2 py-1 rounded-lg text-[11px] font-semibold transition text-center inline-flex items-center justify-center gap-0.5 <?= $b['is_verified'] ? 'bg-amber-50 text-amber-700 hover:bg-amber-100 border border-amber-200' : 'bg-emerald-50 text-emerald-700 hover:bg-emerald-100 border border-emerald-200' ?>"
                                        title="<?= $b['is_verified'] ? 'Cabut verifikasi akun buyer' : 'Verifikasi legalitas akun buyer' ?>">
-                                        <span class="material-symbols-outlined text-[14px]"><?= $b['is_verified'] ? 'block' : 'verified' ?></span>
                                         <span><?= $b['is_verified'] ? 'Cabut' : 'Verif' ?></span>
                                     </a>
 
-                                    <!-- Hapus Buyer -->
                                     <a href="<?= base_url('admin/buyers/delete/' . $b['id']) ?>" 
                                        data-confirm="Apakah Anda yakin ingin MENGHAPUS PERMANEN buyer <?= esc($b['company_name']) ?>? Seluruh akun login dan berkasnya akan dihapus!"
-                                       class="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-rose-50 hover:bg-rose-100 text-rose-700 transition inline-flex items-center justify-center gap-0.5 border border-rose-200"
+                                       class="px-2 py-1 rounded-lg text-[11px] font-semibold bg-rose-50 hover:bg-rose-100 text-rose-700 transition inline-flex items-center justify-center gap-0.5 border border-rose-200"
                                        title="Hapus Buyer Permanen">
-                                        <span class="material-symbols-outlined text-[15px]">delete</span>
                                         <span>Hapus</span>
                                     </a>
                                 </div>

@@ -77,19 +77,18 @@ $isBalanced = abs($totEndSigned) < 1.0;
     <!-- Trial Balance Table (Signed Opening & Ending Balance: + Debit, - Kredit) -->
     <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
         <div class="akuada-table-scroll">
-            <table class="w-full min-w-[1020px] text-left border-collapse text-xs">
+            <table class="w-full text-left border-collapse text-xs">
                 <thead>
                     <tr class="bg-slate-900 text-white text-[10px] uppercase tracking-wider font-bold">
-                        <th rowspan="2" class="py-3 px-4 border-r border-slate-700">Kode COA</th>
-                        <th rowspan="2" class="py-3 px-4 border-r border-slate-700">Nama Akun Perkiraan</th>
-                        <th rowspan="2" class="py-3 px-4 text-right border-r border-slate-700 bg-slate-800">
+                        <th rowspan="2" class="py-3 px-3.5 border-r border-slate-700">Akun COA</th>
+                        <th rowspan="2" class="py-3 px-3 text-right border-r border-slate-700 bg-slate-800">
                             <div>Saldo Awal</div>
-                            <div class="text-[9px] font-normal text-slate-300 normal-case">(+ Debit / &minus; Kredit)</div>
+                            <div class="text-[9px] font-normal text-slate-300 normal-case">(+D / &minus;K)</div>
                         </th>
-                        <th colspan="2" class="py-2 px-4 text-center border-b border-r border-slate-700 bg-indigo-950">Mutasi Pergerakan</th>
-                        <th rowspan="2" class="py-3 px-4 text-right bg-purple-950">
+                        <th colspan="2" class="py-2 px-3 text-center border-b border-r border-slate-700 bg-indigo-950">Mutasi</th>
+                        <th rowspan="2" class="py-3 px-3.5 text-right bg-purple-950">
                             <div>Saldo Akhir</div>
-                            <div class="text-[9px] font-normal text-purple-200 normal-case">(+ Debit / &minus; Kredit)</div>
+                            <div class="text-[9px] font-normal text-purple-200 normal-case">(+D / &minus;K)</div>
                         </th>
                     </tr>
                     <tr class="bg-slate-800 text-slate-200 text-[10px] uppercase font-bold">
@@ -106,19 +105,18 @@ $isBalanced = abs($totEndSigned) < 1.0;
                             $endCls     = $endSigned > 0.005 ? 'text-emerald-800' : ($endSigned < -0.005 ? 'text-rose-700' : 'text-slate-400');
                         ?>
                         <tr class="hover:bg-purple-50/30 transition">
-                            <td class="py-2.5 px-4 font-mono font-black text-purple-800 whitespace-nowrap">
-                                <a href="<?= base_url('admin/accounting/ledger?coa_id=' . $acc['id']) ?>" class="hover:underline"><?= esc($acc['account_code']) ?></a>
+                            <td class="py-2.5 px-3.5">
+                                <a href="<?= base_url('admin/accounting/ledger?coa_id=' . $acc['id']) ?>" class="hover:underline inline-flex items-baseline gap-1.5">
+                                    <span class="font-mono font-black text-purple-800 whitespace-nowrap"><?= esc($acc['account_code']) ?></span>
+                                    <span class="font-semibold text-slate-800"><?= esc($acc['account_name']) ?></span>
+                                </a>
                             </td>
-                            <td class="py-2.5 px-4 font-semibold text-slate-800">
-                                <?= esc($acc['account_name']) ?>
-                                <span class="text-[10px] text-slate-400 ml-1">(<?= esc($acc['report_position']) ?>)</span>
-                            </td>
-                            <td class="py-2.5 px-4 text-right font-mono font-semibold border-r border-slate-100 <?= $openCls ?>">
+                            <td class="py-2.5 px-3 text-right font-mono font-semibold border-r border-slate-100 <?= $openCls ?>">
                                 <?= $formatSignedRp($openSigned) ?>
                             </td>
                             <td class="py-2.5 px-3 text-right font-mono text-indigo-700 bg-indigo-50/20"><?= $acc['mutation_debit'] > 0 ? format_rupiah($acc['mutation_debit']) : '-' ?></td>
                             <td class="py-2.5 px-3 text-right font-mono text-pink-700 border-r border-slate-100 bg-indigo-50/20"><?= $acc['mutation_credit'] > 0 ? format_rupiah($acc['mutation_credit']) : '-' ?></td>
-                            <td class="py-2.5 px-4 text-right font-mono font-bold bg-purple-50/20 <?= $endCls ?>">
+                            <td class="py-2.5 px-3.5 text-right font-mono font-bold bg-purple-50/20 <?= $endCls ?>">
                                 <?= $formatSignedRp($endSigned) ?>
                             </td>
                         </tr>
@@ -126,13 +124,13 @@ $isBalanced = abs($totEndSigned) < 1.0;
                 </tbody>
                 <tfoot class="bg-slate-900 text-white font-bold text-xs">
                     <tr>
-                        <td colspan="2" class="py-3.5 px-4 text-right uppercase tracking-wider text-[11px]">TOTAL NERACA SALDO:</td>
-                        <td class="py-3.5 px-4 text-right font-mono border-r border-slate-700 <?= abs($totOpenSigned) < 1.0 ? 'text-emerald-300' : 'text-amber-300' ?>">
+                        <td class="py-3 px-3.5 text-right uppercase tracking-wider text-[11px]">TOTAL NERACA SALDO:</td>
+                        <td class="py-3 px-3 text-right font-mono border-r border-slate-700 <?= abs($totOpenSigned) < 1.0 ? 'text-emerald-300' : 'text-amber-300' ?>">
                             <?= abs($totOpenSigned) < 0.005 ? format_rupiah(0) : $formatSignedRp($totOpenSigned) ?>
                         </td>
-                        <td class="py-3.5 px-3 text-right font-mono text-indigo-300"><?= format_rupiah($totMutDebit) ?></td>
-                        <td class="py-3.5 px-3 text-right font-mono text-pink-300 border-r border-slate-700"><?= format_rupiah($totMutCredit) ?></td>
-                        <td class="py-3.5 px-4 text-right font-mono <?= $isBalanced ? 'text-emerald-300' : 'text-rose-300' ?>">
+                        <td class="py-3 px-3 text-right font-mono text-indigo-300"><?= format_rupiah($totMutDebit) ?></td>
+                        <td class="py-3 px-3 text-right font-mono text-pink-300 border-r border-slate-700"><?= format_rupiah($totMutCredit) ?></td>
+                        <td class="py-3 px-3.5 text-right font-mono <?= $isBalanced ? 'text-emerald-300' : 'text-rose-300' ?>">
                             <?= abs($totEndSigned) < 0.005 ? format_rupiah(0) : $formatSignedRp($totEndSigned) ?>
                         </td>
                     </tr>
