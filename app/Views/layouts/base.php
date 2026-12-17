@@ -21,9 +21,17 @@
         html:not(.akuada-ready) body {
             overflow: hidden !important;
         }
-        html:not(.akuada-ready) .material-symbols-outlined {
-            color: transparent !important;
-            user-select: none;
+        .material-symbols-outlined {
+            display: inline-block;
+            width: 1em;
+            height: 1em;
+            overflow: hidden;
+            white-space: nowrap;
+            line-height: 1;
+            vertical-align: middle;
+        }
+        html:not(.akuada-icons-ready) .material-symbols-outlined {
+            visibility: hidden !important;
         }
         #akuada-skeleton-loader {
             position: fixed;
@@ -110,8 +118,8 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
     
-    <!-- Google Material Symbols Icons -->
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" />
+    <!-- Google Material Symbols Icons (ringan + display=block agar tidak muncul teks mentah) -->
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@24,400,0..1,0&display=block" />
     
     <!-- Tailwind CSS with Custom Brand Configuration -->
     <script src="https://cdn.tailwindcss.com"></script>
@@ -212,6 +220,9 @@
     <script>
         (function() {
             var revealed = false;
+            function markIconsReady() {
+                document.documentElement.classList.add('akuada-icons-ready');
+            }
             function revealPage() {
                 if (revealed) return;
                 revealed = true;
@@ -225,19 +236,34 @@
                 }
             }
 
-            // Tunggu DOM + font ikon siap, dengan batas aman maksimal 1.4 detik
-            var fallbackTimer = setTimeout(revealPage, 1400);
+            // Batas aman maksimal skeleton 2.8 detik; ikon tetap disembunyikan sampai font ikon benar-benar siap
+            var fallbackTimer = setTimeout(revealPage, 2800);
 
             function waitAssetsAndReveal() {
-                var fontsReady = (document.fonts && document.fonts.ready)
-                    ? document.fonts.ready
-                    : Promise.resolve();
-                fontsReady.then(function() {
-                    requestAnimationFrame(function() {
-                        clearTimeout(fallbackTimer);
+                if (document.fonts && document.fonts.load) {
+                    Promise.all([
+                        document.fonts.load('24px "Material Symbols Outlined"'),
+                        document.fonts.ready
+                    ]).then(function() {
+                        markIconsReady();
+                        requestAnimationFrame(function() {
+                            clearTimeout(fallbackTimer);
+                            revealPage();
+                        });
+                    }).catch(function() {
+                        markIconsReady();
                         revealPage();
                     });
-                }).catch(revealPage);
+                } else {
+                    markIconsReady();
+                    clearTimeout(fallbackTimer);
+                    revealPage();
+                }
+            }
+
+            // Jika fallbackTimer memicu reveal lebih dulu, ikon tetap akan muncul otomatis tepat saat font selesai dimuat
+            if (document.fonts && document.fonts.load) {
+                document.fonts.load('24px "Material Symbols Outlined"').then(markIconsReady).catch(markIconsReady);
             }
 
             if (document.readyState === 'complete') {
@@ -248,7 +274,10 @@
 
             // Pastikan tombol Back/Forward browser (bfcache) tidak tertahan di skeleton
             window.addEventListener('pageshow', function(e) {
-                if (e.persisted) revealPage();
+                if (e.persisted) {
+                    markIconsReady();
+                    revealPage();
+                }
             });
         })();
     </script>
