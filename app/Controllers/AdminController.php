@@ -254,7 +254,7 @@ class AdminController extends BaseController
 
     public function returns()
     {
-        $returnModel = new \App\Models\OrderReturnModel();
+        $returnModel = new OrderReturnModel();
         $filter = trim((string)($this->request->getGet('status') ?? 'all'));
         $allReturns = $returnModel->getDetailedReturns(null, 'all');
         $returns    = ($filter === 'all' || $filter === '')
@@ -760,7 +760,7 @@ class AdminController extends BaseController
 
         // Clear any pending limit increase request for this buyer
         try {
-            $settingModel = new \App\Models\SystemSettingModel();
+            $settingModel = new SettingModel();
             $settingModel->where('setting_key', 'credit_req_company_' . $companyId)->delete();
             clear_system_settings_cache();
         } catch (\Throwable $e) {
@@ -2447,8 +2447,8 @@ class AdminController extends BaseController
     {
         $messageModel = new OrderMessageModel();
         $threads = $messageModel->getConversationsList('admin', null);
-        $companies = (new \App\Models\CompanyModel())->findAll();
-        $orders = (new \App\Models\OrderModel())->orderBy('id', 'DESC')->findAll(30);
+        $companies = (new CompanyModel())->findAll();
+        $orders = (new OrderModel())->orderBy('id', 'DESC')->findAll(30);
 
         $violationModel = new \App\Models\ChatViolationLogModel();
         $violationLogs  = $violationModel->getRecentLogs(50);

@@ -1323,6 +1323,16 @@ if (!function_exists('get_expedition_tracking_url')) {
     }
 }
 
+if (!function_exists('clear_system_settings_cache')) {
+    /**
+     * Segarkan cache statis system_settings setelah terjadi perubahan nilai di DB
+     */
+    function clear_system_settings_cache(): void
+    {
+        get_system_setting('', null, true);
+    }
+}
+
 if (!function_exists('record_audit_log')) {
     /**
      * Catat jejak aktivitas sensitif ke tabel audit_logs

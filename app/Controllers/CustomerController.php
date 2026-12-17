@@ -9,6 +9,7 @@ use App\Models\CompanyModel;
 use App\Models\OrderReviewModel;
 use App\Models\OrderMessageModel;
 use App\Models\OrderReturnModel;
+use App\Models\SettingModel;
 use App\Models\UserModel;
 
 class CustomerController extends BaseController
@@ -228,7 +229,7 @@ class CustomerController extends BaseController
         );
 
         // Notifikasi ke PO Live Chat
-        $msgModel = new \App\Models\OrderMessageModel();
+        $msgModel = new OrderMessageModel();
         $msgModel->sendMessage(
             $orderId,
             (int)session('user_id'),
@@ -756,7 +757,7 @@ class CustomerController extends BaseController
             'updated_at'             => $now,
         ]);
 
-        $orderItemModel = new \App\Models\OrderItemModel();
+        $orderItemModel = new OrderItemModel();
         foreach ($orderItemsPayload as $itemRow) {
             $itemRow['order_id'] = $orderId;
             $itemRow['created_at'] = $now;
@@ -960,8 +961,8 @@ class CustomerController extends BaseController
             'status'          => 'pending',
         ];
 
-        $settingModel = new \App\Models\SystemSettingModel();
-        $settingModel->setVal('credit_req_company_' . $buyerId, json_encode($payload), 'credit');
+        $settingModel = new SettingModel();
+        $settingModel->updateValue('credit_req_company_' . $buyerId, json_encode($payload), 'credit', 'json', 'Pengajuan kenaikan plafon kredit TOP');
         clear_system_settings_cache();
 
         session()->setFlashdata('success', 'Pengajuan kenaikan plafon kredit TOP sebesar ' . format_rupiah($requestedLimit) . ' telah dikirim ke Superadmin & Tim Credit Risk Analyst AkuAda!');
@@ -1095,7 +1096,7 @@ class CustomerController extends BaseController
             return redirect()->to('/customer/company-profile');
         }
 
-        $userModel = new \App\Models\UserModel();
+        $userModel = new UserModel();
         $user = session('user_id') ? $userModel->find(session('user_id')) : null;
         if (!$user) {
             $user = $userModel->where('company_id', $buyerId)->first();
@@ -1319,7 +1320,7 @@ class CustomerController extends BaseController
         $buyerId = $this->getBuyerCompanyId();
         $messageModel = new OrderMessageModel();
         $threads = $messageModel->getConversationsList('customer', $buyerId);
-        $orders = (new \App\Models\OrderModel())->where('customer_company_id', $buyerId)->orderBy('id', 'DESC')->findAll(30);
+        $orders = (new OrderModel())->where('customer_company_id', $buyerId)->orderBy('id', 'DESC')->findAll(30);
 
         return view('customer/chat', [
             'title'   => 'Pusat Chat & Bantuan CS AkuAda - AkuAda B2B',
