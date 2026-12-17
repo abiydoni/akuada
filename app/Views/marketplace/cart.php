@@ -174,9 +174,12 @@
                                             <span class="text-sm font-extrabold text-purple-900"><?= format_rupiah($item['subtotal']) ?></span>
                                         </div>
 
-                                        <a href="<?= base_url('cart/remove/' . urlencode((string)$cartKey)) ?>" class="text-slate-400 hover:text-rose-600 transition" title="Hapus dari Keranjang">
-                                            <span class="material-symbols-outlined text-[18px]">delete</span>
-                                        </a>
+                                        <form action="<?= base_url('cart/remove/' . urlencode((string)$cartKey)) ?>" method="POST" class="inline">
+                                            <?= csrf_field() ?>
+                                            <button type="submit" class="text-slate-400 hover:text-rose-600 transition" title="Hapus dari Keranjang">
+                                                <span class="material-symbols-outlined text-[18px]">delete</span>
+                                            </button>
+                                        </form>
                                     </div>
                                 </div>
                             <?php endforeach; ?>

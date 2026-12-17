@@ -233,13 +233,28 @@ class VendorController extends BaseController
             return redirect()->to(base_url('vendor/orders'));
         }
 
-        if (in_array($order['order_status'], ['completed', 'bast_signed'])) {
-            session()->setFlashdata('error', 'Pesanan telah dikonfirmasi SELESAI oleh pihak Buyer dan status telah dikunci secara permanen. Pembaruan tidak dapat dilakukan lagi.');
+        if (in_array($order['order_status'], ['completed', 'bast_signed', 'cancelled'], true)) {
+            session()->setFlashdata('error', 'Pesanan telah dikonfirmasi SELESAI atau DIBATALKAN dan status telah dikunci secara permanen. Pembaruan tidak dapat dilakukan lagi.');
             return redirect()->back();
         }
 
-        if (in_array($status, ['completed', 'bast_signed'])) {
+        if (in_array($status, ['completed', 'bast_signed'], true)) {
             session()->setFlashdata('error', 'Status "Pesanan Selesai" dan "Pengesahan BAST" hanya dapat dikonfirmasi langsung oleh pihak Corporate Buyer setelah memeriksa barang fisik.');
+            return redirect()->back();
+        }
+
+        $allowedVendorStatuses = ['po_approved', 'in_production', 'quality_control', 'packaging', 'shipped', 'delivered'];
+        if (!in_array($status, $allowedVendorStatuses, true)) {
+            session()->setFlashdata('error', 'Status pemrosesan yang dipilih tidak valid.');
+            return redirect()->back();
+        }
+
+        // Pengaman pembayaran non-kredit (Bank VA): cegah pengiriman barang sebelum pembayaran dikonfirmasi LUNAS
+        if (($order['payment_method'] ?? '') === 'bank_va'
+            && ($order['payment_status'] ?? 'unpaid') !== 'paid'
+            && in_array($status, ['shipped', 'delivered'], true)
+        ) {
+            session()->setFlashdata('error', 'Pesanan ini menggunakan pembayaran tunai/Virtual Account (Non-Kredit) yang belum berstatus LUNAS. Tunggu verifikasi pembayaran oleh Finance AkuAda sebelum mengirim barang.');
             return redirect()->back();
         }
 

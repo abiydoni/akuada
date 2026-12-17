@@ -21,7 +21,7 @@ $routes->post('help-center/track/reply', 'SupportTicketController::publicReply')
 $routes->get('cart', 'CartController::index');
 $routes->post('cart/add', 'CartController::add');
 $routes->post('cart/update', 'CartController::update');
-$routes->get('cart/remove/(:segment)', 'CartController::remove/$1');
+$routes->post('cart/remove/(:segment)', 'CartController::remove/$1');
 $routes->match(['GET', 'POST'], 'cart/quotation', 'CartController::quotation');
 $routes->get('quotations/view/(:num)', 'QuotationController::view/$1');
 $routes->post('quotations/(:num)/revise', 'QuotationController::revise/$1');
@@ -45,6 +45,10 @@ $routes->group('auth', function ($routes) {
     $routes->get('register', 'AuthController::register');
     $routes->post('register/process', 'AuthController::processRegister');
     $routes->get('register/process', static fn() => redirect()->to('/auth/register'));
+    $routes->get('forgot-password', 'AuthController::forgotPassword');
+    $routes->post('forgot-password', 'AuthController::sendResetLink');
+    $routes->get('reset-password/(:segment)', 'AuthController::resetPassword/$1');
+    $routes->post('reset-password', 'AuthController::processResetPassword');
     $routes->get('logout', 'AuthController::logout');
     $routes->get('switch-role/(:segment)', 'AuthController::switchRole/$1');
 });
@@ -99,6 +103,7 @@ $routes->group('admin', ['filter' => 'auth'], function ($routes) {
 
     // 6, 7 & 8. Orders, Order Items & Order Status Logs
     $routes->get('transactions', 'AdminController::transactions');
+    $routes->get('transactions/export-excel', 'AdminController::exportTransactionsExcel');
     $routes->get('returns', 'AdminController::returns');
     $routes->get('platform-revenue', 'AdminController::platformRevenue');
     $routes->get('orders/(:num)', 'AdminController::orderDetail/$1');
@@ -107,7 +112,10 @@ $routes->group('admin', ['filter' => 'auth'], function ($routes) {
     $routes->get('orders/invoice-customer/(:num)', 'AdminController::invoiceCustomer/$1');
     $routes->get('orders/invoice-vendor/(:num)', 'AdminController::invoiceVendor/$1');
     $routes->get('status-logs', 'AdminController::statusLogs');
+    $routes->get('audit-logs', 'AdminController::auditLogs');
+    $routes->get('audit-logs/export-excel', 'AdminController::exportAuditLogsExcel');
     $routes->get('debts', 'AdminController::debts');
+    $routes->get('debts/export-excel', 'AdminController::exportDebtsExcel');
     $routes->post('debts/confirm-buyer', 'AdminController::confirmBuyerPayment');
     $routes->post('debts/reject-buyer', 'AdminController::rejectBuyerPayment');
     $routes->post('debts/pay-vendor', 'AdminController::payVendorDebt');
@@ -160,7 +168,9 @@ $routes->group('admin', ['filter' => 'auth'], function ($routes) {
     $routes->post('accounting/cash-bank/store', 'AccountingController::storeCashBankTransaction');
     $routes->get('accounting/trial-balance', 'AccountingController::trialBalance');
     $routes->get('accounting/income-statement', 'AccountingController::incomeStatement');
+    $routes->get('accounting/income-statement/export-excel', 'AccountingController::exportIncomeStatementExcel');
     $routes->get('accounting/balance-sheet', 'AccountingController::balanceSheet');
+    $routes->get('accounting/balance-sheet/export-excel', 'AccountingController::exportBalanceSheetExcel');
     $routes->get('accounting/cash-flow', 'AccountingController::cashFlow');
 });
 
@@ -211,6 +221,8 @@ $routes->group('customer', ['filter' => 'auth'], function ($routes) {
     $routes->get('/', 'CustomerController::dashboard');
     $routes->get('dashboard', 'CustomerController::dashboard');
     $routes->get('orders', 'CustomerController::orders');
+    $routes->get('orders/export-excel', 'CustomerController::exportOrdersExcel');
+    $routes->post('orders/reorder/(:num)', 'CustomerController::reorder/$1');
     $routes->get('orders/(:num)', 'CustomerController::orderDetail/$1');
     $routes->get('orders/invoice/(:num)', 'CustomerController::invoice/$1');
     $routes->get('orders/bast/(:num)', 'CustomerController::bast/$1');

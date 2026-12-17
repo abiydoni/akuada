@@ -69,6 +69,12 @@ class CompanyModel extends Model
             if (!$this->db->fieldExists('pic_selfie_file', 'companies')) {
                 $alter[] = "ADD COLUMN `pic_selfie_file` VARCHAR(255) NULL DEFAULT NULL";
             }
+            if (!$this->db->fieldExists('cashback_balance', 'companies')) {
+                $alter[] = "ADD COLUMN `cashback_balance` DECIMAL(15,2) NOT NULL DEFAULT 0.00";
+            }
+            if (!$this->db->fieldExists('cashback_rate', 'companies')) {
+                $alter[] = "ADD COLUMN `cashback_rate` DECIMAL(5,2) NULL DEFAULT NULL";
+            }
             if (!empty($alter)) {
                 $this->db->query("ALTER TABLE `companies` " . implode(', ', $alter));
             }

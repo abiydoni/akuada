@@ -18,6 +18,12 @@
             </div>
             <h1 class="text-xl font-extrabold text-slate-900 mt-1">Manajemen Hutang Piutang TOP & Settlement Vendor</h1>
             <p class="text-xs text-slate-500 mt-0.5">Verifikasi bukti transfer pelunasan dari Corporate Buyer ke AkuAda serta pencairan hutang settlement ke Mitra Vendor.</p>
+            <div class="mt-2.5">
+                <a href="<?= base_url('admin/debts/export-excel') ?>" class="px-3.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-sm inline-flex items-center gap-1.5 transition">
+                    <span class="material-symbols-outlined text-[16px]">download</span>
+                    <span>Ekspor Laporan Hutang Piutang (.xlsx)</span>
+                </a>
+            </div>
         </div>
 
         <!-- Tab Switcher -->

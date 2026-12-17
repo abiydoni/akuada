@@ -36,10 +36,16 @@ $netMarginPercent   = $totalRevenue > 0 ? round(($netProfit / $totalRevenue) * 1
             <?php endif; ?>
         </form>
 
-        <button type="button" onclick="window.print()" class="px-5 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold flex items-center gap-2 shadow-sm">
-            <span class="material-symbols-outlined text-[18px]">print</span>
-            <span>Cetak / Simpan PDF Laporan R/L</span>
-        </button>
+        <div class="flex flex-wrap items-center gap-2">
+            <a href="<?= base_url('admin/accounting/income-statement/export-excel?start_date=' . urlencode((string)$startDate) . '&end_date=' . urlencode((string)$endDate)) ?>" class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold flex items-center gap-1.5 shadow-sm transition">
+                <span class="material-symbols-outlined text-[18px]">download</span>
+                <span>Ekspor Excel (.xlsx)</span>
+            </a>
+            <button type="button" onclick="window.print()" class="px-5 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold flex items-center gap-2 shadow-sm">
+                <span class="material-symbols-outlined text-[18px]">print</span>
+                <span>Cetak / Simpan PDF Laporan R/L</span>
+            </button>
+        </div>
     </div>
 
     <!-- Executive KPI Cards -->

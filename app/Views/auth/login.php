@@ -160,9 +160,9 @@
                     <div>
                         <div class="flex items-center justify-between mb-1">
                             <label for="password" class="block font-bold text-slate-700">Kata Sandi:</label>
-                            <span onclick="AkuAdaAlert ? AkuAdaAlert.info('Bantuan Kata Sandi', 'Untuk mengatur ulang kata sandi akun korporat Anda, hubungi Admin atau email ke support@akuada.co.id.') : alert('Hubungi support@akuada.co.id')" class="text-[11px] text-purple-600 hover:underline cursor-pointer font-medium">
+                            <a href="<?= base_url('auth/forgot-password') ?>" class="text-[11px] text-purple-600 hover:underline font-bold">
                                 Lupa Sandi?
-                            </span>
+                            </a>
                         </div>
                         <div class="relative">
                             <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">

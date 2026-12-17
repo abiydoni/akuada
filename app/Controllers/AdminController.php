@@ -321,7 +321,38 @@ class AdminController extends BaseController
             $data['shipping_amount'] = max(0, (float)$shippingAmount);
         }
 
+        $wasCancelled = (($existingOrder['order_status'] ?? '') === 'cancelled');
         $orderModel->update($orderId, $data);
+
+        // Jika PO baru saja dibatalkan, kembalikan stok barang & pulihkan pemakaian kredit TOP buyer
+        if ($status === 'cancelled' && !$wasCancelled) {
+            try {
+                $db = \Config\Database::connect();
+                $orderItems = $db->table('order_items')->where('order_id', $orderId)->get()->getResultArray();
+                foreach ($orderItems as $oi) {
+                    $restoreQty = max(0, (int)($oi['qty'] ?? 0));
+                    if ($restoreQty <= 0) {
+                        continue;
+                    }
+                    if (!empty($oi['variant_id'])) {
+                        $db->query('UPDATE product_variants SET stock = stock + ? WHERE id = ?', [$restoreQty, (int)$oi['variant_id']]);
+                    } elseif (!empty($oi['product_id'])) {
+                        $db->query('UPDATE products SET stock = stock + ? WHERE id = ?', [$restoreQty, (int)$oi['product_id']]);
+                    }
+                }
+                if (str_starts_with((string)($existingOrder['payment_method'] ?? ''), 'top_') && !empty($existingOrder['customer_company_id'])) {
+                    $compModel = new CompanyModel();
+                    $buyerComp = $compModel->find((int)$existingOrder['customer_company_id']);
+                    if ($buyerComp) {
+                        $restoredUsed = max(0.0, (float)($buyerComp['credit_used_top'] ?? 0) - (float)($existingOrder['total_amount'] ?? 0));
+                        $compModel->update((int)$buyerComp['id'], ['credit_used_top' => $restoredUsed]);
+                    }
+                }
+            } catch (\Throwable $e) {
+                // Abaikan jika gagal memulihkan stok opsional
+            }
+        }
+
         sync_orders_with_system_settings();
 
         // Langsung cairkan cashback ke saldo buyer jika pembayaran diset lunas (paid)
@@ -355,6 +386,7 @@ class AdminController extends BaseController
 
         $logModel = new OrderStatusLogModel();
         $logModel->logStatus($orderId, $status, $statusTitle, 'Status diperbarui oleh Superadmin Platform AkuAda.', session('user_name') ?? 'Superadmin');
+        record_audit_log('admin.order_update', 'order', $orderId, 'Status PO #' . ($existingOrder['po_number'] ?? $orderId) . ' diubah menjadi ' . $statusTitle . ($paymentStatus ? ' (Payment: ' . $paymentStatus . ')' : ''));
 
         session()->setFlashdata('success', 'Status PO dan Transaksi berhasil diperbarui menjadi: ' . $statusTitle);
         return redirect()->back();
@@ -2617,5 +2649,182 @@ class AdminController extends BaseController
 
         session()->setFlashdata('success', 'Mockup Pra-Produksi berhasil diteruskan ke Corporate Buyer untuk persetujuan (ACC)!');
         return redirect()->back();
+    }
+
+    /**
+     * Halaman Monitoring Audit Trail & Jejak Aktivitas Sistem
+     */
+    public function auditLogs()
+    {
+        $auditModel = new \App\Models\AuditLogModel();
+        $q          = trim((string)($this->request->getGet('q') ?? ''));
+        $roleFilter = trim((string)($this->request->getGet('role') ?? ''));
+
+        $builder = $auditModel->orderBy('id', 'DESC');
+        if ($roleFilter !== '') {
+            $builder->where('user_role', $roleFilter);
+        }
+        if ($q !== '') {
+            $builder->groupStart()
+                    ->like('action', $q)
+                    ->orLike('user_name', $q)
+                    ->orLike('entity_type', $q)
+                    ->orLike('description', $q)
+                    ->groupEnd();
+        }
+
+        $logs = $builder->findAll(200);
+
+        return view('admin/audit_logs', [
+            'title'      => 'Audit Trail & Jejak Aktivitas - Admin AkuAda',
+            'logs'       => $logs,
+            'q'          => $q,
+            'roleFilter' => $roleFilter,
+        ]);
+    }
+
+    /**
+     * Ekspor Audit Trail ke Excel (.xlsx)
+     */
+    public function exportAuditLogsExcel()
+    {
+        $auditModel = new \App\Models\AuditLogModel();
+        $q          = trim((string)($this->request->getGet('q') ?? ''));
+        $roleFilter = trim((string)($this->request->getGet('role') ?? ''));
+
+        $builder = $auditModel->orderBy('id', 'DESC');
+        if ($roleFilter !== '') {
+            $builder->where('user_role', $roleFilter);
+        }
+        if ($q !== '') {
+            $builder->groupStart()
+                    ->like('action', $q)
+                    ->orLike('user_name', $q)
+                    ->orLike('entity_type', $q)
+                    ->orLike('description', $q)
+                    ->groupEnd();
+        }
+
+        $logs = $builder->findAll(1000);
+        $headers = ['ID', 'Waktu', 'User ID', 'Nama Pengguna', 'Role', 'Aksi', 'Entitas', 'ID Entitas', 'Deskripsi', 'IP Address'];
+        $rows = [];
+        foreach ($logs as $l) {
+            $rows[] = [
+                (int)$l['id'],
+                $l['created_at'],
+                $l['user_id'] ? (int)$l['user_id'] : '-',
+                $l['user_name'],
+                strtoupper((string)$l['user_role']),
+                $l['action'],
+                $l['entity_type'],
+                $l['entity_id'] ? (int)$l['entity_id'] : '-',
+                $l['description'] ?? '-',
+                $l['ip_address'] ?? '-',
+            ];
+        }
+
+        record_audit_log('admin.export_audit_logs', 'system', null, 'Admin mengekspor ' . count($rows) . ' baris Audit Trail ke Excel.');
+        return \App\Libraries\ReportExcelHelper::download($this->response, 'Audit_Trail_AkuAda_' . date('Ymd_His') . '.xlsx', [
+            ['name' => 'Audit Trail', 'headers' => $headers, 'rows' => $rows],
+        ]);
+    }
+
+    /**
+     * Ekspor Rekap Transaksi & Purchase Order ke Excel (.xlsx)
+     */
+    public function exportTransactionsExcel()
+    {
+        $orderModel = new OrderModel();
+        $orders = $orderModel->getDetailedOrders();
+
+        $headers = [
+            'No. PO', 'No. Order', 'Tanggal PO', 'Corporate Buyer', 'Mitra Vendor',
+            'Metode Bayar', 'Status Pesanan', 'Status Pembayaran', 'Jatuh Tempo',
+            'DPP / Subtotal (Rp)', 'PPN (Rp)', 'Ongkir (Rp)', 'Total Tagihan (Rp)',
+            'Fee Platform (Rp)', 'Net Payout Vendor (Rp)', 'Cashback Buyer (Rp)',
+            'No. Invoice', 'No. e-Faktur', 'No. BAST', 'Ekspedisi & Resi'
+        ];
+        $rows = [];
+        foreach ($orders as $o) {
+            $rows[] = [
+                $o['po_number'] ?? $o['order_number'],
+                $o['order_number'] ?? '-',
+                !empty($o['created_at']) ? date('Y-m-d H:i', strtotime($o['created_at'])) : '-',
+                $o['buyer_name'] ?? '-',
+                $o['vendor_name'] ?? '-',
+                strtoupper((string)($o['payment_method'] ?? '')),
+                strtoupper((string)($o['order_status'] ?? '')),
+                strtoupper((string)($o['payment_status'] ?? '')),
+                $o['due_date'] ?? '-',
+                (float)($o['subtotal'] ?? 0),
+                (float)($o['ppn_amount'] ?? 0),
+                (float)($o['shipping_amount'] ?? 0),
+                (float)($o['total_amount'] ?? 0),
+                (float)($o['total_vendor_fee'] ?? 0),
+                (float)($o['vendor_net_payout'] ?? 0),
+                (float)($o['cashback_amount'] ?? 0),
+                $o['invoice_number'] ?? '-',
+                $o['tax_invoice_number'] ?? '-',
+                $o['bast_number'] ?? '-',
+                !empty($o['tracking_number']) ? (($o['courier_name'] ?? 'Ekspedisi') . ' - ' . $o['tracking_number']) : '-',
+            ];
+        }
+
+        record_audit_log('admin.export_transactions', 'order', null, 'Admin mengekspor ' . count($rows) . ' transaksi PO ke Excel.');
+        return \App\Libraries\ReportExcelHelper::download($this->response, 'Rekap_Transaksi_PO_' . date('Ymd_His') . '.xlsx', [
+            ['name' => 'Rekap Transaksi PO', 'headers' => $headers, 'rows' => $rows],
+        ]);
+    }
+
+    /**
+     * Ekspor Laporan Hutang Piutang TOP & Settlement Vendor ke Excel (.xlsx)
+     */
+    public function exportDebtsExcel()
+    {
+        $orderModel = new OrderModel();
+        $orders = $orderModel->getDetailedOrders();
+
+        $arRows = [];
+        $apRows = [];
+        foreach ($orders as $o) {
+            if (($o['order_status'] ?? '') === 'cancelled') {
+                continue;
+            }
+            $arRows[] = [
+                $o['po_number'] ?? $o['order_number'],
+                $o['buyer_name'] ?? '-',
+                strtoupper((string)($o['payment_method'] ?? '')),
+                $o['due_date'] ?? '-',
+                strtoupper((string)($o['payment_status'] ?? '')),
+                (float)($o['total_amount'] ?? 0),
+                $o['buyer_paid_at'] ?? '-',
+                $o['buyer_payment_ref'] ?? '-',
+            ];
+            $apRows[] = [
+                $o['po_number'] ?? $o['order_number'],
+                $o['vendor_name'] ?? '-',
+                $o['vendor_payout_due_date'] ?? '-',
+                strtoupper((string)($o['vendor_payout_status'] ?? 'unpaid')),
+                (float)($o['subtotal'] ?? 0),
+                (float)($o['total_vendor_fee'] ?? 0),
+                (float)($o['vendor_net_payout'] ?? 0),
+                $o['vendor_paid_at'] ?? '-',
+                $o['vendor_payout_ref'] ?? '-',
+            ];
+        }
+
+        record_audit_log('admin.export_debts', 'order', null, 'Admin mengekspor laporan Hutang Piutang TOP & Settlement Vendor ke Excel.');
+        return \App\Libraries\ReportExcelHelper::download($this->response, 'Laporan_Hutang_Piutang_' . date('Ymd_His') . '.xlsx', [
+            [
+                'name'    => 'Piutang Buyer (AR)',
+                'headers' => ['No. PO', 'Corporate Buyer', 'Metode', 'Jatuh Tempo', 'Status Bayar', 'Total Tagihan (Rp)', 'Tanggal Lunas', 'No. Ref Bayar'],
+                'rows'    => $arRows,
+            ],
+            [
+                'name'    => 'Hutang Vendor (AP)',
+                'headers' => ['No. PO', 'Mitra Vendor', 'Jatuh Tempo Payout', 'Status Settlement', 'Subtotal (Rp)', 'Fee Platform (Rp)', 'Net Payout Vendor (Rp)', 'Tanggal Cair', 'No. Ref Payout'],
+                'rows'    => $apRows,
+            ],
+        ]);
     }
 }

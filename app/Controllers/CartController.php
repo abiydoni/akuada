@@ -83,8 +83,8 @@ class CartController extends BaseController
         $productModel = new ProductModel();
         $product = $productModel->find($productId);
 
-        if (!$product) {
-            session()->setFlashdata('error', 'Produk tidak ditemukan');
+        if (!$product || ($product['status'] ?? 'active') !== 'active') {
+            session()->setFlashdata('error', 'Produk tidak ditemukan atau sedang tidak aktif.');
             return redirect()->back();
         }
 
@@ -96,6 +96,10 @@ class CartController extends BaseController
                                     ->where('product_id', $productId)
                                     ->where('is_active', 1)
                                     ->first();
+            if (!$variant) {
+                session()->setFlashdata('error', 'Varian produk yang dipilih tidak tersedia.');
+                return redirect()->back();
+            }
         } else {
             $activeVariants = $variantModel->getByProduct($productId, true);
             if (!empty($activeVariants)) {
@@ -107,6 +111,17 @@ class CartController extends BaseController
         // MOQ check
         if ($qty < $product['moq']) {
             session()->setFlashdata('error', 'Jumlah pesanan minimal (MOQ) adalah ' . $product['moq'] . ' ' . $product['uom']);
+            return redirect()->back();
+        }
+
+        // Stock check
+        $availableStock = $variant ? (int)($variant['stock'] ?? 0) : (int)($product['stock'] ?? 0);
+        if ($availableStock <= 0) {
+            session()->setFlashdata('error', 'Maaf, stok barang ini sedang habis.');
+            return redirect()->back();
+        }
+        if ($qty > $availableStock) {
+            session()->setFlashdata('error', 'Stok tersedia hanya ' . number_format($availableStock) . ' ' . $product['uom'] . '. Silakan sesuaikan jumlah pesanan.');
             return redirect()->back();
         }
 
@@ -181,7 +196,10 @@ class CartController extends BaseController
         $productModel = new ProductModel();
         $product = $productModel->find($productId);
 
-        if (!$product) {
+        if (!$product || ($product['status'] ?? 'active') !== 'active') {
+            unset($cart[$cartKey]);
+            session()->set('cart', $cart);
+            session()->setFlashdata('error', 'Produk sudah tidak tersedia dan telah dihapus dari keranjang.');
             return redirect()->to('/cart');
         }
 
@@ -191,12 +209,24 @@ class CartController extends BaseController
         }
 
         $effectiveRegularPrice = (float)$product['price_regular'];
+        $availableStock = (int)($product['stock'] ?? 0);
         if ($variantId > 0) {
             $variantModel = new ProductVariantModel();
-            $variant = $variantModel->find($variantId);
-            if ($variant) {
-                $effectiveRegularPrice = (float)$variant['price_regular'];
+            $variant = $variantModel->where('id', $variantId)
+                                    ->where('product_id', $productId)
+                                    ->where('is_active', 1)
+                                    ->first();
+            if (!$variant) {
+                session()->setFlashdata('error', 'Varian produk sudah tidak tersedia.');
+                return redirect()->to('/cart');
             }
+            $effectiveRegularPrice = (float)$variant['price_regular'];
+            $availableStock = (int)($variant['stock'] ?? 0);
+        }
+
+        if ($qty > $availableStock) {
+            session()->setFlashdata('error', 'Jumlah melebihi stok tersedia (' . number_format($availableStock) . ' ' . $product['uom'] . ').');
+            return redirect()->to('/cart');
         }
 
         $tierModel = new ProductPriceTierModel();
@@ -685,7 +715,17 @@ class CartController extends BaseController
         }
 
         $poNumber = $this->request->getPost('po_number') ?: generate_unique_number('PO');
-        $paymentMethod = $this->request->getPost('payment_method') ?: 'top_30';
+        $rawPaymentMethod = trim((string)($this->request->getPost('payment_method') ?: 'bank_va'));
+        $allowedTopTerms = function_exists('get_allowed_top_terms') ? get_allowed_top_terms() : [14, 30, 60, 90];
+        $allowedPaymentMethods = ['bank_va', 'overlimit_top'];
+        foreach ($allowedTopTerms as $termDays) {
+            $allowedPaymentMethods[] = 'top_' . (int)$termDays;
+        }
+        if (!in_array($rawPaymentMethod, $allowedPaymentMethods, true)) {
+            session()->setFlashdata('error', 'Metode pembayaran tidak valid. Silakan pilih metode pembayaran yang tersedia.');
+            return redirect()->to('/checkout');
+        }
+        $paymentMethod = $rawPaymentMethod;
         $taxInvoiceRequired = $this->request->getPost('tax_invoice_required') ? 1 : 0;
         $customerNotes = $this->request->getPost('customer_notes');
         $shippingAddress = trim((string)$this->request->getPost('shipping_address'));
@@ -731,42 +771,105 @@ class CartController extends BaseController
         }
         $designStatus = (!empty($designSpecs) || !empty($designFileBuyer)) ? 'forwarded_to_vendor' : 'none';
 
-        // Group cart by vendor if multiple, or take vendor of first item
-        $firstItem = reset($cart);
-        $vendorCompanyId = $firstItem['vendor_company_id'] ?? 1;
+        // Re-validasi seluruh item langsung ke database (status aktif, MOQ, stok, harga katalog & tier terbaru, is_taxable)
+        $productModel = new ProductModel();
+        $variantModel = new ProductVariantModel();
+        $tierModel    = new ProductPriceTierModel();
+        $ppnRate      = get_ppn_rate();
 
+        $vendorCompanyId = 0;
         $subtotal = 0;
         $ppnTotal = 0;
         $totalVendorFee = 0;
         $vendorNetPayout = 0;
-
-        // Precalculate items and fee breakdowns
         $processedItems = [];
-        foreach ($cart as $item) {
-            $itemSubtotal = (float)$item['subtotal'];
-            $itemPpn = round($itemSubtotal * (get_ppn_rate() / 100), 2);
-            $item['ppn_amount'] = $itemPpn;
+
+        foreach ($cart as $cartKey => $item) {
+            $prodId = (int)($item['product_id'] ?? $cartKey);
+            $varId  = !empty($item['variant_id']) ? (int)$item['variant_id'] : 0;
+            $qty    = max(1, (int)($item['qty'] ?? 1));
+
+            $pData = $productModel->find($prodId);
+            if (!$pData || ($pData['status'] ?? 'active') !== 'active') {
+                session()->setFlashdata('error', 'Produk "' . ($item['name'] ?? '#' . $prodId) . '" sudah tidak tersedia atau dinonaktifkan. Silakan perbarui keranjang Anda.');
+                return redirect()->to('/cart');
+            }
+
+            if ($vendorCompanyId === 0) {
+                $vendorCompanyId = (int)$pData['vendor_company_id'];
+            } elseif ((int)$pData['vendor_company_id'] !== $vendorCompanyId) {
+                session()->setFlashdata('error', 'Checkout gagal: tidak dapat menggabungkan barang dari vendor berbeda dalam 1 PO.');
+                return redirect()->to('/cart');
+            }
+
+            if ($qty < (int)$pData['moq']) {
+                session()->setFlashdata('error', 'Minimal order (MOQ) untuk "' . $pData['name'] . '" adalah ' . $pData['moq'] . ' ' . $pData['uom'] . '.');
+                return redirect()->to('/cart');
+            }
+
+            $vData = null;
+            $effectiveRegular = (float)$pData['price_regular'];
+            $availableStock   = (int)($pData['stock'] ?? 0);
+            $effectiveSku     = (string)$pData['sku'];
+            $variantLabel     = null;
+
+            if ($varId > 0) {
+                $vData = $variantModel->where('id', $varId)
+                                      ->where('product_id', $prodId)
+                                      ->where('is_active', 1)
+                                      ->first();
+                if (!$vData) {
+                    session()->setFlashdata('error', 'Varian untuk produk "' . $pData['name'] . '" sudah tidak tersedia.');
+                    return redirect()->to('/cart');
+                }
+                $effectiveRegular = (float)$vData['price_regular'];
+                $availableStock   = (int)($vData['stock'] ?? 0);
+                if (!empty($vData['sku'])) {
+                    $effectiveSku = (string)$vData['sku'];
+                }
+                $variantLabel = (string)$vData['variant_label'];
+            }
+
+            if ($qty > $availableStock) {
+                session()->setFlashdata('error', 'Stok untuk "' . $pData['name'] . ($variantLabel ? ' [' . $variantLabel . ']' : '') . '" tidak mencukupi (tersedia: ' . number_format($availableStock) . ' ' . $pData['uom'] . ').');
+                return redirect()->to('/cart');
+            }
+
+            // Hitung ulang harga satuan dari katalog & tier diskon resmi di DB
+            $unitPrice    = (float)$tierModel->getPriceForQuantity($prodId, $qty, $effectiveRegular, (float)$pData['price_regular']);
+            $itemSubtotal = round($unitPrice * $qty, 2);
+            $isTaxable    = !empty($pData['is_taxable']);
+            $itemPpn      = $isTaxable ? round($itemSubtotal * ($ppnRate / 100), 2) : 0.0;
+
             $subtotal += $itemSubtotal;
             $ppnTotal += $itemPpn;
 
             // Fee calculation per product item - fallback to vendor company agreed rate
-            if (!isset($item['vendor_fee_percent']) || $item['vendor_fee_percent'] === null) {
-                $compModel = new CompanyModel();
-                $vComp = $compModel->find($item['vendor_company_id'] ?? 1);
-                $customFeeRate = (float)($vComp['commission_rate'] ?? get_default_vendor_fee_rate());
-            } else {
-                $customFeeRate = (float)$item['vendor_fee_percent'];
-            }
+            $vComp = $companyModel->find($vendorCompanyId);
+            $agreedRate = (float)($vComp['commission_rate'] ?? get_default_vendor_fee_rate());
+            $customFeeRate = ($pData['vendor_fee_percent'] !== null && $pData['vendor_fee_percent'] !== '')
+                ? (float)$pData['vendor_fee_percent']
+                : $agreedRate;
             $feeCalc = calculate_vendor_fee($itemSubtotal, $customFeeRate, $itemPpn);
 
-            $totalVendorFee += $feeCalc['fee_amount'];
+            $totalVendorFee  += $feeCalc['fee_amount'];
             $vendorNetPayout += $feeCalc['net_amount'];
 
-            $processedItems[] = array_merge($item, [
-                'fee_percent' => $feeCalc['percent'],
-                'fee_amount'  => $feeCalc['fee_amount'],
-                'net_amount'  => $feeCalc['net_amount'],
-            ]);
+            $processedItems[] = [
+                'product_id'    => $prodId,
+                'variant_id'    => $varId > 0 ? $varId : null,
+                'variant_label' => $variantLabel,
+                'name'          => $pData['name'],
+                'sku'           => $effectiveSku,
+                'uom'           => $pData['uom'],
+                'qty'           => $qty,
+                'unit_price'    => $unitPrice,
+                'ppn_amount'    => $itemPpn,
+                'subtotal'      => $itemSubtotal,
+                'fee_percent'   => $feeCalc['percent'],
+                'fee_amount'    => $feeCalc['fee_amount'],
+                'net_amount'    => $feeCalc['net_amount'],
+            ];
         }
         $shippingAmount = (float)get_system_setting('default_shipping_amount', 0);
         $grandTotal = $subtotal + $ppnTotal + $shippingAmount;
@@ -787,7 +890,8 @@ class CartController extends BaseController
                 session()->setFlashdata('error', $topCheck['block_reason']);
                 return redirect()->to('/checkout');
             }
-            $overlimitDays = max(1, (int)($this->request->getPost('overlimit_top_days') ?: 30));
+            $requestedOverlimitDays = (int)($this->request->getPost('overlimit_top_days') ?: 30);
+            $overlimitDays = in_array($requestedOverlimitDays, $allowedTopTerms, true) ? $requestedOverlimitDays : (int)($allowedTopTerms[0] ?? 30);
             $paymentMethod = 'top_' . $overlimitDays;
             $reason = trim((string)($this->request->getPost('overlimit_reason') ?: 'Pengajuan ekstra nota kredit'));
             $customerNotes = trim("[OVER-LIMIT REQUEST: Batas {$maxUnpaidLimit} Nota Tercapai ({$unpaidNotesCount} Nota Belum Lunas) | Alasan: {$reason}] " . $customerNotes);
@@ -815,73 +919,35 @@ class CartController extends BaseController
 
         // Jika buyer belum terdaftar resmi dan membayar dengan Bank VA (Non-Kredit)
         $isGuestCheckout = false;
+        $guestEmail = '';
+        $guestCompanyName = '';
+        $guestLegalType = 'PT';
+        $guestNpwp = null;
+        $guestPhone = '';
+        $guestPicName = '';
         if (!$buyerCompanyId) {
             $isGuestCheckout = true;
-            $companyName = trim($this->request->getPost('guest_company_name') ?: '');
-            if (empty($companyName)) {
-                $companyName = 'Perusahaan Pembeli Baru (Non-Kredit)';
+            $guestCompanyName = trim((string)($this->request->getPost('guest_company_name') ?: ''));
+            if (empty($guestCompanyName)) {
+                $guestCompanyName = 'Perusahaan Pembeli Baru (Non-Kredit)';
             }
-            $legalType = $this->request->getPost('guest_legal_type') ?: 'PT';
-            $npwp = $this->request->getPost('guest_npwp') ?: null;
-            $email = trim($this->request->getPost('guest_email') ?: 'purchasing@tamu.co.id');
-            $phone = trim($this->request->getPost('guest_phone') ?: '');
-            $picName = trim($this->request->getPost('guest_pic_name') ?: 'PIC Purchasing');
+            $guestLegalType = trim((string)($this->request->getPost('guest_legal_type') ?: 'PT'));
+            $guestNpwp = trim((string)($this->request->getPost('guest_npwp') ?: '')) ?: null;
+            $guestEmail = strtolower(trim((string)($this->request->getPost('guest_email') ?: '')));
+            $guestPhone = trim((string)($this->request->getPost('guest_phone') ?: ''));
+            $guestPicName = trim((string)($this->request->getPost('guest_pic_name') ?: 'PIC Purchasing'));
 
-            $buyerCompanyId = $companyModel->insert([
-                'type'             => 'buyer',
-                'company_name'     => $companyName,
-                'legal_type'       => $legalType,
-                'npwp'             => $npwp,
-                'email'            => $email,
-                'phone'            => $phone,
-                'pic_name'         => $picName,
-                'pic_phone'        => $phone,
-                'pic_email'        => $email,
-                'credit_limit_top' => 0.00, // Tidak ada fasilitas kredit awal
-                'credit_used_top'  => 0.00,
-                'is_verified'      => 0, // Belum terverifikasi fasilitas kredit
-                'created_at'       => date('Y-m-d H:i:s'),
-                'updated_at'       => date('Y-m-d H:i:s'),
-            ]);
-
-            // Buatkan akun login customer otomatis untuk buyer umum agar langsung bisa melihat PO, Faktur & VA
-            $userModel = new \App\Models\UserModel();
-            $existingUser = $userModel->where('email', $email)->first();
-            if (!$existingUser) {
-                $tempPassword = bin2hex(random_bytes(4));
-                $authUserId = $userModel->insert([
-                    'name'       => $picName,
-                    'email'      => $email,
-                    'password'   => password_hash($tempPassword, PASSWORD_DEFAULT),
-                    'role'       => 'customer',
-                    'phone'      => $phone,
-                    'company_id' => $buyerCompanyId,
-                    'position'   => 'PIC Procurement',
-                    'status'     => 'active',
-                ]);
-            } else {
-                $authUserId = $existingUser['id'];
-                if (empty($existingUser['company_id'])) {
-                    $userModel->update($authUserId, ['company_id' => $buyerCompanyId]);
-                }
+            if (!filter_var($guestEmail, FILTER_VALIDATE_EMAIL)) {
+                session()->setFlashdata('error', 'Mohon masukkan alamat email perusahaan yang valid untuk melanjutkan checkout.');
+                return redirect()->to('/checkout');
             }
 
-            // Inisialisasi session login sebagai customer
-            session()->set([
-                'is_logged_in'     => true,
-                'role'             => 'customer',
-                'user_id'          => $authUserId,
-                'user_name'        => $picName,
-                'user_email'       => $email,
-                'user_role'        => 'customer',
-                'company_id'       => $buyerCompanyId,
-                'company_name'     => $companyName,
-                'company_legal'    => $legalType,
-                'company_npwp'     => $npwp,
-                'commission_rate'  => 0,
-                'credit_limit_top' => 0.00,
-                'credit_used_top'  => 0.00,
-            ]);
+            // KEAMANAN: Cegah Account Takeover — jika email sudah terdaftar, wajib login terlebih dahulu
+            $userModelCheck = new UserModel();
+            if ($userModelCheck->where('email', $guestEmail)->first()) {
+                session()->setFlashdata('error', 'Email "' . $guestEmail . '" sudah terdaftar di AkuAda. Demi keamanan akun Anda, silakan login terlebih dahulu sebelum melanjutkan checkout.');
+                return redirect()->to('/auth/login');
+            }
         }
 
         // Determine due date according to payment method
@@ -897,8 +963,46 @@ class CartController extends BaseController
 
         $orderNumber = generate_unique_number('ORD');
         $now = date('Y-m-d H:i:s');
-
+        $db = \Config\Database::connect();
         $orderModel = new OrderModel();
+        $orderItemModel = new OrderItemModel();
+        $guestAuthUserId = null;
+
+        // Bungkus seluruh proses pembuatan PO & pengurangan stok dalam transaksi database atomik
+        $db->transStart();
+
+        if ($isGuestCheckout) {
+            $buyerCompanyId = (int)$companyModel->insert([
+                'type'             => 'buyer',
+                'company_name'     => $guestCompanyName,
+                'legal_type'       => $guestLegalType,
+                'npwp'             => $guestNpwp,
+                'email'            => $guestEmail,
+                'phone'            => $guestPhone,
+                'pic_name'         => $guestPicName,
+                'pic_phone'        => $guestPhone,
+                'pic_email'        => $guestEmail,
+                'credit_limit_top' => 0.00,
+                'credit_used_top'  => 0.00,
+                'is_verified'      => 0,
+                'created_at'       => $now,
+                'updated_at'       => $now,
+            ]);
+
+            $userModel = new UserModel();
+            $tempPassword = bin2hex(random_bytes(8));
+            $guestAuthUserId = (int)$userModel->insert([
+                'name'       => $guestPicName,
+                'email'      => $guestEmail,
+                'password'   => password_hash($tempPassword, PASSWORD_DEFAULT),
+                'role'       => 'customer',
+                'phone'      => $guestPhone,
+                'company_id' => $buyerCompanyId,
+                'position'   => 'PIC Procurement',
+                'status'     => 'active',
+            ]);
+        }
+
         $buyerCashbackRate = get_buyer_cashback_rate($buyerCompanyId);
         // Cashback dihitung dari DPP (subtotal barang sebelum PPN & ongkir)
         $estimatedCashback = round(($subtotal * $buyerCashbackRate) / 100, 2);
@@ -939,10 +1043,27 @@ class CartController extends BaseController
             'updated_at'           => $now,
         ]);
 
-        $orderItemModel = new OrderItemModel();
         foreach ($processedItems as $item) {
             $variantLabel = !empty($item['variant_label']) ? (string)$item['variant_label'] : null;
             $fullItemName = $item['name'] . ($variantLabel ? ' [' . $variantLabel . ']' : '');
+
+            // Pengurangan stok atomik untuk mencegah overselling saat checkout bersamaan
+            if (!empty($item['variant_id'])) {
+                $db->query(
+                    'UPDATE product_variants SET stock = stock - ? WHERE id = ? AND stock >= ?',
+                    [(int)$item['qty'], (int)$item['variant_id'], (int)$item['qty']]
+                );
+            } else {
+                $db->query(
+                    'UPDATE products SET stock = stock - ? WHERE id = ? AND stock >= ?',
+                    [(int)$item['qty'], (int)$item['product_id'], (int)$item['qty']]
+                );
+            }
+            if ($db->affectedRows() < 1) {
+                $db->transRollback();
+                session()->setFlashdata('error', 'Stok untuk "' . $fullItemName . '" baru saja berubah dan tidak mencukupi. Silakan periksa kembali keranjang Anda.');
+                return redirect()->to('/cart');
+            }
 
             $orderItemModel->insert([
                 'order_id'           => $orderId,
@@ -971,8 +1092,46 @@ class CartController extends BaseController
             'po_issued',
             'Penerbitan Purchase Order (PO)',
             'PO resmi #' . $poNumber . ' berhasil diterbitkan oleh pembeli dengan metode pembayaran ' . strtoupper($paymentMethod) . '.' . ($designStatus === 'forwarded_to_vendor' ? ' Lampiran desain & spesifikasi custom telah diteruskan langsung ke Mitra Supplier.' : ''),
-            session('user_name') ?? 'Procurement Officer'
+            session('user_name') ?? ($guestPicName ?: 'Procurement Officer')
         );
+
+        // If paying with TOP credit, update credit used on buyer company (only for verified buyer)
+        $newCreditUsed = null;
+        if ($isVerified && $buyerCompany && str_starts_with($paymentMethod, 'top_')) {
+            $newCreditUsed = (float)$buyerCompany['credit_used_top'] + $grandTotal;
+            $companyModel->update($buyerCompanyId, ['credit_used_top' => $newCreditUsed]);
+        }
+
+        $db->transComplete();
+
+        if ($db->transStatus() === false || empty($orderId)) {
+            session()->setFlashdata('error', 'Terjadi kendala saat menyimpan Purchase Order ke database. Tidak ada data yang terpotong, silakan coba lagi.');
+            return redirect()->to('/checkout');
+        }
+
+        // Aktifkan sesi login guest baru hanya setelah transaksi database sukses di-commit
+        if ($isGuestCheckout && $guestAuthUserId) {
+            session()->set([
+                'is_logged_in'     => true,
+                'role'             => 'customer',
+                'user_id'          => $guestAuthUserId,
+                'user_name'        => $guestPicName,
+                'user_email'       => $guestEmail,
+                'user_role'        => 'customer',
+                'company_id'       => $buyerCompanyId,
+                'company_name'     => $guestCompanyName,
+                'company_legal'    => $guestLegalType,
+                'company_npwp'     => $guestNpwp,
+                'commission_rate'  => 0,
+                'credit_limit_top' => 0.00,
+                'credit_used_top'  => 0.00,
+            ]);
+        }
+        if ($newCreditUsed !== null) {
+            session()->set('credit_used_top', $newCreditUsed);
+        }
+
+        record_audit_log('order.created', 'order', (int)$orderId, 'PO #' . $poNumber . ' diterbitkan (' . strtoupper($paymentMethod) . ') senilai ' . format_rupiah($grandTotal));
 
         if ($designStatus === 'forwarded_to_vendor' && $buyerCompanyId) {
             $msgModel = new \App\Models\OrderMessageModel();
@@ -990,13 +1149,6 @@ class CartController extends BaseController
                 'vendor',
                 'Desain Custom PO #' . $poNumber
             );
-        }
-
-        // If paying with TOP credit, update credit used on buyer company (only for verified buyer)
-        if ($isVerified && $buyerCompany && (str_starts_with($paymentMethod, 'top_') || $paymentMethod === 'corporate_po')) {
-            $newUsed = (float)$buyerCompany['credit_used_top'] + $grandTotal;
-            $companyModel->update($buyerCompanyId, ['credit_used_top' => $newUsed]);
-            session()->set('credit_used_top', $newUsed);
         }
 
         // Sinkronkan Jurnal Umum otomatis agar PO baru langsung tercatat di General Ledger (JRN/PO)

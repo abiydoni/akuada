@@ -12,10 +12,16 @@
             <h1 class="text-xl font-extrabold text-slate-900 mt-1">Daftar Purchase Order (PO) & Dokumen BAST</h1>
             <p class="text-xs text-slate-500 mt-0.5">Seluruh arsip surat pesanan resmi, termin pembayaran TOP tempo, dan pengesahan BAST serah terima.</p>
         </div>
-        <a href="<?= base_url('products') ?>" class="btn-akuada-primary text-xs px-4 py-2.5 shadow-md flex items-center gap-2 self-start sm:self-auto">
-            <span class="material-symbols-outlined text-[18px]">add_shopping_cart</span>
-            <span>+ Buat Pengadaan Baru</span>
-        </a>
+        <div class="flex flex-wrap items-center gap-2 self-start sm:self-auto">
+            <a href="<?= base_url('customer/orders/export-excel') ?>" class="px-3.5 py-2.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 font-bold text-xs flex items-center gap-1.5 transition">
+                <span class="material-symbols-outlined text-[17px]">download</span>
+                <span>Ekspor Excel (.xlsx)</span>
+            </a>
+            <a href="<?= base_url('products') ?>" class="btn-akuada-primary text-xs px-4 py-2.5 shadow-md flex items-center gap-2">
+                <span class="material-symbols-outlined text-[18px]">add_shopping_cart</span>
+                <span>+ Buat Pengadaan Baru</span>
+            </a>
+        </div>
     </div>
 
     <!-- Orders Table Card - Fits 100% width with NO horizontal scroll -->
@@ -158,6 +164,16 @@
                                         <span class="material-symbols-outlined text-[14px]">receipt_long</span>
                                         <span><?= esc($invLabel) ?></span>
                                     </a>
+
+                                    <form action="<?= base_url('customer/orders/reorder/' . $o['id']) ?>" method="POST" class="w-full">
+                                        <?= csrf_field() ?>
+                                        <button type="submit"
+                                                class="w-full px-2.5 py-1 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-700 font-bold text-[11px] transition inline-flex items-center justify-center gap-1 border border-blue-200"
+                                                title="Masukkan kembali seluruh item PO ini ke keranjang pengadaan">
+                                            <span class="material-symbols-outlined text-[13px]">replay</span>
+                                            <span>Pesan Ulang</span>
+                                        </button>
+                                    </form>
                                 </div>
                             </td>
                         </tr>

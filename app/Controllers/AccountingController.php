@@ -687,5 +687,123 @@ class AccountingController extends BaseController
             'details'      => $details,
         ]);
     }
+
+    /**
+     * Ekspor Laporan Laba Rugi (Income Statement) ke Excel (.xlsx)
+     */
+    public function exportIncomeStatementExcel()
+    {
+        $coaModel  = new CoaModel();
+        $startDate = $this->request->getGet('start_date') ?: '';
+        $endDate   = $this->request->getGet('end_date') ?: '';
+        $accounts  = $coaModel->getCoaWithBalances($startDate ?: null, $endDate ?: null);
+
+        $rows = [];
+        $totalRevenue = 0.0;
+        $totalCogs = 0.0;
+        $totalExpense = 0.0;
+        $totalOtherIncome = 0.0;
+        $totalOtherExpense = 0.0;
+
+        foreach ($accounts as $acc) {
+            $isDebit = ($acc['normal_balance'] === 'DEBIT');
+            $val = $startDate
+                ? ($isDebit ? ($acc['mutation_debit'] - $acc['mutation_credit']) : ($acc['mutation_credit'] - $acc['mutation_debit']))
+                : (float)$acc['ending_balance'];
+
+            $cat = $acc['account_category'];
+            if (!in_array($cat, ['REVENUE', 'COGS', 'EXPENSE', 'OTHER_INCOME', 'OTHER_EXPENSE'], true)) {
+                continue;
+            }
+            $signed = ($cat === 'REVENUE') ? (($acc['normal_balance'] === 'CREDIT') ? $val : -$val) : $val;
+
+            if ($cat === 'REVENUE') $totalRevenue += $signed;
+            elseif ($cat === 'COGS') $totalCogs += $signed;
+            elseif ($cat === 'EXPENSE') $totalExpense += $signed;
+            elseif ($cat === 'OTHER_INCOME') $totalOtherIncome += $signed;
+            elseif ($cat === 'OTHER_EXPENSE') $totalOtherExpense += $signed;
+
+            $rows[] = [$cat, $acc['account_code'], $acc['account_name'], $acc['account_group'] ?? '-', round($signed, 2)];
+        }
+
+        $grossProfit     = $totalRevenue - $totalCogs;
+        $operatingProfit = $grossProfit - $totalExpense;
+        $netProfit       = $operatingProfit + $totalOtherIncome - $totalOtherExpense;
+
+        $summaryRows = [
+            ['Periode', ($startDate ?: 'Awal') . ' s/d ' . ($endDate ?: date('Y-m-d'))],
+            ['Total Pendapatan Usaha (Rp)', round($totalRevenue, 2)],
+            ['Total HPP / COGS (Rp)', round($totalCogs, 2)],
+            ['Laba Kotor (Gross Profit) (Rp)', round($grossProfit, 2)],
+            ['Total Beban Operasional (Rp)', round($totalExpense, 2)],
+            ['Laba Operasional (Rp)', round($operatingProfit, 2)],
+            ['Pendapatan Lain-lain (Rp)', round($totalOtherIncome, 2)],
+            ['Beban Lain-lain (Rp)', round($totalOtherExpense, 2)],
+            ['LABA BERSIH (NET PROFIT) (Rp)', round($netProfit, 2)],
+        ];
+
+        $filename = 'Laporan_Laba_Rugi_' . date('Ymd_His') . '.xlsx';
+        return \App\Libraries\ReportExcelHelper::download($this->response, $filename, [
+            ['name' => 'Ringkasan Laba Rugi', 'headers' => ['Komponen Laporan', 'Nilai (Rp)'], 'rows' => $summaryRows],
+            ['name' => 'Rincian Akun R-L', 'headers' => ['Kategori', 'Kode Akun', 'Nama Akun', 'Grup', 'Jumlah (Rp)'], 'rows' => $rows],
+        ]);
+    }
+
+    /**
+     * Ekspor Laporan Neraca (Balance Sheet) ke Excel (.xlsx)
+     */
+    public function exportBalanceSheetExcel()
+    {
+        $coaModel = new CoaModel();
+        $asOfDate = $this->request->getGet('as_of_date') ?: date('Y-m-d');
+        $accounts = $coaModel->getCoaWithBalances(null, $asOfDate);
+
+        $rows = [];
+        $totalAssets = 0.0;
+        $totalLiabilities = 0.0;
+        $totalEquity = 0.0;
+        $netProfitCurrentYear = 0.0;
+
+        foreach ($accounts as $acc) {
+            $cat = $acc['account_category'];
+            $bal = (float)$acc['ending_balance'];
+            if ($cat === 'ASSET') {
+                $signed = ($acc['normal_balance'] === 'DEBIT') ? $bal : -$bal;
+                $totalAssets += $signed;
+                $rows[] = ['AKTIVA (ASSET)', $acc['account_code'], $acc['account_name'], $acc['account_group'] ?? '-', round($signed, 2)];
+            } elseif ($cat === 'LIABILITY') {
+                $signed = ($acc['normal_balance'] === 'CREDIT') ? $bal : -$bal;
+                $totalLiabilities += $signed;
+                $rows[] = ['KEWAJIBAN (LIABILITY)', $acc['account_code'], $acc['account_name'], $acc['account_group'] ?? '-', round($signed, 2)];
+            } elseif ($cat === 'EQUITY') {
+                $signed = ($acc['normal_balance'] === 'CREDIT') ? $bal : -$bal;
+                $totalEquity += $signed;
+                $rows[] = ['EKUITAS (EQUITY)', $acc['account_code'], $acc['account_name'], $acc['account_group'] ?? '-', round($signed, 2)];
+            } elseif ($cat === 'REVENUE') {
+                $netProfitCurrentYear += (($acc['normal_balance'] === 'CREDIT') ? $bal : -$bal);
+            } elseif (in_array($cat, ['COGS', 'EXPENSE', 'OTHER_EXPENSE'], true)) {
+                $netProfitCurrentYear -= $bal;
+            } elseif ($cat === 'OTHER_INCOME') {
+                $netProfitCurrentYear += $bal;
+            }
+        }
+
+        $totalPasiva = $totalLiabilities + $totalEquity + $netProfitCurrentYear;
+        $summaryRows = [
+            ['Posisi Per Tanggal', $asOfDate],
+            ['TOTAL AKTIVA / ASET (Rp)', round($totalAssets, 2)],
+            ['Total Kewajiban / Hutang (Rp)', round($totalLiabilities, 2)],
+            ['Total Modal / Ekuitas (Rp)', round($totalEquity, 2)],
+            ['Laba Tahun Berjalan (Rp)', round($netProfitCurrentYear, 2)],
+            ['TOTAL PASIVA (Rp)', round($totalPasiva, 2)],
+            ['Selisih Neraca (Rp)', round($totalAssets - $totalPasiva, 2)],
+        ];
+
+        $filename = 'Laporan_Neraca_' . str_replace('-', '', $asOfDate) . '.xlsx';
+        return \App\Libraries\ReportExcelHelper::download($this->response, $filename, [
+            ['name' => 'Ringkasan Neraca', 'headers' => ['Komponen Neraca', 'Nilai (Rp)'], 'rows' => $summaryRows],
+            ['name' => 'Rincian Akun Neraca', 'headers' => ['Kelompok', 'Kode Akun', 'Nama Akun', 'Grup', 'Saldo (Rp)'], 'rows' => $rows],
+        ]);
+    }
 }
 

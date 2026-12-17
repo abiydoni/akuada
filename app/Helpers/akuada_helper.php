@@ -1323,6 +1323,21 @@ if (!function_exists('get_expedition_tracking_url')) {
     }
 }
 
+if (!function_exists('record_audit_log')) {
+    /**
+     * Catat jejak aktivitas sensitif ke tabel audit_logs
+     */
+    function record_audit_log(string $action, string $entityType = 'system', ?int $entityId = null, string $description = ''): void
+    {
+        try {
+            $auditModel = new \App\Models\AuditLogModel();
+            $auditModel->record($action, $entityType, $entityId, $description);
+        } catch (\Throwable $e) {
+            // Abaikan agar tidak mengganggu transaksi utama
+        }
+    }
+}
+
 /* =====================================================================
  * CONTACT & PIC PRIVACY SHIELD HELPERS
  * Nama PT/Perusahaan ditampilkan untuk kepercayaan B2B, sedangkan kontak langsung

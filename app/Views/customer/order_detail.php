@@ -83,6 +83,15 @@
                 <span>Cetak Lembar PO</span>
             </button>
 
+            <!-- 1b. Tombol Pesan Ulang (Quick Reorder) -->
+            <form action="<?= base_url('customer/orders/reorder/' . $order['id']) ?>" method="POST" class="inline">
+                <?= csrf_field() ?>
+                <button type="submit" class="px-3.5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-extrabold text-xs transition flex items-center gap-1.5 shadow-sm" title="Masukkan kembali seluruh barang PO ini ke keranjang pengadaan">
+                    <span class="material-symbols-outlined text-[18px]">replay</span>
+                    <span>Pesan Ulang</span>
+                </button>
+            </form>
+
             <!-- 2. Tombol Invoice / Faktur Penjualan AkuAda -->
             <a href="<?= base_url('customer/orders/invoice/' . $order['id']) ?>" target="_blank" class="px-3.5 py-2 rounded-xl <?= $invoiceBtnClass ?> font-bold text-xs transition flex items-center gap-1.5 shadow-sm border" title="<?= esc($invoiceTooltip) ?>">
                 <span class="material-symbols-outlined text-[18px] <?= $invoiceIconColor ?>">receipt_long</span>

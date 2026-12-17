@@ -13,6 +13,10 @@
             <p class="text-xs text-slate-500 mt-0.5">Pantau status siklus PO, dokumen serah terima BAST, dan e-Faktur Pajak PPN <?= esc(format_tax_rate()) ?>.</p>
         </div>
         <div class="flex items-center gap-2">
+            <a href="<?= base_url('admin/transactions/export-excel') ?>" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-sm inline-flex items-center gap-1.5 transition">
+                <span class="material-symbols-outlined text-[16px]">download</span>
+                <span>Ekspor Excel (.xlsx)</span>
+            </a>
             <span class="px-3 py-1.5 rounded-xl bg-purple-50 text-purple-700 text-xs font-bold border border-purple-200">
                 Total: <?= count($orders) ?> Pesanan
             </span>

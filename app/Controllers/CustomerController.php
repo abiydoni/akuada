@@ -193,8 +193,12 @@ class CustomerController extends BaseController
             return redirect()->back();
         }
 
-        if (in_array($order['order_status'], ['completed', 'bast_signed'])) {
-            session()->setFlashdata('error', 'Pesanan telah diselesaikan sebelumnya dan status telah terkunci.');
+        if (in_array($order['order_status'], ['completed', 'bast_signed', 'cancelled'], true)) {
+            session()->setFlashdata('error', 'Pesanan telah diselesaikan atau dibatalkan sebelumnya dan status telah terkunci.');
+            return redirect()->back();
+        }
+        if (!in_array($order['order_status'], ['shipped', 'delivered'], true)) {
+            session()->setFlashdata('error', 'Pesanan belum berstatus dikirim atau tiba di lokasi. Penyelesaian & pengesahan BAST hanya dapat dilakukan setelah barang dikirim oleh vendor.');
             return redirect()->back();
         }
 
@@ -254,6 +258,10 @@ class CustomerController extends BaseController
             session()->setFlashdata('error', 'Status pesanan sudah dikunci dan tidak dapat diubah lagi.');
             return redirect()->back();
         }
+        if (!in_array($order['order_status'], ['shipped', 'delivered'], true)) {
+            session()->setFlashdata('error', 'Dokumen BAST hanya dapat disahkan setelah barang berstatus dikirim atau tiba di lokasi Anda.');
+            return redirect()->back();
+        }
 
         $orderModel->update($orderId, [
             'order_status' => 'completed',
@@ -296,8 +304,12 @@ class CustomerController extends BaseController
             return redirect()->back();
         }
 
-        if (in_array($order['order_status'], ['delivered', 'bast_signed', 'completed'])) {
-            session()->setFlashdata('error', 'Barang pesanan telah dikonfirmasi diterima sebelumnya dan status telah terkunci.');
+        if (in_array($order['order_status'], ['delivered', 'bast_signed', 'completed', 'cancelled'], true)) {
+            session()->setFlashdata('error', 'Barang pesanan telah dikonfirmasi diterima atau dibatalkan sebelumnya dan status telah terkunci.');
+            return redirect()->back();
+        }
+        if ($order['order_status'] !== 'shipped') {
+            session()->setFlashdata('error', 'Konfirmasi penerimaan barang hanya dapat dilakukan setelah vendor mengirim pesanan.');
             return redirect()->back();
         }
 
@@ -1179,6 +1191,11 @@ class CustomerController extends BaseController
             $proofUrl = preg_match('#^https?://#i', $fallbackProof) ? $fallbackProof : null;
         }
 
+        if (empty($proofUrl)) {
+            session()->setFlashdata('error', 'Wajib mengunggah file bukti transfer resmi (JPG, PNG, WEBP, atau PDF) agar Finance AkuAda dapat memverifikasi pembayaran Anda.');
+            return redirect()->back();
+        }
+
         $now = date('Y-m-d H:i:s');
         $paidAt = $transferDate ? ($transferDate . ' ' . date('H:i:s')) : $now;
 
@@ -1254,6 +1271,11 @@ class CustomerController extends BaseController
             $proofUrl = preg_match('#^https?://#i', $fallbackProof) ? $fallbackProof : null;
         }
 
+        if (empty($proofUrl)) {
+            session()->setFlashdata('error', 'Wajib mengunggah file bukti transfer resmi (JPG, PNG, WEBP, atau PDF) sebelum mengirim konfirmasi pembayaran.');
+            return redirect()->back();
+        }
+
         $now = date('Y-m-d H:i:s');
         $orderModel->update($orderId, [
             'payment_status'              => 'pending_approval',
@@ -1278,6 +1300,7 @@ class CustomerController extends BaseController
             'Pembeli mengonfirmasi pelunasan tagihan sebesar ' . format_rupiah($order['total_amount']) . ' ke ' . $paymentBank . ' dengan No. Ref: ' . $paymentRef . '. Menunggu verifikasi mutasi oleh Finance AkuAda.',
             session('user_name') ?? 'Corporate Buyer'
         );
+        record_audit_log('payment.submitted', 'order', $orderId, 'Buyer mengirim bukti bayar PO #' . ($order['po_number'] ?? $orderId) . ' senilai ' . format_rupiah($order['total_amount']) . ' (Ref: ' . $paymentRef . ')');
 
         session()->setFlashdata('success', 'Konfirmasi pembayaran PO #' . ($order['po_number'] ?? $order['order_number']) . ' berhasil dikirimkan! Tim Finance AkuAda akan segera memverifikasi mutasi rekening koran.');
         return redirect()->to('/customer/orders/' . $orderId);
@@ -1464,5 +1487,166 @@ class CustomerController extends BaseController
         }
 
         return redirect()->back();
+    }
+
+    /**
+     * Pesan Ulang 1-Klik (Quick Reorder): Muat ulang item dari PO lama ke keranjang dengan harga & stok terkini
+     */
+    public function reorder(int $orderId)
+    {
+        $buyerId = (int)$this->getBuyerCompanyId();
+        $orderModel = new OrderModel();
+        $order = $orderModel->getOrderWithItems($orderId);
+
+        if (!$order || ((int)$order['customer_company_id'] !== $buyerId && session('user_role') !== 'admin')) {
+            session()->setFlashdata('error', 'Pesanan PO tidak ditemukan atau bukan milik perusahaan Anda.');
+            return redirect()->to('/customer/orders');
+        }
+
+        $items = $order['items'] ?? [];
+        if (empty($items)) {
+            session()->setFlashdata('error', 'Tidak ada item barang pada PO ini untuk dipesan ulang.');
+            return redirect()->to('/customer/orders');
+        }
+
+        $productModel = new \App\Models\ProductModel();
+        $variantModel = new \App\Models\ProductVariantModel();
+        $tierModel    = new \App\Models\ProductPriceTierModel();
+        $companyModel = new CompanyModel();
+        $ppnRate      = get_ppn_rate();
+
+        $cart = session('cart') ?? [];
+        $addedCount = 0;
+        $skipped = [];
+
+        foreach ($items as $it) {
+            $productId = (int)($it['product_id'] ?? 0);
+            $variantId = !empty($it['variant_id']) ? (int)$it['variant_id'] : 0;
+            $qty       = max(1, (int)($it['qty'] ?? 1));
+
+            $product = $productModel->find($productId);
+            if (!$product || ($product['status'] ?? 'active') !== 'active') {
+                $skipped[] = ($it['product_name'] ?? 'Produk #' . $productId) . ' (tidak aktif)';
+                continue;
+            }
+
+            $variant = null;
+            $effectiveRegularPrice = (float)$product['price_regular'];
+            $effectiveSku          = (string)$product['sku'];
+            $effectiveImage        = $product['image_url'];
+            $variantLabel          = null;
+            $availableStock        = (int)($product['stock'] ?? 0);
+
+            if ($variantId > 0) {
+                $variant = $variantModel->where('id', $variantId)
+                                        ->where('product_id', $productId)
+                                        ->where('is_active', 1)
+                                        ->first();
+                if (!$variant) {
+                    $skipped[] = ($it['product_name'] ?? $product['name']) . ' (varian tidak tersedia)';
+                    continue;
+                }
+                $effectiveRegularPrice = (float)$variant['price_regular'];
+                $effectiveSku          = !empty($variant['sku']) ? (string)$variant['sku'] : $effectiveSku;
+                $effectiveImage        = !empty($variant['image_url']) ? $variant['image_url'] : $effectiveImage;
+                $variantLabel          = (string)$variant['variant_label'];
+                $availableStock        = (int)($variant['stock'] ?? 0);
+            }
+
+            if ($availableStock <= 0) {
+                $skipped[] = $product['name'] . ' (stok habis)';
+                continue;
+            }
+
+            $qty = max((int)$product['moq'], min($qty, $availableStock));
+            $unitPrice = (float)$tierModel->getPriceForQuantity($productId, $qty, $effectiveRegularPrice, (float)$product['price_regular']);
+            $subtotal  = round($unitPrice * $qty, 2);
+            $ppnAmount = !empty($product['is_taxable']) ? round($subtotal * ($ppnRate / 100), 2) : 0.0;
+
+            $vendorComp = $companyModel->find((int)$product['vendor_company_id']);
+            $agreedRate = (float)($vendorComp['commission_rate'] ?? get_default_vendor_fee_rate());
+            $effectiveFee = ($product['vendor_fee_percent'] !== null && $product['vendor_fee_percent'] !== '')
+                ? (float)$product['vendor_fee_percent']
+                : $agreedRate;
+
+            $cartKey = $variantId > 0 ? ($productId . '_' . $variantId) : (string)$productId;
+            $cart[$cartKey] = [
+                'cart_key'           => $cartKey,
+                'product_id'         => $productId,
+                'variant_id'         => $variantId > 0 ? $variantId : null,
+                'variant_label'      => $variantLabel,
+                'name'               => $product['name'],
+                'sku'                => $effectiveSku,
+                'uom'                => $product['uom'],
+                'moq'                => (int)$product['moq'],
+                'vendor_company_id'  => (int)$product['vendor_company_id'],
+                'image_url'          => $effectiveImage,
+                'regular_price'      => $effectiveRegularPrice,
+                'qty'                => $qty,
+                'unit_price'         => $unitPrice,
+                'ppn_percent'        => $ppnRate,
+                'ppn_amount'         => $ppnAmount,
+                'subtotal'           => $subtotal,
+                'vendor_fee_percent' => $effectiveFee,
+            ];
+            $addedCount++;
+        }
+
+        if ($addedCount === 0) {
+            session()->setFlashdata('error', 'Tidak ada item yang dapat dipesan ulang karena produk sudah tidak aktif atau stok habis: ' . implode(', ', $skipped));
+            return redirect()->to('/customer/orders');
+        }
+
+        session()->set('cart', $cart);
+        $msg = $addedCount . ' item dari PO ' . ($order['po_number'] ?? $order['order_number']) . ' berhasil dimasukkan ke keranjang dengan harga katalog terbaru!';
+        if (!empty($skipped)) {
+            $msg .= ' (Dilewati: ' . implode(', ', $skipped) . ')';
+        }
+        session()->setFlashdata('toast', $msg);
+        return redirect()->to('/cart');
+    }
+
+    /**
+     * Ekspor Riwayat PO Corporate Buyer ke Excel (.xlsx)
+     */
+    public function exportOrdersExcel()
+    {
+        $buyerId = (int)$this->getBuyerCompanyId();
+        $orderModel = new OrderModel();
+        $orders = $orderModel->getDetailedOrders($buyerId, 'customer');
+
+        $headers = [
+            'No. PO', 'No. Order', 'Tanggal PO', 'Vendor', 'Metode Bayar',
+            'Status Pesanan', 'Status Pembayaran', 'Jatuh Tempo',
+            'DPP / Subtotal (Rp)', 'PPN (Rp)', 'Ongkir (Rp)', 'Total Tagihan (Rp)',
+            'Cashback (Rp)', 'No. BAST', 'No. Invoice', 'No. e-Faktur', 'Resi Ekspedisi'
+        ];
+        $rows = [];
+        foreach ($orders as $o) {
+            $rows[] = [
+                $o['po_number'] ?? $o['order_number'],
+                $o['order_number'] ?? '-',
+                !empty($o['created_at']) ? date('Y-m-d H:i', strtotime($o['created_at'])) : '-',
+                get_company_masked_name((int)($o['vendor_company_id'] ?? 0), 'vendor'),
+                strtoupper((string)($o['payment_method'] ?? '')),
+                strtoupper((string)($o['order_status'] ?? '')),
+                strtoupper((string)($o['payment_status'] ?? '')),
+                $o['due_date'] ?? '-',
+                (float)($o['subtotal'] ?? 0),
+                (float)($o['ppn_amount'] ?? 0),
+                (float)($o['shipping_amount'] ?? 0),
+                (float)($o['total_amount'] ?? 0),
+                (float)($o['cashback_amount'] ?? 0),
+                $o['bast_number'] ?? '-',
+                $o['invoice_number'] ?? '-',
+                $o['tax_invoice_number'] ?? '-',
+                !empty($o['tracking_number']) ? (($o['courier_name'] ?? 'Ekspedisi') . ' - ' . $o['tracking_number']) : '-',
+            ];
+        }
+
+        $filename = 'Riwayat_PO_Buyer_' . date('Ymd_His') . '.xlsx';
+        return \App\Libraries\ReportExcelHelper::download($this->response, $filename, [
+            ['name' => 'Riwayat PO', 'headers' => $headers, 'rows' => $rows],
+        ]);
     }
 }

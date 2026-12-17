@@ -302,6 +302,167 @@ class AuthController extends BaseController
     }
 
     /**
+     * Halaman Lupa Kata Sandi
+     */
+    public function forgotPassword()
+    {
+        return view('auth/forgot_password', [
+            'title' => 'Lupa Kata Sandi - AkuAda B2B',
+        ]);
+    }
+
+    /**
+     * Proses Permintaan Reset Kata Sandi & Kirim Notifikasi Email
+     */
+    public function sendResetLink()
+    {
+        $email = strtolower(trim((string)$this->request->getPost('email')));
+        if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
+            session()->setFlashdata('error', 'Mohon masukkan alamat email yang valid.');
+            return redirect()->back();
+        }
+
+        $userModel = new UserModel();
+        $user = $userModel->where('email', $email)->first();
+
+        // Pesan generik agar tidak membocorkan apakah email terdaftar (anti user-enumeration)
+        $genericMsg = 'Jika alamat email terdaftar dan aktif, tautan pengaturan ulang kata sandi telah dikirimkan ke kotak masuk email Anda (berlaku 60 menit).';
+
+        if (!$user || ($user['status'] ?? 'active') !== 'active') {
+            session()->setFlashdata('success', $genericMsg);
+            return redirect()->to('/auth/forgot-password');
+        }
+
+        $resetModel = new \App\Models\PasswordResetModel();
+        $rawToken   = $resetModel->createToken($email, (string)$this->request->getIPAddress());
+        $resetUrl   = base_url('auth/reset-password/' . $rawToken);
+        $appName    = get_system_setting('app_name', 'AkuAda');
+        $fromEmail  = config('Email')->fromEmail ?: get_system_setting('contact_email', 'no-reply@akuada.co.id');
+        $fromName   = config('Email')->fromName ?: ($appName . ' B2B Security');
+
+        $htmlBody = '
+            <div style="font-family:Arial,sans-serif;max-width:560px;margin:0 auto;padding:24px;border:1px solid #e2e8f0;border-radius:16px;color:#0f172a;">
+                <h2 style="margin:0 0 8px;color:#6d28d9;">Reset Kata Sandi — ' . esc($appName) . '</h2>
+                <p style="font-size:13px;color:#475569;line-height:1.6;">
+                    Halo <strong>' . esc($user['name'] ?? 'Pengguna') . '</strong>,<br>
+                    Kami menerima permintaan pengaturan ulang kata sandi untuk akun Anda (<strong>' . esc($email) . '</strong>).
+                </p>
+                <div style="margin:24px 0;text-align:center;">
+                    <a href="' . esc($resetUrl) . '" style="display:inline-block;padding:12px 24px;background:#6d28d9;color:#ffffff;text-decoration:none;border-radius:10px;font-weight:bold;font-size:13px;">
+                        Atur Ulang Kata Sandi Sekarang
+                    </a>
+                </div>
+                <p style="font-size:12px;color:#64748b;line-height:1.6;">
+                    Tautan ini hanya berlaku selama <strong>60 menit</strong> dan hanya dapat digunakan satu kali.<br>
+                    Jika tombol di atas tidak berfungsi, salin tautan berikut ke browser Anda:<br>
+                    <a href="' . esc($resetUrl) . '" style="color:#6d28d9;word-break:break-all;">' . esc($resetUrl) . '</a>
+                </p>
+                <hr style="border:none;border-top:1px solid #e2e8f0;margin:20px 0;">
+                <p style="font-size:11px;color:#94a3b8;">
+                    Jika Anda tidak merasa meminta reset kata sandi, abaikan email ini. Kata sandi akun Anda tetap aman.
+                </p>
+            </div>
+        ';
+
+        $sent = false;
+        try {
+            $mailer = \Config\Services::email();
+            $mailer->setFrom($fromEmail, $fromName);
+            $mailer->setTo($email);
+            $mailer->setSubject('[' . $appName . '] Tautan Atur Ulang Kata Sandi');
+            $mailer->setMailType('html');
+            $mailer->setMessage($htmlBody);
+            $sent = (bool)$mailer->send(false);
+            if (!$sent) {
+                log_message('warning', 'Password reset email failed for {email}: {debug}', [
+                    'email' => $email,
+                    'debug' => strip_tags((string)$mailer->printDebugger(['headers'])),
+                ]);
+            }
+        } catch (\Throwable $e) {
+            log_message('error', 'Password reset email exception: ' . $e->getMessage());
+        }
+
+        if (!$sent && ENVIRONMENT === 'development') {
+            session()->setFlashdata('dev_reset_link', $resetUrl);
+        }
+
+        if (function_exists('record_audit_log')) {
+            record_audit_log('auth.forgot_password', 'user', (int)$user['id'], 'Permintaan reset kata sandi dikirim ke ' . $email . ($sent ? ' (Email terkirim)' : ' (Menunggu konfigurasi SMTP)'));
+        }
+
+        session()->setFlashdata('success', $genericMsg);
+        return redirect()->to('/auth/forgot-password');
+    }
+
+    /**
+     * Halaman Input Kata Sandi Baru dari Tautan Email
+     */
+    public function resetPassword(string $token)
+    {
+        $resetModel = new \App\Models\PasswordResetModel();
+        $row = $resetModel->verifyToken($token);
+
+        if (!$row) {
+            session()->setFlashdata('error', 'Tautan reset kata sandi tidak valid atau sudah kedaluwarsa. Silakan ajukan permintaan baru.');
+            return redirect()->to('/auth/forgot-password');
+        }
+
+        return view('auth/reset_password', [
+            'title' => 'Atur Ulang Kata Sandi - AkuAda B2B',
+            'token' => $token,
+            'email' => $row['email'],
+        ]);
+    }
+
+    /**
+     * Simpan Kata Sandi Baru
+     */
+    public function processResetPassword()
+    {
+        $token           = trim((string)$this->request->getPost('token'));
+        $password        = (string)$this->request->getPost('password');
+        $passwordConfirm = (string)$this->request->getPost('password_confirm');
+
+        $resetModel = new \App\Models\PasswordResetModel();
+        $row = $resetModel->verifyToken($token);
+
+        if (!$row) {
+            session()->setFlashdata('error', 'Tautan reset kata sandi tidak valid atau sudah kedaluwarsa.');
+            return redirect()->to('/auth/forgot-password');
+        }
+
+        if (strlen($password) < 6) {
+            session()->setFlashdata('error', 'Kata sandi baru minimal 6 karakter.');
+            return redirect()->back();
+        }
+        if ($password !== $passwordConfirm) {
+            session()->setFlashdata('error', 'Konfirmasi kata sandi tidak cocok.');
+            return redirect()->back();
+        }
+
+        $userModel = new UserModel();
+        $user = $userModel->where('email', $row['email'])->first();
+        if (!$user) {
+            session()->setFlashdata('error', 'Akun pengguna tidak ditemukan.');
+            return redirect()->to('/auth/forgot-password');
+        }
+
+        $userModel->update((int)$user['id'], [
+            'password'   => password_hash($password, PASSWORD_BCRYPT),
+            'updated_at' => date('Y-m-d H:i:s'),
+        ]);
+        $resetModel->markUsed((int)$row['id']);
+
+        if (function_exists('record_audit_log')) {
+            record_audit_log('auth.reset_password', 'user', (int)$user['id'], 'Pengguna berhasil mengatur ulang kata sandi melalui tautan email.');
+        }
+
+        session()->setFlashdata('success', 'Kata sandi Anda berhasil diperbarui! Silakan masuk menggunakan kata sandi baru.');
+        return redirect()->to('/auth/login');
+    }
+
+    /**
      * Logout
      */
     public function logout()

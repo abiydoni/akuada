@@ -125,11 +125,34 @@ class OrderModel extends Model
                     ADD INDEX `idx_tracking_number` (`tracking_number`)
                 ");
             }
+        } catch (\Throwable $e) {
+            // Ignore if columns already exist
+        }
+
+        try {
+            $cashbackAlter = [];
+            if (!$this->db->fieldExists('cashback_percent', 'orders')) {
+                $cashbackAlter[] = "ADD COLUMN `cashback_percent` DECIMAL(5,2) NOT NULL DEFAULT 0.00";
+            }
+            if (!$this->db->fieldExists('cashback_amount', 'orders')) {
+                $cashbackAlter[] = "ADD COLUMN `cashback_amount` DECIMAL(15,2) NOT NULL DEFAULT 0.00";
+            }
+            if (!$this->db->fieldExists('is_cashback_awarded', 'orders')) {
+                $cashbackAlter[] = "ADD COLUMN `is_cashback_awarded` TINYINT(1) NOT NULL DEFAULT 0";
+            }
+            if (!empty($cashbackAlter)) {
+                $this->db->query("ALTER TABLE `orders` " . implode(', ', $cashbackAlter));
+            }
+        } catch (\Throwable $e) {
+            // Ignore if columns already exist
+        }
+
+        try {
             if (function_exists('sync_orders_with_system_settings')) {
                 sync_orders_with_system_settings();
             }
         } catch (\Throwable $e) {
-            // Ignore if columns already exist
+            // Ignore
         }
     }
 

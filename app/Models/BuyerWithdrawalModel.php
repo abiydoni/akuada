@@ -16,6 +16,49 @@ class BuyerWithdrawalModel extends Model
     ];
     protected $useTimestamps = true;
 
+    public function __construct()
+    {
+        parent::__construct();
+        $this->ensureSchemaExists();
+    }
+
+    public function ensureSchemaExists(): void
+    {
+        static $checked = false;
+        if ($checked) {
+            return;
+        }
+        $checked = true;
+
+        try {
+            if (!$this->db->tableExists('buyer_withdrawals')) {
+                $this->db->query("CREATE TABLE IF NOT EXISTS `buyer_withdrawals` (
+                    `id` INT(11) UNSIGNED NOT NULL AUTO_INCREMENT,
+                    `withdrawal_number` VARCHAR(50) NOT NULL,
+                    `company_id` INT(11) UNSIGNED NOT NULL,
+                    `user_id` INT(11) UNSIGNED NULL DEFAULT NULL,
+                    `amount` DECIMAL(15,2) NOT NULL DEFAULT 0.00,
+                    `bank_name` VARCHAR(100) NOT NULL,
+                    `bank_account_number` VARCHAR(100) NOT NULL,
+                    `bank_account_holder` VARCHAR(150) NOT NULL,
+                    `status` ENUM('pending','completed','rejected') NOT NULL DEFAULT 'pending',
+                    `buyer_notes` TEXT NULL DEFAULT NULL,
+                    `admin_notes` TEXT NULL DEFAULT NULL,
+                    `transfer_proof` VARCHAR(255) NULL DEFAULT NULL,
+                    `processed_by` VARCHAR(100) NULL DEFAULT NULL,
+                    `processed_at` DATETIME NULL DEFAULT NULL,
+                    `created_at` DATETIME NULL DEFAULT NULL,
+                    `updated_at` DATETIME NULL DEFAULT NULL,
+                    PRIMARY KEY (`id`),
+                    UNIQUE KEY `uk_withdrawal_number` (`withdrawal_number`),
+                    KEY `idx_company_id` (`company_id`)
+                ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
+            }
+        } catch (\Throwable $e) {
+            // Ignore
+        }
+    }
+
     /**
      * Get list of withdrawals with company and user details
      */
