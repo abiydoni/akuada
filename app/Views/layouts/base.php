@@ -15,6 +15,95 @@
     <link rel="shortcut icon" href="<?= base_url('favicon.ico') ?>">
     <link rel="manifest" href="<?= base_url('site.webmanifest') ?>">
     <meta name="theme-color" content="#7c3aed">
+
+    <!-- Critical Inline CSS: Skeleton Loading Screen & Anti-FOUC (Render di ms ke-0 sebelum CDN) -->
+    <style id="akuada-skeleton-critical">
+        html:not(.akuada-ready) body {
+            overflow: hidden !important;
+        }
+        html:not(.akuada-ready) .material-symbols-outlined {
+            color: transparent !important;
+            user-select: none;
+        }
+        #akuada-skeleton-loader {
+            position: fixed;
+            inset: 0;
+            z-index: 99999;
+            background: #f8fafc;
+            display: flex;
+            flex-direction: column;
+            opacity: 1;
+            transition: opacity 0.25s ease-out;
+            pointer-events: all;
+        }
+        #akuada-skeleton-loader.akuada-skeleton-hide {
+            opacity: 0;
+            pointer-events: none;
+        }
+        @keyframes akuadaShimmer {
+            0%   { background-position: -600px 0; }
+            100% { background-position: 600px 0; }
+        }
+        .ak-shimmer {
+            background: linear-gradient(90deg, #e2e8f0 25%, #f1f5f9 50%, #e2e8f0 75%);
+            background-size: 1200px 100%;
+            animation: akuadaShimmer 1.35s infinite linear;
+            border-radius: 10px;
+        }
+        .ak-sk-nav {
+            height: 64px;
+            background: #ffffff;
+            border-bottom: 1px solid #e2e8f0;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 24px;
+            gap: 16px;
+            flex-shrink: 0;
+        }
+        .ak-sk-body {
+            max-width: 1280px;
+            width: 100%;
+            margin: 24px auto;
+            padding: 0 20px;
+            box-sizing: border-box;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+        .ak-sk-hero {
+            background: #ffffff;
+            border: 1px solid #e2e8f0;
+            border-radius: 20px;
+            padding: 24px;
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+        }
+        .ak-sk-grid {
+            display: grid;
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+            gap: 16px;
+        }
+        @media (max-width: 1024px) {
+            .ak-sk-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        }
+        @media (max-width: 640px) {
+            .ak-sk-grid { grid-template-columns: 1fr; }
+        }
+        .ak-sk-card {
+            background: #ffffff;
+            border: 1px solid #e2e8f0;
+            border-radius: 16px;
+            padding: 14px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+        @media print {
+            #akuada-skeleton-loader { display: none !important; }
+        }
+    </style>
     
     <!-- Modern Typography: Plus Jakarta Sans -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -87,6 +176,82 @@
     <script src="<?= base_url('js/akuada-realtime.js?v=' . filemtime(FCPATH . 'js/akuada-realtime.js')) ?>"></script>
 </head>
 <body class="min-h-screen flex flex-col font-sans antialiased text-slate-800 bg-slate-50 selection:bg-pink-500 selection:text-white overflow-x-hidden">
+
+    <!-- Global Skeleton Loading Screen (Muncul instan sebelum Tailwind & Icon Font siap) -->
+    <div id="akuada-skeleton-loader" aria-hidden="true">
+        <div class="ak-sk-nav">
+            <div style="display:flex;align-items:center;gap:10px;">
+                <div class="ak-shimmer" style="width:36px;height:36px;border-radius:10px;"></div>
+                <div class="ak-shimmer" style="width:110px;height:20px;"></div>
+            </div>
+            <div class="ak-shimmer" style="flex:1;max-width:460px;height:38px;border-radius:12px;"></div>
+            <div style="display:flex;align-items:center;gap:10px;">
+                <div class="ak-shimmer" style="width:36px;height:36px;border-radius:10px;"></div>
+                <div class="ak-shimmer" style="width:92px;height:36px;border-radius:10px;"></div>
+            </div>
+        </div>
+        <div class="ak-sk-body">
+            <div class="ak-sk-hero">
+                <div class="ak-shimmer" style="width:180px;height:18px;"></div>
+                <div class="ak-shimmer" style="width:65%;height:30px;"></div>
+                <div class="ak-shimmer" style="width:45%;height:16px;"></div>
+            </div>
+            <div class="ak-sk-grid">
+                <?php for ($sk = 0; $sk < 8; $sk++): ?>
+                    <div class="ak-sk-card">
+                        <div class="ak-shimmer" style="width:100%;height:130px;border-radius:12px;"></div>
+                        <div class="ak-shimmer" style="width:82%;height:15px;"></div>
+                        <div class="ak-shimmer" style="width:55%;height:13px;"></div>
+                        <div class="ak-shimmer" style="width:100%;height:32px;border-radius:10px;margin-top:4px;"></div>
+                    </div>
+                <?php endfor; ?>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        (function() {
+            var revealed = false;
+            function revealPage() {
+                if (revealed) return;
+                revealed = true;
+                document.documentElement.classList.add('akuada-ready');
+                var loader = document.getElementById('akuada-skeleton-loader');
+                if (loader) {
+                    loader.classList.add('akuada-skeleton-hide');
+                    setTimeout(function() {
+                        if (loader && loader.parentNode) loader.style.display = 'none';
+                    }, 260);
+                }
+            }
+
+            // Tunggu DOM + font ikon siap, dengan batas aman maksimal 1.4 detik
+            var fallbackTimer = setTimeout(revealPage, 1400);
+
+            function waitAssetsAndReveal() {
+                var fontsReady = (document.fonts && document.fonts.ready)
+                    ? document.fonts.ready
+                    : Promise.resolve();
+                fontsReady.then(function() {
+                    requestAnimationFrame(function() {
+                        clearTimeout(fallbackTimer);
+                        revealPage();
+                    });
+                }).catch(revealPage);
+            }
+
+            if (document.readyState === 'complete') {
+                waitAssetsAndReveal();
+            } else {
+                window.addEventListener('load', waitAssetsAndReveal, { once: true });
+            }
+
+            // Pastikan tombol Back/Forward browser (bfcache) tidak tertahan di skeleton
+            window.addEventListener('pageshow', function(e) {
+                if (e.persisted) revealPage();
+            });
+        })();
+    </script>
 
     <!-- Main View Content -->
     <?= $this->renderSection('content') ?>
