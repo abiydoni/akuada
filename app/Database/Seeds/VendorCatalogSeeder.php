@@ -816,18 +816,64 @@ class VendorCatalogSeeder extends Seeder
             ],
         ];
 
+        $sampleVariantsBySku = [
+            'CLT-AMN-SHP200' => [
+                ['label' => 'Green Tea',   'attrs' => ['Aroma' => 'Green Tea'],   'price' => 680000.00, 'stock' => 120, 'code' => 'GT'],
+                ['label' => 'Lemongrass',  'attrs' => ['Aroma' => 'Lemongrass'],  'price' => 695000.00, 'stock' => 80,  'code' => 'LG'],
+                ['label' => 'White Tea',   'attrs' => ['Aroma' => 'White Tea'],   'price' => 710000.00, 'stock' => 60,  'code' => 'WT'],
+            ],
+            'CLT-LIN-TWL12' => [
+                ['label' => 'Putih',       'attrs' => ['Warna' => 'Putih'],       'color' => 'Putih',   'price' => 1140000.00, 'stock' => 60, 'code' => 'WHT'],
+                ['label' => 'Abu-abu',     'attrs' => ['Warna' => 'Abu-abu'],     'color' => 'Abu-abu', 'price' => 1180000.00, 'stock' => 25, 'code' => 'GRY'],
+                ['label' => 'Navy',        'attrs' => ['Warna' => 'Navy'],        'color' => 'Navy',    'price' => 1200000.00, 'stock' => 20, 'code' => 'NVY'],
+            ],
+            'MOS-BNT-ORD25' => [
+                ['label' => 'Biru',        'attrs' => ['Warna' => 'Biru'],        'color' => 'Biru',    'price' => 785000.00, 'stock' => 90, 'code' => 'BLU'],
+                ['label' => 'Hitam',       'attrs' => ['Warna' => 'Hitam'],       'color' => 'Hitam',   'price' => 785000.00, 'stock' => 80, 'code' => 'BLK'],
+                ['label' => 'Merah',       'attrs' => ['Warna' => 'Merah'],       'color' => 'Merah',   'price' => 795000.00, 'stock' => 45, 'code' => 'RED'],
+            ],
+            'MOS-PEX-JERVIS' => [
+                ['label' => 'Hitam',       'attrs' => ['Warna' => 'Hitam'],       'color' => 'Hitam',   'price' => 2450000.00, 'stock' => 30, 'code' => 'BLK'],
+                ['label' => 'Abu-abu',     'attrs' => ['Warna' => 'Abu-abu'],     'color' => 'Abu-abu', 'price' => 2550000.00, 'stock' => 20, 'code' => 'GRY'],
+            ],
+            'TPN-LNV-T14G4' => [
+                ['label' => '16GB / 512GB SSD', 'attrs' => ['RAM & SSD' => '16GB / 512GB SSD'], 'price' => 19500000.00, 'stock' => 25, 'code' => '16G512'],
+                ['label' => '32GB / 1TB SSD',   'attrs' => ['RAM & SSD' => '32GB / 1TB SSD'],   'price' => 23200000.00, 'stock' => 15, 'code' => '32G1TB'],
+            ],
+            'GK3-HLM-VG20' => [
+                ['label' => 'Kuning',      'attrs' => ['Warna' => 'Kuning'],      'color' => 'Kuning',  'price' => 1350000.00, 'stock' => 50, 'code' => 'YLW'],
+                ['label' => 'Putih',       'attrs' => ['Warna' => 'Putih'],       'color' => 'Putih',   'price' => 1350000.00, 'stock' => 45, 'code' => 'WHT'],
+                ['label' => 'Biru',        'attrs' => ['Warna' => 'Biru'],        'color' => 'Biru',    'price' => 1350000.00, 'stock' => 30, 'code' => 'BLU'],
+                ['label' => 'Merah',       'attrs' => ['Warna' => 'Merah'],       'color' => 'Merah',   'price' => 1350000.00, 'stock' => 25, 'code' => 'RED'],
+            ],
+            'GK3-SHO-CHT7106' => [
+                ['label' => 'Ukuran 40',   'attrs' => ['Ukuran' => '40'],         'price' => 545000.00, 'stock' => 40, 'code' => '40'],
+                ['label' => 'Ukuran 41',   'attrs' => ['Ukuran' => '41'],         'price' => 545000.00, 'stock' => 50, 'code' => '41'],
+                ['label' => 'Ukuran 42',   'attrs' => ['Ukuran' => '42'],         'price' => 545000.00, 'stock' => 60, 'code' => '42'],
+                ['label' => 'Ukuran 43',   'attrs' => ['Ukuran' => '43'],         'price' => 545000.00, 'stock' => 45, 'code' => '43'],
+                ['label' => 'Ukuran 44',   'attrs' => ['Ukuran' => '44'],         'price' => 565000.00, 'stock' => 25, 'code' => '44'],
+            ],
+            'NPH-TEA-CYL500' => [
+                ['label' => 'English Breakfast', 'attrs' => ['Varian' => 'English Breakfast'], 'price' => 625000.00, 'stock' => 70, 'code' => 'EB'],
+                ['label' => 'Earl Grey',         'attrs' => ['Varian' => 'Earl Grey'],         'price' => 645000.00, 'stock' => 60, 'code' => 'EG'],
+                ['label' => 'Jasmine Green',     'attrs' => ['Varian' => 'Jasmine Green'],     'price' => 635000.00, 'stock' => 50, 'code' => 'JG'],
+            ],
+        ];
+
         $insertedProducts = 0;
+        $insertedVariants = 0;
         foreach ($catalog as $item) {
             $vendorId = $vendorIds[$item['vendor_key']] ?? null;
             if (!$vendorId) {
                 continue;
             }
 
+            $sku = $item['sku'];
             $tiers = $item['tiers'] ?? [];
             unset($item['vendor_key'], $item['tiers']);
 
             $existingProd = $db->table('products')
-                ->where('sku', $item['sku'])
+                ->where('sku', $sku)
                 ->get()
                 ->getRowArray();
 
@@ -860,8 +906,35 @@ class VendorCatalogSeeder extends Seeder
                     ]);
                 }
             }
+
+            // Insert sample product variants if configured & not yet present
+            if (!empty($sampleVariantsBySku[$sku]) && $db->tableExists('product_variants')) {
+                $existingVariantCount = $db->table('product_variants')
+                    ->where('product_id', $productId)
+                    ->countAllResults();
+
+                if ($existingVariantCount === 0) {
+                    foreach ($sampleVariantsBySku[$sku] as $v) {
+                        $db->table('product_variants')->insert([
+                            'product_id'      => $productId,
+                            'color'           => $v['color'] ?? null,
+                            'material'        => $v['material'] ?? null,
+                            'variant_label'   => $v['label'],
+                            'attributes_json' => json_encode($v['attrs'], JSON_UNESCAPED_UNICODE),
+                            'sku'             => $sku . '-' . $v['code'],
+                            'price_regular'   => $v['price'],
+                            'stock'           => $v['stock'],
+                            'image_url'       => null,
+                            'is_active'       => 1,
+                            'created_at'      => $now,
+                            'updated_at'      => $now,
+                        ]);
+                        $insertedVariants++;
+                    }
+                }
+            }
         }
 
-        echo "Seeder selesai! Vendor aktif: " . count($vendorIds) . " | Produk baru ditambahkan: {$insertedProducts}\n";
+        echo "Seeder selesai! Vendor aktif: " . count($vendorIds) . " | Produk baru ditambahkan: {$insertedProducts} | Varian baru ditambahkan: {$insertedVariants}\n";
     }
 }
